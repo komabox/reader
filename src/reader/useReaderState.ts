@@ -266,6 +266,9 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
 
   const openPanel = useCallback((next: ReaderPanel) => {
     setPanel(next);
+    // Panels and the rail live inside the chrome overlay; opening one must not
+    // leave it visibility-hidden when a tap previously hid the chrome.
+    setChromeVisible(true);
   }, []);
 
   const closePanel = useCallback(() => {

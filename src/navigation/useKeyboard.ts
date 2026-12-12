@@ -4,6 +4,42 @@
 import { useEffect, useRef } from "react";
 import { type KeyContext, type KeyInput, type ReaderAction, resolveKeyAction } from "./keys";
 
+/** Elements whose own keyboard behaviour must win over reader shortcuts. */
+const INTERACTIVE_SELECTOR = [
+  "button",
+  "a[href]",
+  "input",
+  "select",
+  "textarea",
+  "[contenteditable='true']",
+  "[role='button']",
+  "[role='slider']",
+  "[role='tab']",
+  "[role='textbox']",
+  "[role='combobox']",
+  "[role='spinbutton']",
+].join(", ");
+
+/** Keys that focused controls use for activation, navigation or scrolling. */
+const CONTROL_KEYS = new Set([
+  " ",
+  "Enter",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target instanceof HTMLElement && target.isContentEditable) return true;
+  return target.closest(INTERACTIVE_SELECTOR) !== null;
+}
+
 /**
  * Options for {@link useKeyboard}.
  *
@@ -38,8 +74,11 @@ function keyInput(event: KeyboardEvent): KeyInput {
 /**
  * Attach a window `keydown` listener that resolves reader shortcuts through
  * {@link resolveKeyAction}. Events from form fields and modifier chords are
- * ignored by the resolver; handled keys call `preventDefault()` so Space never
- * scrolls the page or re-activates a focused control.
+ * ignored by the resolver; focused interactive controls keep their own Space,
+ * Enter, arrow and page-navigation behaviour. Handled keys call
+ * `preventDefault()` so Space never scrolls the page or re-activates a focused
+ * control. Escape only resolves while a panel is open, so host Escape handlers
+ * keep working otherwise.
  *
  * @example
  * ```tsx
@@ -59,7 +98,13 @@ export function useKeyboard({ context, onAction, enabled = true }: UseKeyboardOp
     if (!enabled) return undefined;
 
     const handler = (event: KeyboardEvent) => {
-      const action = resolveKeyAction(keyInput(event), contextRef.current);
+      const current = contextRef.current;
+      // Escape is only ours when it can close a panel; never swallow it.
+      if (event.key === "Escape" && !current.panelOpen) return;
+      // Buttons, sliders and other controls must keep Space, Enter and arrows.
+      if (CONTROL_KEYS.has(event.key) && isInteractiveTarget(event.target)) return;
+
+      const action = resolveKeyAction(keyInput(event), current);
       if (action === null) return;
       event.preventDefault();
       onActionRef.current(action, { repeat: event.repeat });

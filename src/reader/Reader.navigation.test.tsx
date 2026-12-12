@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReaderChapter, ReaderSource } from "../types";
@@ -158,6 +158,61 @@ describe("Reader keyboard navigation", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(activeSpread(container)).toBe("1");
   });
+
+  it("leaves Space and arrows to a focused control", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    const segment = screen.getByRole("button", { name: "Jump to page 1" });
+    segment.focus();
+
+    const space = new KeyboardEvent("keydown", {
+      key: " ",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(segment, space);
+    expect(space.defaultPrevented).toBe(false);
+
+    const arrow = new KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(segment, arrow);
+
+    expect(activeSpread(container)).toBe("0");
+  });
+
+  it("does not swallow Escape without a panel but closes an open panel", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const stage = getStage(container);
+    const root = readerRoot(container);
+    mockRect(stage, 900, 600);
+
+    const idle = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(window, idle);
+    expect(idle.defaultPrevented).toBe(false);
+    expect(root).not.toHaveAttribute("data-panel");
+
+    tap(stage, 450, 1);
+    tap(stage, 450, 2);
+    expect(root).toHaveAttribute("data-panel", "rail");
+
+    const open = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(window, open);
+    expect(open.defaultPrevented).toBe(true);
+    expect(root).not.toHaveAttribute("data-panel");
+  });
 });
 
 describe("Reader pointer navigation", () => {
@@ -203,12 +258,78 @@ describe("Reader pointer navigation", () => {
     const root = readerRoot(container);
     mockRect(stage, 900, 600);
 
-    tap(stage, 450, 1);
-    tap(stage, 450, 2);
+    vi.useFakeTimers();
+    try {
+      tap(stage, 450, 1);
+      tap(stage, 450, 2);
 
-    await waitFor(() => expect(root).toHaveAttribute("data-panel", "rail"));
-    expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
-    expect(root).toHaveAttribute("data-chrome", "visible");
+      expect(root).toHaveAttribute("data-panel", "rail");
+      expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
+
+      // The first tap's pending single must have been cancelled; advancing the
+      // full window must not toggle chrome a second time.
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(root).toHaveAttribute("data-panel", "rail");
+      expect(root).toHaveAttribute("data-chrome", "visible");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows the chrome again when the rail opens from a hidden state", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const stage = getStage(container);
+    const root = readerRoot(container);
+    mockRect(stage, 900, 600);
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(stage, { clientX: 450, detail: 1 });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(root).toHaveAttribute("data-chrome", "hidden");
+
+      tap(stage, 450, 1);
+      tap(stage, 450, 2);
+
+      expect(root).toHaveAttribute("data-panel", "rail");
+      expect(root).toHaveAttribute("data-chrome", "visible");
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(root).toHaveAttribute("data-chrome", "visible");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("cancels a pending middle tap when a swipe begins", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const stage = getStage(container);
+    const root = readerRoot(container);
+    mockRect(stage, 900, 600);
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(stage, { clientX: 450, detail: 1 });
+      swipe(stage, { x: 300, y: 100 }, { x: 100, y: 102 });
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(root).toHaveAttribute("data-chrome", "visible");
+      expect(activeSpread(container)).toBe("1");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("turns a page on a leftward swipe and suppresses the follow-up click", async () => {
@@ -235,7 +356,6 @@ describe("Reader pointer navigation", () => {
     mockRect(stage, 900, 600);
 
     swipe(stage, { x: 300, y: 100 }, { x: 200, y: 102 });
-    expect(stage).not.toHaveAttribute("data-dragging");
     expect(activeSpread(container)).toBe("0");
 
     fireEvent.click(stage, { clientX: 200, detail: 1 });

@@ -109,7 +109,11 @@ export function useSwipe({
   const handleDoubleTap = useCallback(() => {
     onTapZoneRef.current("middle", 2);
   }, []);
-  const { onClick: handleMiddleTap } = usePointerTap({
+  const {
+    onClick: handleMiddleTap,
+    cancel: cancelMiddleTap,
+    cancelPending,
+  } = usePointerTap({
     onSingleTap: handleSingleTap,
     onDoubleTap: handleDoubleTap,
   });
@@ -121,6 +125,9 @@ export function useSwipe({
   };
 
   const onPointerDown = (event: React.PointerEvent<Element>) => {
+    // Stop a pending single middle tap from firing mid-gesture, but keep its
+    // timestamp so an immediate second tap still counts as a double tap.
+    cancelPending();
     sweepReset();
     if (event.button !== 0) return;
     sessionRef.current = {
@@ -146,9 +153,12 @@ export function useSwipe({
     const dy = event.clientY - start.y;
     const durationMs = performance.now() - start.startedAt;
     const distance = Math.hypot(dx, dy);
-    outcomeRef.current = {
-      wasTap: distance < TAP_MAX_DISTANCE && durationMs < TAP_MAX_DURATION_MS,
-    };
+    const wasTap = distance < TAP_MAX_DISTANCE && durationMs < TAP_MAX_DURATION_MS;
+    outcomeRef.current = { wasTap };
+    if (!wasTap) {
+      // A drag is never a tap; drop any pending middle action entirely.
+      cancelMiddleTap();
+    }
 
     if (!enabledRef.current) return;
     const turnDirection = resolveSwipe({
@@ -161,10 +171,12 @@ export function useSwipe({
     if (turnDirection === null) return;
     outcomeRef.current = { wasTap: false };
     swipeHandledRef.current = true;
+    cancelMiddleTap();
     onSwipeRef.current(turnDirection);
   };
 
   const onPointerCancel = () => {
+    cancelMiddleTap();
     sweepReset();
   };
 
