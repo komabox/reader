@@ -343,6 +343,34 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     [tracker],
   );
 
+  // Strip mode reports the topmost visible page as the reader scrolls. Update
+  // the internal page so the centralized effect emits for uncontrolled readers;
+  // when `page` is controlled, emit the target directly and seed the baseline so
+  // the stale prop does not emit a second time before it catches up.
+  const handleVisiblePage = useCallback(
+    (pageIndex: number) => {
+      if (pageCount === 0) return;
+      const nextPage = Math.max(0, Math.min(pageIndex, pageCount - 1));
+      setPage(nextPage);
+      if (pagePropRef.current === undefined) return;
+      const activeChapter = chapterRef.current;
+      if (activeChapter === null) return;
+      const nextReading = readingPageAt(spreads, nextPage);
+      if (nextReading === currentReadingPage) return;
+      const previous = lastEmittedRef.current;
+      if (
+        previous !== null &&
+        previous.chapterId === activeChapter.id &&
+        previous.page === nextReading
+      ) {
+        return;
+      }
+      lastEmittedRef.current = { chapterId: activeChapter.id, page: nextReading };
+      onPageChangeRef.current?.(nextReading, activeChapter);
+    },
+    [pageCount, spreads, currentReadingPage],
+  );
+
   const hidden = useDocumentVisibility();
   useEffect(() => {
     if (hidden) tracker.pause(Date.now());
@@ -396,5 +424,6 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     onPageError: handlePageError,
     onPageRetry: handlePageRetry,
     onPageStart: handlePageStart,
+    onVisiblePage: handleVisiblePage,
   };
 }

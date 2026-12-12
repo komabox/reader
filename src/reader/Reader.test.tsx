@@ -67,6 +67,57 @@ async function advance(ms: number): Promise<void> {
   });
 }
 
+interface FakeEntryInit {
+  target: Element;
+  isIntersecting: boolean;
+}
+
+class TestIntersectionObserver implements IntersectionObserver {
+  static instances: TestIntersectionObserver[] = [];
+
+  readonly root: Element | Document | null;
+  readonly rootMargin: string;
+  readonly scrollMargin: string;
+  readonly thresholds: readonly number[];
+  readonly callback: IntersectionObserverCallback;
+
+  constructor(callback: IntersectionObserverCallback, options: IntersectionObserverInit = {}) {
+    this.callback = callback;
+    this.root = options.root ?? null;
+    this.rootMargin = options.rootMargin ?? "0px";
+    this.scrollMargin = options.scrollMargin ?? "0px";
+    this.thresholds = Array.isArray(options.threshold)
+      ? options.threshold
+      : [options.threshold ?? 0];
+    TestIntersectionObserver.instances.push(this);
+  }
+
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+
+  emit(entries: FakeEntryInit[]): void {
+    this.callback(
+      entries.map(({ target, isIntersecting }) => {
+        const rect = target.getBoundingClientRect();
+        return {
+          target,
+          isIntersecting,
+          intersectionRatio: isIntersecting ? 1 : 0,
+          boundingClientRect: rect,
+          intersectionRect: rect,
+          rootBounds: null,
+          time: 0,
+        } as IntersectionObserverEntry;
+      }),
+      this,
+    );
+  }
+}
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -400,5 +451,60 @@ describe("Reader", () => {
 
     expect(await screen.findByText("Nothing here")).toBeInTheDocument();
     expect(screen.queryByText("This chapter has no pages")).not.toBeInTheDocument();
+  });
+
+  it("renders the long strip instead of paged spreads in strip mode", async () => {
+    TestIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
+    const source = makeSource();
+    const { container } = render(
+      <Reader source={source} storage={null} settings={{ mode: "strip" }} />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+
+    expect(container.querySelector(".kx-paged")).toBeNull();
+    expect(container.querySelector("[data-spread]")).toBeNull();
+    expect(readerRoot(container)).toHaveAttribute("data-mode", "strip");
+    expect(container.querySelectorAll(".kx-strip-page")).toHaveLength(4);
+  });
+
+  it("updates the page when the strip reports a new topmost page", async () => {
+    TestIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
+    const source = makeSource();
+    const onPageChange = vi.fn();
+    const { container } = render(
+      <Reader
+        source={source}
+        storage={null}
+        page={0}
+        settings={{ mode: "strip" }}
+        onPageChange={onPageChange}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+    expect(onPageChange).not.toHaveBeenCalled();
+
+    const load = TestIntersectionObserver.instances.find(
+      (observer) => observer.rootMargin === "2500px 0px",
+    );
+    if (load === undefined) throw new Error("strip load observer not created");
+    const first = container.querySelector('.kx-strip-page[data-page="1"]');
+    const third = container.querySelector('.kx-strip-page[data-page="3"]');
+    if (first === null || third === null) throw new Error("strip pages not rendered");
+
+    act(() => {
+      load.emit([
+        { target: first, isIntersecting: false },
+        { target: third, isIntersecting: true },
+      ]);
+    });
+
+    await waitFor(() =>
+      expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" })),
+    );
+    expect(onPageChange).toHaveBeenCalledTimes(1);
   });
 });

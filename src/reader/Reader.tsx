@@ -5,6 +5,7 @@ import { useCallback, useMemo, useRef } from "react";
 import { TransferBanner } from "../chrome/TransferBanner";
 import { readerCssVars } from "../layout/cssVars";
 import { PagedView, type PagedViewProps } from "../pages/PagedView";
+import { StripView } from "../pages/StripView";
 import type { ReaderMessages } from "../settings/types";
 import type { ReaderPage, ReaderProps } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
@@ -74,6 +75,7 @@ export function Reader(props: ReaderProps) {
     onPageError,
     onPageRetry,
     onPageStart,
+    onVisiblePage,
   } = state;
 
   usePlaceholderPoll({
@@ -89,6 +91,7 @@ export function Reader(props: ReaderProps) {
   // paged view's load effects.
   const sourceRef = useRef(props.source);
   sourceRef.current = props.source;
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const resolveUrl = useCallback(
     (page: ReaderPage) =>
@@ -152,26 +155,45 @@ export function Reader(props: ReaderProps) {
         )}
 
         {chapterError === null && chapterReady && hasPages && chapter !== null ? (
-          <PagedView
-            chapter={chapter}
-            spreads={spreads}
-            spreadIndex={spreadIndex}
-            settings={settings}
-            messages={messages}
-            mountWindow={props.mountWindow ?? 2}
-            pageStates={pageStates}
-            attempts={attempts}
-            onPageLoad={onPageLoad}
-            onPageError={onPageError}
-            onPageRetry={onPageRetry}
-            onPageStart={onPageStart}
-            resolveUrl={resolveUrl}
-            fetchPage={fetchPage}
-            onSwipe={handleSwipe}
-            swipeEnabled={settings.swipeToTurnPages}
-            onTapZone={handleTapZone}
-            pointerHandlers={noopPointerHandlers}
-          />
+          settings.mode === "strip" ? (
+            <StripView
+              chapter={chapter}
+              pages={chapter.pages}
+              settings={settings}
+              messages={messages}
+              pageStates={pageStates}
+              attempts={attempts}
+              onVisiblePage={onVisiblePage}
+              onPageLoad={onPageLoad}
+              onPageError={onPageError}
+              onPageRetry={onPageRetry}
+              onPageStart={onPageStart}
+              resolveUrl={resolveUrl}
+              fetchPage={fetchPage}
+              scrollRef={scrollRef}
+            />
+          ) : (
+            <PagedView
+              chapter={chapter}
+              spreads={spreads}
+              spreadIndex={spreadIndex}
+              settings={settings}
+              messages={messages}
+              mountWindow={props.mountWindow ?? 2}
+              pageStates={pageStates}
+              attempts={attempts}
+              onPageLoad={onPageLoad}
+              onPageError={onPageError}
+              onPageRetry={onPageRetry}
+              onPageStart={onPageStart}
+              resolveUrl={resolveUrl}
+              fetchPage={fetchPage}
+              onSwipe={handleSwipe}
+              swipeEnabled={settings.swipeToTurnPages}
+              onTapZone={handleTapZone}
+              pointerHandlers={noopPointerHandlers}
+            />
+          )
         ) : null}
 
         {chapterError === null && chapterReady && !hasPages
