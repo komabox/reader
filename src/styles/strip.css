@@ -63,11 +63,12 @@
 
 /* fit-original: intrinsic size, capped to the strip. Known widths are set
    inline on the container so the reserved box never spans the full strip for a
-   small page; an unknown width falls back to the image's own content size. */
+   small page; dimension-less pages keep the strip-width fallback so they still
+   reserve space and cannot collapse to zero. */
 .kx-reader .kx-strip-page[data-fit="original"] {
   display: flex;
   justify-content: center;
-  width: auto;
+  width: var(--kx-strip-width);
   max-width: var(--kx-strip-width);
 }
 

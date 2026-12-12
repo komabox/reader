@@ -252,7 +252,8 @@ describe("StripView", () => {
     const unknown = container.querySelector<HTMLElement>('.kx-strip-page[data-page="2"]');
     expect(original?.style.width).toBe("400px");
     expect(original?.style.aspectRatio).toBe("400 / 600");
-    expect(unknown?.style.width).toBe("");
+    // Dimension-less pages keep a reserved fallback instead of collapsing.
+    expect(unknown?.style.width).toBe("var(--kx-strip-width)");
   });
 
   it("leaves fit-height width to the height/aspect CSS with no forced inline width", () => {

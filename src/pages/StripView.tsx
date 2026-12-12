@@ -80,8 +80,11 @@ function reservedAspect(page: ReaderPage): string {
  */
 function pageStyle(page: ReaderPage, fit: ReaderSettings["stripImageSize"]): React.CSSProperties {
   const style: React.CSSProperties = { aspectRatio: reservedAspect(page) };
-  if (fit === "original" && page.width !== undefined && page.width > 0) {
-    style.width = `${page.width}px`;
+  if (fit === "original") {
+    // Known intrinsic width caps the reserved box; dimension-less pages keep the
+    // strip-width fallback so they still reserve space inside the strip.
+    style.width =
+      page.width !== undefined && page.width > 0 ? `${page.width}px` : "var(--kx-strip-width)";
   }
   return style;
 }
