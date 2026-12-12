@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAutoAdvance } from "../auto/useAutoAdvance";
 import { Chrome } from "../chrome/Chrome";
 import { TransferBanner } from "../chrome/TransferBanner";
 import { ChapterPanel } from "../controls/ChapterPanel";
@@ -217,6 +218,25 @@ export function Reader(props: ReaderProps) {
   const sourceRef = useRef(props.source);
   sourceRef.current = props.source;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const chapterReady = chapter !== null && chapter.ready !== false;
+  const hasPages = chapter !== null && chapter.pages.length > 0;
+
+  // Auto-advance never turns past the final spread; returning false lets the
+  // hook stop itself instead of looping on the end of a chapter.
+  const handleAutoPageTurn = useCallback(() => {
+    if (spreads.length === 0) return false;
+    if (spreadIndex >= spreads.length - 1) return false;
+    turn("next");
+    return true;
+  }, [spreadIndex, spreads.length, turn]);
+
+  const { playing: autoPlaying, toggle: toggleAuto } = useAutoAdvance({
+    settings,
+    scrollRef,
+    enabled: chapterReady && hasPages,
+    onPageTurn: handleAutoPageTurn,
+  });
 
   const pageCount = chapter?.pages.length ?? 0;
   const activeSpread = spreads[spreadIndex];
@@ -466,7 +486,7 @@ export function Reader(props: ReaderProps) {
           handleToggleFullscreen();
           break;
         case "toggleAuto":
-          // Wired by a later task (auto-scroll).
+          toggleAuto();
           break;
       }
     },
@@ -479,6 +499,7 @@ export function Reader(props: ReaderProps) {
       openPanel,
       scrollStrip,
       settings.offsetDoublePage,
+      toggleAuto,
       toggleChrome,
       turn,
       updateSettings,
@@ -499,8 +520,6 @@ export function Reader(props: ReaderProps) {
   });
 
   const waitingForTransfer = chapter !== null && chapter.ready === false;
-  const chapterReady = chapter !== null && chapter.ready !== false;
-  const hasPages = chapter !== null && chapter.pages.length > 0;
   const className = ["kx-reader", props.className].filter(Boolean).join(" ");
   const style = { ...readerCssVars(settings, {}), ...props.style };
 
@@ -661,6 +680,8 @@ export function Reader(props: ReaderProps) {
               onNextChapter={handleNextChapter}
               onFullscreen={handleToggleFullscreen}
               fullscreen={fullscreen}
+              playing={autoPlaying}
+              onTogglePlay={toggleAuto}
               disabled={{
                 prevChapter: prevChapter === null,
                 nextChapter: nextChapter === null,

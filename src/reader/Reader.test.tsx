@@ -39,6 +39,13 @@ function readerRoot(container: HTMLElement): HTMLElement {
   return root;
 }
 
+function activeSpread(container: HTMLElement): string | null {
+  return (
+    container.querySelector<HTMLElement>('[data-spread][data-active="true"]')?.dataset.spread ??
+    null
+  );
+}
+
 function mockRect(element: Element, width: number, height: number): void {
   vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
     x: 0,
@@ -349,6 +356,105 @@ describe("Reader", () => {
 
     expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
     expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
+  });
+
+  it("starts auto page turning with P and stops with a second P", async () => {
+    vi.useFakeTimers();
+    try {
+      const base = defaultSettingsFor("desktop");
+      const { container } = render(
+        <Reader
+          source={makeSource()}
+          storage={null}
+          settings={{
+            ...base,
+            mode: "single",
+            autoScroll: { ...base.autoScroll, pageTurnInterval: 5 },
+          }}
+        />,
+      );
+
+      await flushPromises();
+      expect(activeSpread(container)).toBe("0");
+
+      fireEvent.keyDown(window, { key: "p" });
+
+      await advance(4999);
+      expect(activeSpread(container)).toBe("0");
+
+      await advance(1);
+      expect(activeSpread(container)).toBe("1");
+
+      fireEvent.keyDown(window, { key: "p" });
+      await advance(5000);
+      expect(activeSpread(container)).toBe("1");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops auto page turning at the final spread", async () => {
+    vi.useFakeTimers();
+    try {
+      const base = defaultSettingsFor("desktop");
+      const { container } = render(
+        <Reader
+          source={makeSource()}
+          storage={null}
+          initialPage={3}
+          settings={{
+            ...base,
+            mode: "single",
+            autoScroll: { ...base.autoScroll, pageTurnInterval: 1 },
+          }}
+        />,
+      );
+
+      await flushPromises();
+      expect(activeSpread(container)).toBe("3");
+
+      fireEvent.keyDown(window, { key: "p" });
+      await advance(1000);
+      expect(activeSpread(container)).toBe("3");
+
+      // The hook stopped itself, so the rail offers Play rather than Pause.
+      fireEvent.keyDown(window, { key: "s" });
+      expect(screen.getByRole("button", { name: "Play" })).toHaveAttribute("aria-pressed", "false");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops auto page turning from the rail play control", async () => {
+    vi.useFakeTimers();
+    try {
+      const base = defaultSettingsFor("desktop");
+      const { container } = render(
+        <Reader
+          source={makeSource()}
+          storage={null}
+          settings={{
+            ...base,
+            mode: "single",
+            autoScroll: { ...base.autoScroll, pageTurnInterval: 10 },
+          }}
+        />,
+      );
+
+      await flushPromises();
+      fireEvent.keyDown(window, { key: "p" });
+      fireEvent.keyDown(window, { key: "s" });
+
+      const pause = screen.getByRole("button", { name: "Pause" });
+      expect(pause).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(pause);
+
+      expect(screen.getByRole("button", { name: "Play" })).toHaveAttribute("aria-pressed", "false");
+      await advance(10_000);
+      expect(activeSpread(container)).toBe("0");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("honours a controlled page and emits when it syncs", async () => {
