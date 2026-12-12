@@ -2,8 +2,26 @@
 // SPDX-License-Identifier: MIT
 
 import type { ReaderStorage } from "../types";
+import { defaultSettingsFor } from "./defaults";
 import { normalizeSettings } from "./normalize";
 import { type DeviceClass, type ReaderSettings, SETTINGS_VERSION } from "./types";
+
+type SettingsRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is SettingsRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readStored(storage: ReaderStorage | null | undefined, key: string): unknown {
+  try {
+    const raw = storage?.getItem(key);
+    if (raw === null || raw === undefined) return undefined;
+    return JSON.parse(raw);
+  } catch {
+    // Unreadable or corrupt storage falls back to defaults.
+    return undefined;
+  }
+}
 
 /**
  * In-memory {@link ReaderStorage}; useful for tests and for hosts without persistence.
@@ -39,17 +57,51 @@ export function loadSettings(
   device: DeviceClass,
   overrides?: Partial<ReaderSettings>,
 ): ReaderSettings {
-  let parsed: unknown;
-  try {
-    const raw = storage?.getItem(key);
-    if (raw !== null && raw !== undefined) parsed = JSON.parse(raw);
-  } catch {
-    // Unreadable or corrupt storage falls back to defaults.
-    parsed = undefined;
-  }
-  const normalized = normalizeSettings(parsed, device);
+  const normalized = normalizeSettings(readStored(storage, key), device);
   if (!overrides) return normalized;
   return normalizeSettings({ ...normalized, ...overrides, version: SETTINGS_VERSION }, device);
+}
+
+/**
+ * Read persisted settings with D11 precedence: host defaults layer over device
+ * defaults, stored values override those defaults, and `overrides` (controlled
+ * settings) win last.
+ *
+ * Unlike {@link loadSettings}, whose optional overrides apply *after* storage,
+ * this helper applies `defaults` *before* storage so a persisted partial object
+ * inherits the host's defaults while persisted fields still win.
+ *
+ * @example
+ * ```ts
+ * const settings = loadSettingsWithDefaults(
+ *   storage,
+ *   SETTINGS_KEY,
+ *   detectDeviceClass(),
+ *   { direction: "rtl" },
+ * );
+ * ```
+ */
+export function loadSettingsWithDefaults(
+  storage: ReaderStorage | null | undefined,
+  key: string,
+  device: DeviceClass,
+  defaults?: Partial<ReaderSettings>,
+  overrides?: Partial<ReaderSettings>,
+): ReaderSettings {
+  const deviceDefaults = defaultSettingsFor(device);
+  const base =
+    defaults === undefined
+      ? deviceDefaults
+      : normalizeSettings({ ...deviceDefaults, ...defaults, version: SETTINGS_VERSION }, device);
+
+  const stored = readStored(storage, key);
+  const fresh = isRecord(stored) && (!("version" in stored) || stored.version === SETTINGS_VERSION);
+  const merged = fresh
+    ? normalizeSettings({ ...base, ...stored, version: SETTINGS_VERSION }, device)
+    : base;
+
+  if (overrides === undefined) return merged;
+  return normalizeSettings({ ...merged, ...overrides, version: SETTINGS_VERSION }, device);
 }
 
 /**

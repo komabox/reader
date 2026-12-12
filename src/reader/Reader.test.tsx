@@ -1,0 +1,280 @@
+// Copyright 2026 The Komabox Authors
+// SPDX-License-Identifier: MIT
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defaultSettingsFor, SETTINGS_KEY } from "../settings/defaults";
+import { createMemoryStorage, saveSettings } from "../settings/storage";
+import type { ReaderChapter, ReaderSource } from "../types";
+import { Reader } from "./Reader";
+
+function makeChapter(overrides: Partial<ReaderChapter> = {}): ReaderChapter {
+  return {
+    id: "c1",
+    name: "Chapter 1",
+    pages: Array.from({ length: 4 }, (_, index) => ({
+      index,
+      name: `page-${index + 1}.jpg`,
+    })),
+    ...overrides,
+  };
+}
+
+function makeSource(overrides: Partial<ReaderSource> = {}): ReaderSource {
+  return {
+    loadChapter: vi.fn<ReaderSource["loadChapter"]>(async ({ chapterId }) =>
+      makeChapter(chapterId === undefined ? {} : { id: chapterId }),
+    ),
+    resolvePageUrl: (page) => `/pages/${page.name}`,
+    fetchPage: async () => new Blob(["page"], { type: "image/jpeg" }),
+    ...overrides,
+  };
+}
+
+function readerRoot(container: HTMLElement): HTMLElement {
+  const root = container.querySelector<HTMLElement>(".kx-reader");
+  if (root === null) throw new Error("reader root not rendered");
+  return root;
+}
+
+function mockRect(element: Element, width: number, height: number): void {
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
+    x: 0,
+    y: 0,
+    top: 0,
+    left: 0,
+    right: width,
+    bottom: height,
+    width,
+    height,
+    toJSON: () => ({}),
+  } as DOMRect);
+}
+
+/** Flush pending promise chains while fake timers are installed. */
+async function flushPromises(): Promise<void> {
+  await act(async () => {
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
+  });
+}
+
+async function advance(ms: number): Promise<void> {
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
+  });
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("Reader", () => {
+  it("loads a chapter on mount and renders the first spread", async () => {
+    const source = makeSource();
+    const { container } = render(<Reader source={source} storage={null} />);
+
+    expect(await screen.findByAltText("page-1.jpg")).toBeInTheDocument();
+    expect(screen.getByAltText("page-2.jpg")).toBeInTheDocument();
+    expect(source.loadChapter).toHaveBeenCalledTimes(1);
+
+    const root = readerRoot(container);
+    expect(root).toHaveAttribute("role", "region");
+    expect(root).toHaveAttribute("aria-label", "Comic reader");
+    expect(root).toHaveAttribute("data-theme", "dark");
+    expect(root).toHaveAttribute("data-mode", "double");
+    expect(root).toHaveAttribute("data-direction", "ltr");
+    expect(root).toHaveAttribute("data-chrome", "visible");
+  });
+
+  it("reports a chapter load failure and renders a retry button", async () => {
+    const onError = vi.fn();
+    const loadChapter = vi.fn<ReaderSource["loadChapter"]>(async () => {
+      throw new Error("boom");
+    });
+    const source = makeSource({ loadChapter });
+
+    render(<Reader source={source} storage={null} onError={onError} />);
+
+    expect(await screen.findByText("boom")).toBeInTheDocument();
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "chapter", message: "boom" }),
+    );
+
+    const retry = screen.getByRole("button", { name: "Retry" });
+    await userEvent.click(retry);
+    await waitFor(() => expect(loadChapter).toHaveBeenCalledTimes(2));
+  });
+
+  it("polls a placeholder chapter and jumps to page zero when it becomes ready", async () => {
+    vi.useFakeTimers();
+    try {
+      const placeholder = makeChapter({
+        ready: false,
+        pages: [],
+        transfer: { state: "downloading", progress: 0.4 },
+      });
+      const ready = makeChapter({ ready: true });
+      const refreshChapter = vi.fn<NonNullable<ReaderSource["refreshChapter"]>>();
+      refreshChapter
+        .mockResolvedValueOnce({
+          ...placeholder,
+          transfer: { state: "downloading", progress: 0.6 },
+        })
+        .mockResolvedValueOnce(ready);
+      const source = makeSource({
+        loadChapter: vi.fn(async () => placeholder),
+        refreshChapter,
+      });
+
+      const { container } = render(
+        <Reader source={source} storage={null} initialPage={2} pollIntervalMs={1000} />,
+      );
+
+      await flushPromises();
+
+      expect(screen.getByText("Transfer in progress")).toBeInTheDocument();
+      expect(screen.getByText("40%")).toBeInTheDocument();
+
+      await advance(1000);
+
+      expect(refreshChapter).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("60%")).toBeInTheDocument();
+
+      await advance(1000);
+
+      expect(refreshChapter).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText("Transfer in progress")).not.toBeInTheDocument();
+      expect(screen.getByAltText("page-1.jpg")).toBeInTheDocument();
+
+      const activeSpread = container.querySelector<HTMLElement>(
+        '[data-spread][data-active="true"]',
+      );
+      expect(activeSpread).toHaveAttribute("data-spread", "0");
+
+      await advance(5000);
+      expect(refreshChapter).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("emits onPageChange with the reading page when turning pages", async () => {
+    const onPageChange = vi.fn();
+    const source = makeSource();
+    const { container } = render(
+      <Reader source={source} storage={null} onPageChange={onPageChange} />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+    expect(onPageChange).not.toHaveBeenCalled();
+
+    const stage = container.querySelector<HTMLElement>(".kx-paged");
+    if (stage === null) throw new Error("paged stage not rendered");
+    mockRect(stage, 900, 600);
+
+    fireEvent.click(stage, { clientX: 810, detail: 1 });
+
+    expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
+    expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
+  });
+
+  it("honours a controlled page and syncs page changes", async () => {
+    const source = makeSource();
+    const { container, rerender } = render(<Reader source={source} storage={null} page={0} />);
+
+    await screen.findByAltText("page-1.jpg");
+    expect(container.querySelector('[data-spread="0"]')).toHaveAttribute("data-active", "true");
+
+    rerender(<Reader source={source} storage={null} page={2} />);
+
+    expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
+  });
+
+  it("applies controlled settings over defaults and does not write storage", async () => {
+    const storage = createMemoryStorage();
+    const setItem = vi.spyOn(storage, "setItem");
+    const source = makeSource();
+    const { container } = render(
+      <Reader
+        source={source}
+        storage={storage}
+        settings={{ mode: "single", direction: "rtl" }}
+        theme="light"
+      />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+
+    const root = readerRoot(container);
+    expect(root).toHaveAttribute("data-mode", "single");
+    expect(root).toHaveAttribute("data-direction", "rtl");
+    expect(root).toHaveAttribute("data-theme", "light");
+    expect(setItem).not.toHaveBeenCalled();
+
+    expect(container.querySelectorAll('[data-spread="0"] .kx-page')).toHaveLength(1);
+  });
+
+  it("uses stored settings when settings are not controlled", async () => {
+    const storage = createMemoryStorage();
+    saveSettings(storage, SETTINGS_KEY, {
+      ...defaultSettingsFor("desktop"),
+      mode: "single",
+      direction: "rtl",
+    });
+    const source = makeSource();
+    const { container } = render(<Reader source={source} storage={storage} />);
+
+    const root = readerRoot(container);
+    await waitFor(() => expect(root).toHaveAttribute("data-mode", "single"));
+    expect(root).toHaveAttribute("data-direction", "rtl");
+  });
+
+  it("layers defaultSettings over device defaults before stored values", async () => {
+    const storage = createMemoryStorage();
+    // A partial stored object: missing fields must still come from defaultSettings.
+    storage.setItem(SETTINGS_KEY, JSON.stringify({ gap: 8 }));
+    const source = makeSource();
+    const { container } = render(
+      <Reader source={source} storage={storage} defaultSettings={{ gap: 20, direction: "rtl" }} />,
+    );
+
+    const root = readerRoot(container);
+    await waitFor(() => expect(root).toHaveAttribute("data-direction", "rtl"));
+    expect(root.style.getPropertyValue("--kx-gap")).toBe("8px");
+  });
+
+  it("aborts the chapter request on unmount", () => {
+    let signal: AbortSignal | undefined;
+    const loadChapter = vi.fn<ReaderSource["loadChapter"]>(({ signal: nextSignal }) => {
+      signal = nextSignal;
+      return new Promise<ReaderChapter>(() => {});
+    });
+    const source = makeSource({ loadChapter });
+
+    const { unmount } = render(<Reader source={source} storage={null} />);
+    expect(signal).toBeDefined();
+
+    unmount();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("renders the empty-chapter message or host empty slot when a chapter has no pages", async () => {
+    const messageSource = makeSource({
+      loadChapter: vi.fn(async () => makeChapter({ pages: [] })),
+    });
+    const messageRender = render(<Reader source={messageSource} storage={null} />);
+    expect(await screen.findByText("This chapter has no pages")).toBeInTheDocument();
+    messageRender.unmount();
+
+    const slotSource = makeSource({
+      loadChapter: vi.fn(async () => makeChapter({ pages: [] })),
+    });
+    render(<Reader source={slotSource} storage={null} slots={{ empty: <p>Nothing here</p> }} />);
+
+    expect(await screen.findByText("Nothing here")).toBeInTheDocument();
+    expect(screen.queryByText("This chapter has no pages")).not.toBeInTheDocument();
+  });
+});
