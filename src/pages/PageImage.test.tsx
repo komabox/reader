@@ -46,4 +46,27 @@ describe("PageImage", () => {
     render(<PageImage {...props} src={null} state="stalled" />);
     expect(screen.getByText("Page 1 is taking too long")).toBeInTheDocument();
   });
+
+  it("announces status and errors by default", () => {
+    const { container, rerender } = render(<PageImage {...props} src={null} state="loading" />);
+    expect(container.querySelector(".kx-page__status")).toHaveAttribute("aria-live", "polite");
+
+    rerender(<PageImage {...props} src={null} state="error" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Page 1 couldn't load");
+  });
+
+  it("keeps visible status text and retry without its own announcements when announce is false", () => {
+    const { container, rerender } = render(
+      <PageImage {...props} src={null} state="loading" announce={false} />,
+    );
+    expect(screen.getByText("Loading page 1")).toBeInTheDocument();
+    expect(container.querySelector(".kx-page__status")).not.toHaveAttribute("aria-live");
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+
+    rerender(<PageImage {...props} src={null} state="error" announce={false} />);
+    expect(screen.getByText("Page 1 couldn't load")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.querySelector("[aria-live]")).toBeNull();
+  });
 });

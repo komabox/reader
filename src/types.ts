@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { CSSProperties, ReactNode } from "react";
+import type { ShortcutsSheetLabels } from "./controls/ShortcutsSheet";
 import type { ReaderMessages, ReaderSettings } from "./settings/types";
 
 export type { ReaderSettings } from "./settings/types";
@@ -137,6 +138,21 @@ export interface ReaderStorage {
 }
 
 /**
+ * Host overrides for component copy that is not part of {@link ReaderMessages}.
+ *
+ * @example
+ * ```tsx
+ * const labels: ReaderLabels = {
+ *   shortcuts: { headings: { context: "Contexte" } },
+ * };
+ * ```
+ */
+export interface ReaderLabels {
+  /** Shortcuts sheet headings and row copy keyed by stable row id. */
+  shortcuts?: ShortcutsSheetLabels;
+}
+
+/**
  * Props accepted by the `<Reader>` component.
  *
  * @example
@@ -178,6 +194,12 @@ export interface ReaderProps {
   /** Colour theme; defaults to `"dark"`. */
   theme?: "dark" | "light";
   messages?: Partial<ReaderMessages>;
+  /**
+   * Optional copy overrides for controls whose English copy lives outside
+   * {@link ReaderMessages}. Every field is additive: omitted entries keep the
+   * component defaults.
+   */
+  labels?: ReaderLabels;
   slots?: ReaderSlots;
   className?: string;
   style?: CSSProperties;

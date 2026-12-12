@@ -35,4 +35,27 @@ describe("ShortcutsSheet", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("overrides table headings and row copy through labels", () => {
+    render(
+      <ShortcutsSheet
+        onClose={() => {}}
+        labels={{
+          headings: { context: "Contexte", keys: "Touches", action: "Action" },
+          rows: {
+            "open-settings": { context: "Partout", action: "Réglages" },
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "Contexte" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Touches" })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Partout" })).toBeInTheDocument();
+    expect(screen.getByText("Réglages")).toBeInTheDocument();
+
+    // Untouched rows keep the English defaults.
+    expect(screen.getAllByRole("rowheader", { name: "Long strip" }).length).toBeGreaterThan(0);
+    expect(screen.getByText("Jump to the top or bottom")).toBeInTheDocument();
+  });
 });

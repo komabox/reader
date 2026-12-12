@@ -48,6 +48,12 @@ export interface PageImageProps {
   onLoad: () => void;
   /** The browser failed to fetch or decode the page image. */
   onError: () => void;
+  /**
+   * Whether this page owns its own polite status live region and error alert.
+   * Defaults to `true` for standalone use; paged/strip views pass `false`
+   * because the Reader announces loading and failures reader-wide.
+   */
+  announce?: boolean;
 }
 
 /**
@@ -86,6 +92,7 @@ export function PageImage({
   onRetry,
   onLoad,
   onError,
+  announce = true,
 }: PageImageProps) {
   const showImage = src !== null && (state === "loaded" || state === "loading");
   const page = String(pageNumber);
@@ -101,7 +108,7 @@ export function PageImage({
       style={style}
     >
       {showImage ? <img src={src} alt={alt} onLoad={onLoad} onError={onError} /> : null}
-      <p className="kx-page__status" aria-live="polite">
+      <p className="kx-page__status" aria-live={announce ? "polite" : undefined}>
         {state === "loading"
           ? formatMessage(messages.loadingPage, { page })
           : state === "stalled"
@@ -109,7 +116,7 @@ export function PageImage({
             : ""}
       </p>
       {state === "error" ? (
-        <div className="kx-page__error" role="alert">
+        <div className="kx-page__error" role={announce ? "alert" : undefined}>
           <p>{formatMessage(messages.pageFailed, { page })}</p>
           <button type="button" onClick={onRetry}>
             {messages.retry}

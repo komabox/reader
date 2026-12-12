@@ -199,7 +199,103 @@ describe("Reader accessibility", () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
   });
 
-  it("announces a page entering the error state", async () => {
+  it("announces an active page failure once and keeps it stable across rerenders", async () => {
+    const source = makeSource({
+      fetchPage: vi.fn<NonNullable<ReaderSource["fetchPage"]>>(async () => {
+        throw new Error("gone");
+      }),
+    });
+    const { container, rerender } = render(
+      <Reader source={source} storage={null} settings={{ mode: "single" }} />,
+    );
+
+    await waitFor(() => expect(announcer(container).textContent).toContain("Page 1 couldn't load"));
+    // Offscreen mounted pages fail too, but only the active page is announced.
+    expect(announcer(container).textContent).toBe("Page 1 couldn't load");
+
+    await waitFor(() =>
+      expect(container.querySelector('.kx-page[data-page="3"] .kx-page__error')).not.toBeNull(),
+    );
+    rerender(<Reader source={source} storage={null} settings={{ mode: "single" }} />);
+    // An unchanged rerender and a persistent error do not append a new nonce.
+    expect(announcer(container).textContent).toBe("Page 1 couldn't load");
+  });
+
+  it("keeps off-screen page failures silent", async () => {
+    const fetchPage = vi.fn<NonNullable<ReaderSource["fetchPage"]>>(async (url: string) => {
+      if (url.includes("page-2.jpg")) throw new Error("gone");
+      return new Blob(["page"], { type: "image/jpeg" });
+    });
+    const { container } = render(
+      <Reader source={makeSource({ fetchPage })} storage={null} settings={{ mode: "single" }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+
+    // Page 2 is mounted in the prefetch window but outside the active spread.
+    await waitFor(() =>
+      expect(container.querySelector('.kx-page[data-page="2"] .kx-page__error')).not.toBeNull(),
+    );
+    expect(announcer(container).textContent).not.toContain("Page 2");
+  });
+
+  it("announces a previously failed page when it becomes active", async () => {
+    const fetchPage = vi.fn<NonNullable<ReaderSource["fetchPage"]>>(async (url: string) => {
+      if (url.includes("page-3.jpg")) throw new Error("gone");
+      return new Blob(["page"], { type: "image/jpeg" });
+    });
+    const { container } = render(
+      <Reader source={makeSource({ fetchPage })} storage={null} settings={{ mode: "single" }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+    await waitFor(() =>
+      expect(container.querySelector('.kx-page[data-page="3"] .kx-page__error')).not.toBeNull(),
+    );
+    expect(announcer(container).textContent).not.toContain("Page 3");
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+
+    await waitFor(() => expect(announcer(container).textContent).toContain("Page 3 couldn't load"));
+  });
+
+  it("announces the first page when the chapter changes", async () => {
+    const source = makeSource();
+    const { container, rerender } = render(
+      <Reader source={source} storage={null} chapterId="c1" settings={{ mode: "single" }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+    expect(announcer(container).textContent).toBe("");
+
+    rerender(
+      <Reader source={source} storage={null} chapterId="c2" settings={{ mode: "single" }} />,
+    );
+
+    await waitFor(() => expect(source.loadChapter).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(announcer(container).textContent).toContain("Page 1 of 4"));
+  });
+
+  it("forwards shortcut label overrides from Reader", async () => {
+    render(
+      <Reader
+        source={makeSource()}
+        storage={null}
+        labels={{
+          shortcuts: {
+            headings: { context: "Contexte" },
+            rows: { "open-settings": { action: "Réglages" } },
+          },
+        }}
+      />,
+    );
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "?" });
+    const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(within(dialog).getByRole("columnheader", { name: "Contexte" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Réglages")).toBeInTheDocument();
+    expect(within(dialog).getByRole("columnheader", { name: "Action" })).toBeInTheDocument();
+  });
+
+  it("does not create per-page live regions or alerts inside the reader", async () => {
     const source = makeSource({
       fetchPage: vi.fn<NonNullable<ReaderSource["fetchPage"]>>(async () => {
         throw new Error("gone");
@@ -209,7 +305,42 @@ describe("Reader accessibility", () => {
       <Reader source={source} storage={null} settings={{ mode: "single" }} />,
     );
 
-    await waitFor(() => expect(announcer(container).textContent).toContain("Page 1 couldn't load"));
+    await waitFor(() => {
+      expect(container.querySelector('.kx-page[data-page="1"] .kx-page__error')).not.toBeNull();
+      expect(announcer(container).textContent).toContain("Page 1 couldn't load");
+    });
+    expect(container.querySelectorAll(".kx-page [aria-live]").length).toBe(0);
+    expect(container.querySelectorAll('.kx-page [role="alert"]').length).toBe(0);
+    // The reader-wide announcer still reports the active failure.
+    expect(announcer(container).textContent).toContain("Page 1 couldn't load");
+  });
+
+  it("joins simultaneous failures into one announcement", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchPage = vi.fn<NonNullable<ReaderSource["fetchPage"]>>(
+        () => new Promise<Blob>(() => {}),
+      );
+      const { container } = render(
+        <Reader
+          source={makeSource({ fetchPage })}
+          storage={null}
+          settings={{ mode: "double" }}
+          watchdogMs={50}
+        />,
+      );
+      await flushPromises();
+      expect(announcer(container).textContent).not.toContain("taking too long");
+
+      await advance(1000);
+
+      // Both pages in the active spread stall in the same watchdog tick.
+      expect(announcer(container).textContent).toBe(
+        "Page 1 is taking too long Page 2 is taking too long",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("announces a page entering the stalled state", async () => {

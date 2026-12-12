@@ -19,7 +19,6 @@ import type { KeyContext, ReaderAction } from "../navigation/keys";
 import { useKeyboard } from "../navigation/useKeyboard";
 import { useSwipe } from "../navigation/useSwipe";
 import { PagedView } from "../pages/PagedView";
-import type { PageLoadState } from "../pages/pageState";
 import { StripView } from "../pages/StripView";
 import type { ReaderMessages, SettingsCaps } from "../settings/types";
 import type { ChapterRef, ReaderPage, ReaderProps } from "../types";
@@ -252,41 +251,78 @@ export function Reader(props: ReaderProps) {
   const atLastPage = pageCount > 0 && currentSpreadLastPage === pageCount - 1;
   const activeChapterId = chapter?.id ?? chapterId;
 
-  // One live region announces page position and page failures. The first page
-  // of a chapter is the baseline: turns, controlled page updates and strip
-  // scrolls after it are the changes worth announcing.
+  // One live region announces page position and page failures. Only the very
+  // first mount is a silent baseline; a chapter change announces its first page.
   const announcedPositionRef = useRef<string | null>(null);
+  const hasPositionBaselineRef = useRef(false);
   useEffect(() => {
-    if (chapter === null || pageCount === 0) {
-      announcedPositionRef.current = null;
-      return;
-    }
+    if (chapter === null || pageCount === 0) return;
     const position = `${chapter.id}:${spreadIndex}:${page}`;
     if (announcedPositionRef.current === position) return;
-    const initial = announcedPositionRef.current === null;
     announcedPositionRef.current = position;
-    if (initial) return;
+    if (!hasPositionBaselineRef.current) {
+      hasPositionBaselineRef.current = true;
+      return;
+    }
     announce(formatMessage(messages.pageOf, { page: page + 1, total: pageCount }));
   }, [announce, chapter, messages.pageOf, page, pageCount, spreadIndex]);
 
-  // Compare against the previous snapshot so a page that stays failed (or a
-  // chapter transfer rerender) is not announced twice.
-  const previousPageStatesRef = useRef<Map<number, PageLoadState>>(new Map());
+  // Failures are reader-wide, but only pages in the active spread (or the
+  // active strip page) are visible. Prefetched/offscreen failures stay silent
+  // until their page becomes active, and each chapter/page/attempt/state is
+  // announced at most once while it remains failed.
+  const activePageIndexes = useMemo(() => {
+    if (settings.mode === "strip") return new Set([page]);
+    return new Set(activeSpread === undefined ? [] : activeSpread.pages);
+  }, [activeSpread, page, settings.mode]);
+  const announcedFailuresRef = useRef<Set<string>>(new Set());
+  const failureChapterRef = useRef<string | null>(null);
   useEffect(() => {
-    const previous = previousPageStatesRef.current;
-    const next = new Map(pageStates);
-    previousPageStatesRef.current = next;
-    const updates: string[] = [];
-    for (const [index, pageState] of next) {
-      if (previous.get(index) === pageState) continue;
-      if (pageState === "error") {
-        updates.push(formatMessage(messages.pageFailed, { page: index + 1 }));
-      } else if (pageState === "stalled") {
-        updates.push(formatMessage(messages.pageStalled, { page: index + 1 }));
-      }
+    const announced = announcedFailuresRef.current;
+    if (chapter === null) {
+      announced.clear();
+      failureChapterRef.current = null;
+      return;
     }
+    if (failureChapterRef.current !== chapter.id) {
+      // Page states from the previous chapter can still be in this snapshot;
+      // wait for the tracker reset before announcing anything for the new one.
+      announced.clear();
+      failureChapterRef.current = chapter.id;
+      return;
+    }
+
+    const failedKeys = new Set<string>();
+    const updates: string[] = [];
+    for (const [index, pageState] of pageStates) {
+      if (pageState !== "error" && pageState !== "stalled") continue;
+      const key = `${chapter.id}:${index}:${attempts.get(index) ?? 0}:${pageState}`;
+      failedKeys.add(key);
+      if (!activePageIndexes.has(index) || announced.has(key)) continue;
+      announced.add(key);
+      updates.push(
+        formatMessage(pageState === "error" ? messages.pageFailed : messages.pageStalled, {
+          page: index + 1,
+        }),
+      );
+    }
+
+    // Drop keys for pages that left the failed state so a later transition can
+    // legitimately announce again.
+    for (const key of announced) {
+      if (!failedKeys.has(key)) announced.delete(key);
+    }
+
     if (updates.length > 0) announce(updates.join(" "));
-  }, [announce, messages.pageFailed, messages.pageStalled, pageStates]);
+  }, [
+    activePageIndexes,
+    announce,
+    attempts,
+    chapter,
+    messages.pageFailed,
+    messages.pageStalled,
+    pageStates,
+  ]);
 
   // A new chapter or leaving the final page re-arms the end-of-chapter card.
   const chapterKey = chapter?.id ?? null;
@@ -603,7 +639,7 @@ export function Reader(props: ReaderProps) {
         <div className="kx-panel__body">{props.slots?.comments ?? null}</div>
       </div>
     ) : panel === "shortcuts" ? (
-      <ShortcutsSheet messages={messages} onClose={closePanel} />
+      <ShortcutsSheet messages={messages} labels={props.labels?.shortcuts} onClose={closePanel} />
     ) : null;
 
   return (

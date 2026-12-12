@@ -40,6 +40,8 @@ describe("useAnnouncer", () => {
     expect(region).toHaveTextContent("Page 2 of 4");
 
     fireEvent.click(screen.getByRole("button", { name: "Announce again" }));
-    expect(region.textContent).toContain("Page 2 of 4");
+    // The region text changes even for identical messages so the update is
+    // announced; the difference is the invisible zero-width nonce.
+    expect(region.textContent).toBe("Page 2 of 4\u200b");
   });
 });

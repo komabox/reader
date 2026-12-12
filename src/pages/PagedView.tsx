@@ -180,6 +180,7 @@ function MountedPage({
       fit={settings.pagedImageSize}
       stretch={settings.stretchSmallImages}
       messages={messages}
+      announce={false}
       onRetry={() => onRetry(page.index)}
       onLoad={() => callbacksRef.current.onLoaded(page.index)}
       onError={() => callbacksRef.current.onFailed(page.index)}
