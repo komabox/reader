@@ -1,8 +1,10 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
+// biome-ignore-all lint/suspicious/noArrayIndexKey: progress segments are fixed by spread position and never reordered.
+
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { segmentAtPoint } from "../layout/progress";
 import type { PageDirection, ProgressBarPosition, ReaderMessages } from "../settings/types";
 import { DEFAULT_MESSAGES, formatMessage } from "../util/i18n";
@@ -70,10 +72,19 @@ export function ProgressBar({
   const scrubbingRef = useRef(false);
   const suppressClickRef = useRef(false);
   const [preview, setPreview] = useState<number | null>(null);
+  const [roving, setRoving] = useState<number | null>(null);
 
   const vertical = position === "left" || position === "right";
   const mirrored = direction === "rtl" && (position === "top" || position === "bottom");
   const active = clampIndex(preview ?? currentSpread, spreadCount);
+  const tabStop = clampIndex(roving ?? active, spreadCount);
+
+  // A page turn moves the roving tab stop to the new active segment unless the
+  // user is currently moving focus with the arrow keys.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: currentSpread intentionally resets the roving tab stop.
+  useEffect(() => {
+    setRoving(null);
+  }, [currentSpread]);
 
   const segmentFromPointer = (event: PointerEvent<HTMLElement>): number => {
     const rect = trackRef.current?.getBoundingClientRect();
@@ -131,21 +142,23 @@ export function ProgressBar({
     const focusedIndex =
       target instanceof HTMLButtonElement ? buttonRefs.current.indexOf(target) : -1;
     const base = focusedIndex >= 0 ? focusedIndex : active;
-    let next: number;
+    let delta: number;
     switch (event.key) {
       case "ArrowRight":
       case "ArrowDown":
-        next = base + 1;
+        // On mirrored RTL tracks the right edge is the first spread.
+        delta = mirrored ? -1 : 1;
         break;
       case "ArrowLeft":
       case "ArrowUp":
-        next = base - 1;
+        delta = mirrored ? 1 : -1;
         break;
       default:
         return;
     }
     event.preventDefault();
-    const focusIndex = Math.max(0, Math.min(spreadCount - 1, next));
+    const focusIndex = Math.max(0, Math.min(spreadCount - 1, base + delta));
+    setRoving(focusIndex);
     buttonRefs.current[focusIndex]?.focus();
   };
 
@@ -184,14 +197,16 @@ export function ProgressBar({
       >
         {segmentStarts.map((pageStart, index) => (
           <button
-            key={pageStart}
+            key={index}
             type="button"
             className="kx-progress__segment"
+            tabIndex={index === tabStop ? 0 : -1}
             aria-label={formatMessage(messages.jumpToPage, { page: pageStart + 1 })}
             aria-current={index === active ? "true" : undefined}
             ref={(element) => {
               buttonRefs.current[index] = element;
             }}
+            onFocus={() => setRoving(index)}
             onClick={(event) => handleClick(index, event)}
           />
         ))}

@@ -469,6 +469,33 @@ describe("Reader", () => {
     expect(container.querySelectorAll(".kx-strip-page")).toHaveLength(4);
   });
 
+  it("scrolls the strip to the target page from the progress bar", async () => {
+    TestIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
+    const onPageChange = vi.fn();
+    const { container } = render(
+      <Reader
+        source={makeSource()}
+        storage={null}
+        settings={{ mode: "strip" }}
+        onPageChange={onPageChange}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+
+    const target = container.querySelector<HTMLElement>('.kx-strip-page[data-page="3"]');
+    if (target === null) throw new Error("target strip page not rendered");
+    const scrollIntoView = vi.fn();
+    target.scrollIntoView = scrollIntoView;
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+  });
+
   it("jumps to a spread from the progress bar and emits once", async () => {
     const onPageChange = vi.fn();
     const source = makeSource();

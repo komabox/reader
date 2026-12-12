@@ -83,6 +83,32 @@ describe("ProgressBar", () => {
     expect(buttons[0]).toHaveFocus();
   });
 
+  it("keeps a single roving tab stop that follows arrow-key focus", () => {
+    const { container } = renderBar();
+    const buttons = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
+
+    expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+    expect(buttons[2]).toHaveAttribute("tabindex", "0");
+    expect(buttons[0]).toHaveAttribute("tabindex", "-1");
+
+    buttons[2]?.focus();
+    fireEvent.keyDown(buttons[2] as HTMLButtonElement, { key: "ArrowRight" });
+
+    expect(buttons[3]).toHaveFocus();
+    expect(buttons[3]).toHaveAttribute("tabindex", "0");
+    expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+  });
+
+  it("reverses arrow direction on mirrored RTL tracks", () => {
+    const { container } = renderBar({ position: "bottom", direction: "rtl" });
+    const buttons = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
+
+    buttons[2]?.focus();
+    fireEvent.keyDown(buttons[2] as HTMLButtonElement, { key: "ArrowRight" });
+
+    expect(buttons[1]).toHaveFocus();
+  });
+
   it("renders nothing when the position is off", () => {
     const { container } = renderBar({ position: "off" });
 
@@ -135,5 +161,46 @@ describe("ProgressBar", () => {
     fireEvent.pointerUp(track, { clientX: 20, clientY: 400, pointerId: 1 });
 
     expect(onJump).toHaveBeenCalledWith(4);
+  });
+
+  it("maps mirrored RTL drags to the flipped segment", () => {
+    const { container, onJump } = renderBar({ position: "bottom", direction: "rtl" });
+    const track = container.querySelector<HTMLElement>(".kx-progress__track");
+    if (track === null) throw new Error("progress track not rendered");
+    mockRect(track, 500, 40);
+
+    fireEvent.pointerDown(track, { clientX: 50, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(track, { clientX: 50, clientY: 20, pointerId: 1 });
+
+    expect(onJump).toHaveBeenCalledWith(4);
+  });
+
+  it("does not double-jump for the click synthesized after pointerup", () => {
+    const { container, onJump } = renderBar({ position: "bottom" });
+    const track = container.querySelector<HTMLElement>(".kx-progress__track");
+    if (track === null) throw new Error("progress track not rendered");
+    mockRect(track, 500, 40);
+
+    fireEvent.pointerDown(track, { clientX: 250, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(track, { clientX: 250, clientY: 20, pointerId: 1 });
+    expect(onJump).toHaveBeenCalledTimes(1);
+
+    const segments = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
+    fireEvent.click(segments[2] as HTMLButtonElement, { detail: 1 });
+
+    expect(onJump).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends a scrub without jumping on pointercancel", () => {
+    const { container, onJump, onScrubEnd } = renderBar({ position: "bottom" });
+    const track = container.querySelector<HTMLElement>(".kx-progress__track");
+    if (track === null) throw new Error("progress track not rendered");
+    mockRect(track, 500, 40);
+
+    fireEvent.pointerDown(track, { clientX: 250, clientY: 20, pointerId: 1 });
+    fireEvent.pointerCancel(track, { pointerId: 1 });
+
+    expect(onJump).not.toHaveBeenCalled();
+    expect(onScrubEnd).toHaveBeenCalledTimes(1);
   });
 });

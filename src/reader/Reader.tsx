@@ -144,6 +144,32 @@ export function Reader(props: ReaderProps) {
     () => buildProgressSegments(spreads).map((segment) => segment.pageStart),
     [spreads],
   );
+  const handleProgressJump = useCallback(
+    (index: number) => {
+      jumpToSpread(index);
+      if (settings.mode !== "strip") return;
+      const pageIndex = progressPageStarts[index];
+      const container = scrollRef.current;
+      if (pageIndex === undefined || container === null) return;
+      const pageElement = container.querySelector<HTMLElement>(
+        `.kx-strip-page[data-page="${pageIndex + 1}"]`,
+      );
+      if (pageElement === null) return;
+      const behavior: ScrollBehavior = settings.scrollStyle === "smooth" ? "smooth" : "auto";
+      if (typeof pageElement.scrollIntoView === "function") {
+        pageElement.scrollIntoView({ behavior, block: "start" });
+        return;
+      }
+      if (typeof container.scrollTo === "function") {
+        const top =
+          pageElement.getBoundingClientRect().top -
+          container.getBoundingClientRect().top +
+          container.scrollTop;
+        container.scrollTo({ top, behavior });
+      }
+    },
+    [jumpToSpread, progressPageStarts, settings.mode, settings.scrollStyle],
+  );
   const waitingForTransfer = chapter !== null && chapter.ready === false;
   const chapterReady = chapter !== null && chapter.ready !== false;
   const hasPages = chapter !== null && chapter.pages.length > 0;
@@ -234,7 +260,7 @@ export function Reader(props: ReaderProps) {
             pageStarts={progressPageStarts}
             currentSpread={spreadIndex}
             direction={settings.direction}
-            onJump={jumpToSpread}
+            onJump={handleProgressJump}
             messages={messages}
           />
         }
@@ -244,10 +270,10 @@ export function Reader(props: ReaderProps) {
             onOpen={() => {}}
             onPrevChapter={handlePrevChapter}
             onNextChapter={handleNextChapter}
-            onFullscreen={() => {}}
             disabled={{
               prevChapter: prevChapter === null,
               nextChapter: nextChapter === null,
+              fullscreen: true,
             }}
             extra={props.slots?.toolbarExtra}
           />
