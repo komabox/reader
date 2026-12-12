@@ -78,6 +78,12 @@ function getStage(container: HTMLElement): HTMLElement {
   return stage;
 }
 
+function spreadIndices(container: HTMLElement): (string | undefined)[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(".kx-spread")).map(
+    (spread) => spread.dataset.spread,
+  );
+}
+
 function mockRect(element: Element, width: number, height: number): void {
   vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
     x: 0,
@@ -148,6 +154,37 @@ describe("PagedView", () => {
     expect(pages).toEqual(["1", "2"]);
   });
 
+  it("renders a resolved blob and reports onPageLoad when the image loads", async () => {
+    const onPageLoad = vi.fn();
+    const fetchPage = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+      async () => new Blob(["page"], { type: "image/jpeg" }),
+    );
+    render(<PagedView {...makeProps({ fetchPage, onPageLoad })} />);
+
+    const img = await screen.findByAltText("page-1.jpg");
+    expect(img).toBeInTheDocument();
+
+    fireEvent.load(img);
+    expect(onPageLoad).toHaveBeenCalledWith(0);
+  });
+
+  it("clamps the mount window at the first and last spread", () => {
+    const chapter = makeChapter(8);
+    const spreads = buildSpreads({
+      pageCount: 8,
+      mode: "single",
+      direction: "ltr",
+      offsetDoublePage: false,
+    });
+    const props = makeProps({ chapter, spreads, spreadIndex: 0, mountWindow: 2 });
+    const { container, rerender } = render(<PagedView {...props} />);
+
+    expect(spreadIndices(container)).toEqual(["0", "1", "2"]);
+
+    rerender(<PagedView {...props} spreadIndex={7} />);
+    expect(spreadIndices(container)).toEqual(["5", "6", "7"]);
+  });
+
   it("renders a retry button for an errored page and calls onPageRetry", async () => {
     const onPageRetry = vi.fn();
     const pageStates = new Map<number, PageLoadState>([[0, "error"]]);
@@ -188,20 +225,94 @@ describe("PagedView", () => {
     expect(onSwipe).toHaveBeenCalledWith("next");
   });
 
-  it("prefetches the next spread and reports fetch failures", async () => {
+  it("forwards all supplied pointer handlers", () => {
+    const pointerHandlers = {
+      onPointerDown: vi.fn(),
+      onPointerMove: vi.fn(),
+      onPointerUp: vi.fn(),
+      onPointerCancel: vi.fn(),
+      onClick: vi.fn(),
+    };
+    const { container } = render(<PagedView {...makeProps({ pointerHandlers })} />);
+    const stage = getStage(container);
+
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 290, clientY: 100 });
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 290, clientY: 100, button: 0 });
+    fireEvent.pointerCancel(stage, { pointerId: 1 });
+    fireEvent.click(stage, { clientX: 10, detail: 1 });
+
+    expect(pointerHandlers.onPointerDown).toHaveBeenCalledTimes(1);
+    expect(pointerHandlers.onPointerMove).toHaveBeenCalledTimes(1);
+    expect(pointerHandlers.onPointerUp).toHaveBeenCalledTimes(1);
+    expect(pointerHandlers.onPointerCancel).toHaveBeenCalledTimes(1);
+    expect(pointerHandlers.onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores swipes while swipeEnabled is false", () => {
+    const onSwipe = vi.fn();
+    const { container } = render(<PagedView {...makeProps({ onSwipe, swipeEnabled: false })} />);
+    const stage = getStage(container);
+
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 200, clientY: 102, button: 0 });
+
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it("prefetches the next spread without mounting it", async () => {
     const onPageError = vi.fn();
     const fetchPage = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
       async () => {
         throw new Error("network down");
       },
     );
-    render(<PagedView {...makeProps({ fetchPage, onPageError })} />);
+    const { container } = render(
+      <PagedView {...makeProps({ fetchPage, onPageError, mountWindow: 0 })} />,
+    );
 
     await waitFor(() => expect(onPageError).toHaveBeenCalledWith(0));
 
+    expect(container.querySelector('[data-spread="1"]')).toBeNull();
     const urls = fetchPage.mock.calls.map(([url]) => url);
     expect(urls).toContain("/pages/page-1.jpg");
     expect(urls).toContain("/pages/page-3.jpg");
     expect(urls).toContain("/pages/page-4.jpg");
+  });
+
+  it("does not re-request a prefetch when unrelated deps change", async () => {
+    const fetchPage = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+      () => new Promise<Blob>(() => {}),
+    );
+    const props = makeProps({ fetchPage, mountWindow: 0 });
+    const { rerender } = render(<PagedView {...props} />);
+
+    await waitFor(() =>
+      expect(fetchPage.mock.calls.some(([url]) => url === "/pages/page-3.jpg")).toBe(true),
+    );
+    const count = (url: string) =>
+      fetchPage.mock.calls.filter(([calledUrl]) => calledUrl === url).length;
+    const before = count("/pages/page-3.jpg");
+
+    rerender(<PagedView {...props} attempts={new Map<number, number>()} />);
+    expect(count("/pages/page-3.jpg")).toBe(before);
+  });
+
+  it("does not reload pages when the fetchPage identity changes", async () => {
+    const firstFetch = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+      async () => new Blob(["page"], { type: "image/jpeg" }),
+    );
+    const secondFetch = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+      async () => new Blob(["page"], { type: "image/jpeg" }),
+    );
+    const props = makeProps({ fetchPage: firstFetch });
+    const { rerender } = render(<PagedView {...props} />);
+
+    await screen.findByAltText("page-1.jpg");
+    const before = firstFetch.mock.calls.length;
+
+    rerender(<PagedView {...props} fetchPage={secondFetch} />);
+    expect(secondFetch).not.toHaveBeenCalled();
+    expect(firstFetch.mock.calls.length).toBe(before);
   });
 });

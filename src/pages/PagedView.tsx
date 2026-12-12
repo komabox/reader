@@ -119,6 +119,8 @@ function MountedPage({
   const [src, setSrc] = useState<string | null>(() => peek(url) ?? null);
   const callbacksRef = useRef({ onLoaded, onFailed });
   callbacksRef.current = { onLoaded, onFailed };
+  const fetchPageRef = useRef(fetchPage);
+  fetchPageRef.current = fetchPage;
 
   useEffect(() => {
     const cached = peek(url);
@@ -129,7 +131,7 @@ function MountedPage({
     let retried = false;
 
     const load = () => {
-      void getOrLoad(url, (target) => fetchPage(target, { signal: controller.signal }))
+      void getOrLoad(url, (target) => fetchPageRef.current(target, { signal: controller.signal }))
         .then((objectUrl) => {
           if (!cancelled) setSrc(objectUrl);
         })
@@ -152,9 +154,9 @@ function MountedPage({
       cancelled = true;
       controller.abort();
     };
-  }, [url, getOrLoad, peek, fetchPage, page.index]);
+  }, [url, getOrLoad, peek, page.index]);
 
-  const state: PageLoadState = pageState ?? (src === null ? "loading" : "idle");
+  const state: PageLoadState = pageState ?? (src === null ? "loading" : "loaded");
 
   return (
     <PageImage
@@ -202,6 +204,9 @@ export function PagedView({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pointerRef = useRef<PointerSession | null>(null);
   const didSwipeRef = useRef(false);
+  const prefetchedRef = useRef(new Set<string>());
+  const fetchPageRef = useRef(fetchPage);
+  fetchPageRef.current = fetchPage;
   const { getOrLoad, peek } = useBlobCache();
   const [pageAspect, setPageAspect] = useState<number | null>(null);
 
@@ -230,6 +235,8 @@ export function PagedView({
 
   // Prefetch the adjacent spreads. These loads are intentionally not aborted on
   // cleanup: the shared blob-cache promise may already serve a mounted page.
+  // A requested-key set keeps a failed prefetch from being retried every time
+  // an unrelated dependency (attempts map, callbacks) changes identity.
   useEffect(() => {
     const signal = new AbortController().signal;
     for (const index of [spreadIndex - 1, spreadIndex + 1]) {
@@ -238,12 +245,18 @@ export function PagedView({
       for (const pageIndex of spread.pages) {
         const page = chapter.pages[pageIndex];
         if (page === undefined) continue;
-        const url = cacheBustUrl(resolveUrl(page), attempts.get(pageIndex) ?? 0);
+        const attempt = attempts.get(pageIndex) ?? 0;
+        const key = `${chapter.id}:${index}:${pageIndex}:${attempt}`;
+        if (prefetchedRef.current.has(key)) continue;
+        prefetchedRef.current.add(key);
+        const url = cacheBustUrl(resolveUrl(page), attempt);
         if (peek(url) !== undefined) continue;
-        void getOrLoad(url, (target) => fetchPage(target, { signal })).catch(() => undefined);
+        void getOrLoad(url, (target) => fetchPageRef.current(target, { signal })).catch(
+          () => undefined,
+        );
       }
     }
-  }, [chapter, spreads, spreadIndex, resolveUrl, attempts, fetchPage, getOrLoad, peek]);
+  }, [chapter, spreads, spreadIndex, resolveUrl, attempts, getOrLoad, peek]);
 
   useEffect(() => {
     const stage = stageRef.current;
