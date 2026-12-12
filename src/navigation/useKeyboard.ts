@@ -82,8 +82,9 @@ function keyInput(event: KeyboardEvent): KeyInput {
  * ignored by the resolver; focused interactive controls keep their own Space,
  * Enter, arrow and page-navigation behaviour. Handled keys call
  * `preventDefault()` so Space never scrolls the page or re-activates a focused
- * control. Escape only resolves while a panel is open, so host Escape handlers
- * keep working otherwise.
+ * control. Escape is special-cased before the interactive check so a select or
+ * checkbox inside an open panel cannot swallow it; otherwise it stays with the
+ * host unless `escapeEnabled` is set.
  *
  * @example
  * ```tsx
@@ -111,9 +112,16 @@ export function useKeyboard({
 
     const handler = (event: KeyboardEvent) => {
       const current = contextRef.current;
+      // Escape belongs to an open panel or fullscreen even when focus is inside
+      // a select, checkbox or range; most form controls keep it to themselves.
+      if (event.key === "Escape" && (current.panelOpen || escapeEnabledRef.current)) {
+        event.preventDefault();
+        onActionRef.current({ type: "escape" }, { repeat: event.repeat });
+        return;
+      }
       // Escape is only ours when it can close a panel or leave fullscreen;
       // never swallow it otherwise.
-      if (event.key === "Escape" && !current.panelOpen && !escapeEnabledRef.current) return;
+      if (event.key === "Escape") return;
       // Buttons, sliders and other controls must keep Space, Enter and arrows.
       if (CONTROL_KEYS.has(event.key) && isInteractiveTarget(event.target)) return;
 

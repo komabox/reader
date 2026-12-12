@@ -191,6 +191,11 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const [attempts, setAttempts] = useState<Map<number, number>>(() => new Map());
   const [chromeVisible, setChromeVisible] = useState(true);
   const [panel, setPanel] = useState<ReaderPanel | null>(null);
+  const panelRef = useRef<ReaderPanel | null>(panel);
+  panelRef.current = panel;
+  // Remember when a panel replaced the rail so closing it can return to the
+  // still-mounted rail, keeping the triggering button available for focus.
+  const panelOriginRef = useRef<ReaderPanel | null>(null);
   const watchdogMs = props.watchdogMs ?? DEFAULT_WATCHDOG_MS;
   const chapterKey = chapter?.id ?? null;
 
@@ -265,6 +270,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   }, []);
 
   const openPanel = useCallback((next: ReaderPanel) => {
+    panelOriginRef.current = next === "rail" ? null : panelRef.current;
     setPanel(next);
     // Panels and the rail live inside the chrome overlay; opening one must not
     // leave it visibility-hidden when a tap previously hid the chrome.
@@ -272,7 +278,9 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   }, []);
 
   const closePanel = useCallback(() => {
-    setPanel(null);
+    const origin = panelOriginRef.current;
+    panelOriginRef.current = null;
+    setPanel(origin === "rail" ? "rail" : null);
   }, []);
 
   const jumpToSpread = useCallback(

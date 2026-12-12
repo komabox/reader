@@ -50,7 +50,11 @@ export async function exitFullscreen(): Promise<void> {
 }
 
 /**
- * Whether the document is currently presenting a fullscreen element.
+ * Whether the document is currently presenting any fullscreen element.
+ *
+ * Fullscreen is document-wide, so this is also true for a host video or another
+ * embedded reader. Embedders that need their own state should compare
+ * `document.fullscreenElement` with their root element instead.
  *
  * @example
  * ```ts

@@ -21,7 +21,7 @@ export type ToolbarPanel = "settings" | "chapters" | "comments";
 
 /** Props for {@link ToolbarRail}. */
 export interface ToolbarRailProps {
-  /** Open a panel; later tasks attach the panel shell. */
+  /** Open a panel in the reader's shared panel layer. */
   onOpen?: ((panel: ToolbarPanel) => void) | undefined;
   /** Request the previous chapter; omitted callbacks are inert. */
   onPrevChapter?: (() => void) | undefined;

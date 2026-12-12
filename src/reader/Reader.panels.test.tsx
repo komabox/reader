@@ -128,6 +128,67 @@ describe("Reader panels", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("closes settings with Escape while focus is inside a form control", async () => {
+    render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "s" });
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    const select = within(dialog).getByLabelText("Reading mode");
+    select.focus();
+
+    const escapeEvent = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(select, escapeEvent);
+
+    expect(escapeEvent.defaultPrevented).toBe(true);
+    expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
+  });
+
+  it("restores focus to the rail trigger after closing settings", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const stage = container.querySelector<HTMLElement>(".kx-paged");
+    if (stage === null) throw new Error("paged stage not rendered");
+    mockRect(stage, 900, 600);
+
+    fireEvent.click(stage, { clientX: 450, detail: 1 });
+    fireEvent.click(stage, { clientX: 450, detail: 2 });
+    const gear = screen.getByRole("button", { name: "Settings" });
+    gear.focus();
+    fireEvent.click(gear);
+
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+
+    expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
+    expect(gear).toHaveFocus();
+    expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
+  });
+
+  it("cycles Tab inside the open settings panel", async () => {
+    render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "s" });
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    const focusables = dialog.querySelectorAll<HTMLElement>(
+      "button:not([disabled]), select:not([disabled]), input:not([disabled])",
+    );
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (first === undefined || last === undefined) throw new Error("settings has no focusables");
+    expect(first).toHaveFocus();
+
+    last.focus();
+    fireEvent.keyDown(last, { key: "Tab" });
+
+    expect(first).toHaveFocus();
+  });
+
   it("closes a panel when its scrim is clicked", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
@@ -219,6 +280,44 @@ describe("Reader panels", () => {
     await waitFor(() => expect(root).not.toHaveAttribute("data-fullscreen"));
   });
 
+  it("does not treat another element's fullscreen as its own", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const root = readerRoot(container);
+
+    syncFullscreen(document.createElement("div"));
+
+    expect(root).not.toHaveAttribute("data-fullscreen");
+    const escapeEvent = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(window, escapeEvent);
+
+    expect(escapeEvent.defaultPrevented).toBe(false);
+    expect(exitFullscreenMock).not.toHaveBeenCalled();
+  });
+
+  it("exits fullscreen on Escape without an open panel", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const root = readerRoot(container);
+    syncFullscreen(root);
+    expect(root).toHaveAttribute("data-fullscreen", "true");
+
+    const escapeEvent = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(window, escapeEvent);
+
+    expect(escapeEvent.defaultPrevented).toBe(true);
+    await waitFor(() => expect(exitFullscreenMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(root).not.toHaveAttribute("data-fullscreen"));
+  });
+
   it("exits fullscreen before closing an open panel on Escape", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
@@ -243,8 +342,9 @@ describe("Reader panels", () => {
     const lock = vi.fn(async () => {
       throw new Error("denied");
     });
+    const unlock = vi.fn();
     vi.stubGlobal("screen", {
-      orientation: { type: "portrait-primary", lock },
+      orientation: { type: "portrait-primary", lock, unlock },
     });
     render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
@@ -258,8 +358,60 @@ describe("Reader panels", () => {
     expect(alert).toHaveTextContent("Couldn't lock the screen orientation");
     expect(alert).toHaveTextContent("denied");
 
+    unlock.mockClear();
     fireEvent.click(checkbox);
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(unlock).toHaveBeenCalled();
+  });
+
+  it("releases the rotation lock on fullscreen exit and reapplies it on re-entry", async () => {
+    const lock = vi.fn(async () => {});
+    const unlock = vi.fn();
+    vi.stubGlobal("screen", {
+      orientation: { type: "portrait-primary", lock, unlock },
+    });
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const root = readerRoot(container);
+    mockRequestFullscreen(root);
+
+    fireEvent.keyDown(window, { key: "s" });
+    const checkbox = await screen.findByRole("checkbox", { name: "Lock rotation" });
+    fireEvent.click(checkbox);
+
+    await waitFor(() => expect(lock).toHaveBeenCalledWith("portrait-primary"));
+    lock.mockClear();
+    unlock.mockClear();
+
+    syncFullscreen(null);
+    await waitFor(() => expect(unlock).toHaveBeenCalled());
+    expect(lock).not.toHaveBeenCalled();
+
+    syncFullscreen(root);
+    await waitFor(() => expect(lock).toHaveBeenCalledTimes(1));
+    expect(lock).toHaveBeenCalledWith("portrait-primary");
+  });
+
+  it("releases the rotation lock when the reader unmounts", async () => {
+    const lock = vi.fn(async () => {});
+    const unlock = vi.fn();
+    vi.stubGlobal("screen", {
+      orientation: { type: "portrait-primary", lock, unlock },
+    });
+    const { container, unmount } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const root = readerRoot(container);
+    mockRequestFullscreen(root);
+
+    fireEvent.keyDown(window, { key: "s" });
+    const checkbox = await screen.findByRole("checkbox", { name: "Lock rotation" });
+    fireEvent.click(checkbox);
+    await waitFor(() => expect(lock).toHaveBeenCalledWith("portrait-primary"));
+
+    unlock.mockClear();
+    unmount();
+
+    expect(unlock).toHaveBeenCalled();
   });
 
   it("falls back to a portrait rotation lock when the orientation type is missing", async () => {

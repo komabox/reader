@@ -21,9 +21,9 @@ import { StripView } from "../pages/StripView";
 import type { ReaderMessages, SettingsCaps } from "../settings/types";
 import type { ChapterRef, ReaderPage, ReaderProps } from "../types";
 import { useFocusTrap } from "../util/focusTrap";
-import { exitFullscreen, isFullscreen, requestFullscreen } from "../util/fullscreen";
+import { exitFullscreen, requestFullscreen } from "../util/fullscreen";
 import { DEFAULT_MESSAGES } from "../util/i18n";
-import { requestRotationLock } from "../util/rotationLock";
+import { requestRotationLock, unlockRotation } from "../util/rotationLock";
 import { usePlaceholderPoll } from "./usePlaceholderPoll";
 import { useReaderState } from "./useReaderState";
 
@@ -33,6 +33,15 @@ async function fetchPageBlob(url: string, init: { signal: AbortSignal }): Promis
     throw new Error(`Failed to fetch page (${response.status})`);
   }
   return response.blob();
+}
+
+// Fullscreen is document-wide, so a host video or another reader can own it.
+// Only this reader's root (or a descendant the browser promoted) counts here.
+function isReaderFullscreen(root: HTMLElement | null): boolean {
+  if (root === null || typeof document === "undefined") return false;
+  const element = document.fullscreenElement;
+  if (element === null || element === undefined) return false;
+  return element === root || root.contains(element);
 }
 
 /**
@@ -108,6 +117,8 @@ export function Reader(props: ReaderProps) {
   const panelOpen = panel !== null && panel !== "rail";
   const rotationMessageRef = useRef(messages.rotationLockFailed);
   rotationMessageRef.current = messages.rotationLockFailed;
+  const rotationEnabled = settings.lockRotation && caps.rotationLock;
+  const rotationWasEnabledRef = useRef(false);
 
   // Capability detection lives in an effect so SSR never touches browser
   // globals; the panel appears with conservative defaults on the first paint.
@@ -127,27 +138,31 @@ export function Reader(props: ReaderProps) {
 
   // Fullscreen state mirrors the browser rather than only our own request, so
   // Escape and the rail icon stay correct when the host or browser changes it.
+  // A host video or another reader using fullscreen does not count for us.
   useEffect(() => {
     if (typeof document === "undefined") return undefined;
-    const sync = () => setFullscreen(isFullscreen());
+    const sync = () => setFullscreen(isReaderFullscreen(rootRef.current));
     sync();
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
 
   // D12: locking rotation is a two-step request (fullscreen first on browsers
-  // that require it). Failures keep the setting on but surface inline.
+  // that require it). Failures keep the setting on but surface inline. Leaving
+  // fullscreen, turning the setting off, or unmounting releases the lock; a
+  // later fullscreen entry re-applies it.
   useEffect(() => {
-    if (!settings.lockRotation || !caps.rotationLock) {
+    const wasEnabled = rotationWasEnabledRef.current;
+    rotationWasEnabledRef.current = rotationEnabled;
+
+    if (!rotationEnabled) {
       setRotationError(null);
+      if (wasEnabled) unlockRotation();
       return undefined;
     }
 
     let cancelled = false;
     const lock = async () => {
-      if (rootRef.current !== null && !isFullscreen()) {
-        await requestFullscreen(rootRef.current);
-      }
       const orientation = typeof screen === "undefined" ? undefined : screen.orientation;
       const mode =
         orientation?.type !== undefined && orientation.type.length > 0
@@ -157,12 +172,36 @@ export function Reader(props: ReaderProps) {
       if (cancelled) return;
       setRotationError(result.ok ? null : `${rotationMessageRef.current}: ${result.reason}`);
     };
-    void lock();
 
+    if (!fullscreen) {
+      // Releasing on exit is deliberate: Escape must be able to leave
+      // fullscreen without immediately locking and re-entering it.
+      unlockRotation();
+      if (wasEnabled) {
+        setRotationError(null);
+        return undefined;
+      }
+      const enterAndLock = async () => {
+        if (rootRef.current !== null) await requestFullscreen(rootRef.current);
+        if (cancelled) return;
+        // When fullscreen was accepted the branch below owns the lock, so the
+        // request is not issued twice.
+        if (isReaderFullscreen(rootRef.current)) return;
+        await lock();
+      };
+      void enterAndLock();
+      return () => {
+        cancelled = true;
+        unlockRotation();
+      };
+    }
+
+    void lock();
     return () => {
       cancelled = true;
+      unlockRotation();
     };
-  }, [caps.rotationLock, settings.lockRotation]);
+  }, [fullscreen, rotationEnabled]);
 
   usePlaceholderPoll({
     chapter,
@@ -375,12 +414,12 @@ export function Reader(props: ReaderProps) {
 
   const handleToggleFullscreen = useCallback(() => {
     void (async () => {
-      if (isFullscreen()) {
+      if (isReaderFullscreen(rootRef.current)) {
         await exitFullscreen();
       } else if (rootRef.current !== null) {
         await requestFullscreen(rootRef.current);
       }
-      setFullscreen(isFullscreen());
+      setFullscreen(isReaderFullscreen(rootRef.current));
     })();
   }, []);
 
@@ -412,8 +451,9 @@ export function Reader(props: ReaderProps) {
           toggleChrome();
           break;
         case "escape":
-          // Escape leaves fullscreen first; a second press closes the panel.
-          if (isFullscreen()) {
+          // Escape leaves this reader's fullscreen first; a second press
+          // closes the panel. Host fullscreen is left to the host.
+          if (isReaderFullscreen(rootRef.current)) {
             void exitFullscreen();
             break;
           }
@@ -613,7 +653,7 @@ export function Reader(props: ReaderProps) {
           />
         }
         toolbar={
-          panel === "rail" ? (
+          panel !== null ? (
             <ToolbarRail
               messages={messages}
               onOpen={openPanel}
@@ -632,13 +672,7 @@ export function Reader(props: ReaderProps) {
       >
         {panelOpen ? (
           <div className="kx-panel-layer" ref={panelLayerRef} tabIndex={-1}>
-            <button
-              type="button"
-              className="kx-scrim"
-              tabIndex={-1}
-              aria-hidden="true"
-              onClick={closePanel}
-            />
+            <div className="kx-scrim" role="presentation" aria-hidden="true" onClick={closePanel} />
             {panelContent}
           </div>
         ) : null}
