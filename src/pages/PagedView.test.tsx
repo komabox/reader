@@ -168,6 +168,19 @@ describe("PagedView", () => {
     expect(onPageLoad).toHaveBeenCalledWith(0);
   });
 
+  it("reports page starts for mounted pages and on attempt changes", async () => {
+    const onPageStart = vi.fn();
+    const props = makeProps({ onPageStart, fetchPage: pendingFetch(), mountWindow: 0 });
+    const { rerender } = render(<PagedView {...props} />);
+
+    await waitFor(() => expect(onPageStart).toHaveBeenCalledWith(0));
+    onPageStart.mockClear();
+
+    rerender(<PagedView {...props} attempts={new Map([[0, 1]])} />);
+
+    await waitFor(() => expect(onPageStart).toHaveBeenCalledWith(0));
+  });
+
   it("clamps the mount window at the first and last spread", () => {
     const chapter = makeChapter(8);
     const spreads = buildSpreads({

@@ -204,6 +204,82 @@ describe("Reader", () => {
     }
   });
 
+  it("keeps placeholder pages out of the watchdog until the chapter is ready", async () => {
+    vi.useFakeTimers();
+    try {
+      const placeholder = makeChapter({
+        ready: false,
+        transfer: { state: "downloading", progress: 0.3 },
+      });
+      const ready = makeChapter({ ready: true });
+      const refreshChapter = vi
+        .fn<NonNullable<ReaderSource["refreshChapter"]>>()
+        .mockResolvedValueOnce(placeholder)
+        .mockResolvedValueOnce(placeholder)
+        .mockResolvedValueOnce(ready);
+      const source = makeSource({
+        loadChapter: vi.fn(async () => placeholder),
+        refreshChapter,
+      });
+
+      render(<Reader source={source} storage={null} watchdogMs={50} pollIntervalMs={1000} />);
+      await flushPromises();
+
+      expect(screen.getByText("Transfer in progress")).toBeInTheDocument();
+
+      await advance(1000);
+      await advance(1000);
+
+      expect(screen.queryByText("Page 1 is taking too long")).not.toBeInTheDocument();
+
+      await advance(1000);
+      await flushPromises();
+
+      expect(screen.getByAltText("page-1.jpg")).toBeInTheDocument();
+      expect(screen.queryByText("Page 1 is taking too long")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("emits controlled page turns even when the page prop is not updated", async () => {
+    const source = makeSource();
+    const onPageChange = vi.fn();
+    const { container, rerender } = render(
+      <Reader
+        source={source}
+        storage={null}
+        page={0}
+        settings={{ mode: "single" }}
+        onPageChange={onPageChange}
+      />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+    expect(onPageChange).not.toHaveBeenCalled();
+
+    const stage = container.querySelector<HTMLElement>(".kx-paged");
+    if (stage === null) throw new Error("paged stage not rendered");
+    mockRect(stage, 900, 600);
+
+    fireEvent.click(stage, { clientX: 810, detail: 1 });
+
+    expect(onPageChange).toHaveBeenCalledWith(1, expect.objectContaining({ id: "c1" }));
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Reader
+        source={source}
+        storage={null}
+        page={1}
+        settings={{ mode: "single" }}
+        onPageChange={onPageChange}
+      />,
+    );
+
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+  });
+
   it("emits onPageChange with the reading page when turning pages", async () => {
     const onPageChange = vi.fn();
     const source = makeSource();

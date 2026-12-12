@@ -73,6 +73,7 @@ export function Reader(props: ReaderProps) {
     onPageLoad,
     onPageError,
     onPageRetry,
+    onPageStart,
   } = state;
 
   usePlaceholderPoll({
@@ -163,6 +164,7 @@ export function Reader(props: ReaderProps) {
             onPageLoad={onPageLoad}
             onPageError={onPageError}
             onPageRetry={onPageRetry}
+            onPageStart={onPageStart}
             resolveUrl={resolveUrl}
             fetchPage={fetchPage}
             onSwipe={handleSwipe}

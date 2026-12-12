@@ -6,6 +6,7 @@ import {
   buildSpreads,
   isLandscapePage,
   readingPageForSpread,
+  type Spread,
   spreadIndexForPage,
 } from "../layout/spreads";
 import { type PageLoadState, PageLoadTracker } from "../pages/pageState";
@@ -36,6 +37,14 @@ function errorMessage(error: unknown): string {
   if (typeof error === "string") return error;
   if (error instanceof Error && error.message.length > 0) return error.message;
   return String(error);
+}
+
+function readingPageAt(spreads: Spread[], pageIndex: number): number {
+  if (spreads.length === 0) return pageIndex;
+  const found = spreadIndexForPage(spreads, pageIndex);
+  const index = Math.max(0, Math.min(Math.max(found, 0), spreads.length - 1));
+  const spread = spreads[index];
+  return spread === undefined ? pageIndex : readingPageForSpread(spread);
 }
 
 /**
@@ -165,6 +174,8 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const currentSpread = spreads[spreadIndex];
   const currentReadingPage =
     currentSpread === undefined ? clampedPage : readingPageForSpread(currentSpread);
+  const internalPage = pageCount === 0 ? 0 : Math.min(Math.max(page, 0), pageCount - 1);
+  const internalReadingPage = readingPageAt(spreads, internalPage);
 
   const [pageStates, setPageStates] = useState<Map<number, PageLoadState>>(() => new Map());
   const [attempts, setAttempts] = useState<Map<number, number>>(() => new Map());
@@ -186,25 +197,6 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     setPageStates(tracker.snapshot());
     setAttempts(new Map());
   }, [tracker]);
-
-  // Start the watchdog for every page the paged view mounts. Loaded, errored,
-  // stalled and already-loading pages are left untouched, so re-entering a
-  // spread never resets a page's deadline or retry attempt.
-  const mountWindow = props.mountWindow ?? 2;
-  useEffect(() => {
-    if (spreads.length === 0) return;
-    const first = Math.max(0, spreadIndex - mountWindow);
-    const last = Math.min(spreads.length - 1, spreadIndex + mountWindow);
-    for (let index = first; index <= last; index += 1) {
-      const spread = spreads[index];
-      if (spread === undefined) continue;
-      for (const pageIndex of spread.pages) {
-        if (tracker.state(pageIndex) === "idle") {
-          tracker.start(pageIndex, Date.now());
-        }
-      }
-    }
-  }, [tracker, spreads, spreadIndex, mountWindow]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reloadToken intentionally re-runs the chapter request for retry.
   useEffect(() => {
@@ -271,6 +263,14 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
       const nextPage = readingPageForSpread(targetSpread);
       if (nextPage === currentReadingPage) return;
       setPage(nextPage);
+      // A controlled page prop will not react to setPage, so emit the intended
+      // page now and seed the baseline. The centralized effect below skips the
+      // stale render until the prop catches up, avoiding a duplicate.
+      if (pagePropRef.current === undefined) return;
+      const activeChapter = chapterRef.current;
+      if (activeChapter === null) return;
+      lastEmittedRef.current = { chapterId: activeChapter.id, page: nextPage };
+      onPageChangeRef.current?.(nextPage, activeChapter);
     },
     [spreads, spreadIndex, currentReadingPage],
   );
@@ -282,11 +282,22 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     if (chapter === null) return;
     const next = { chapterId: chapter.id, page: currentReadingPage };
     const previous = lastEmittedRef.current;
-    lastEmittedRef.current = next;
-    if (previous === null) return;
+    if (previous === null) {
+      lastEmittedRef.current = next;
+      return;
+    }
     if (previous.chapterId === next.chapterId && previous.page === next.page) return;
+    if (
+      pagePropRef.current !== undefined &&
+      previous.chapterId === chapter.id &&
+      previous.page === internalReadingPage
+    ) {
+      // Controlled gesture emission is ahead of the page prop; wait for it.
+      return;
+    }
+    lastEmittedRef.current = next;
     onPageChangeRef.current?.(currentReadingPage, chapter);
-  }, [chapter, currentReadingPage]);
+  }, [chapter, currentReadingPage, internalReadingPage]);
 
   const handlePageLoad = useCallback(
     (pageIndex: number) => {
@@ -315,6 +326,19 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
         next.set(pageIndex, attempt);
         return next;
       });
+    },
+    [tracker],
+  );
+
+  // PagedView calls this as each mounted page begins fetching. Starting only
+  // idle/stalled pages lets a remounted stalled page recover without resetting
+  // loaded/error/loading pages, and placeholder mode never reaches this call.
+  const handlePageStart = useCallback(
+    (pageIndex: number) => {
+      const state = tracker.state(pageIndex);
+      if (state === "idle" || state === "stalled") {
+        tracker.start(pageIndex, Date.now());
+      }
     },
     [tracker],
   );
@@ -371,5 +395,6 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     onPageLoad: handlePageLoad,
     onPageError: handlePageError,
     onPageRetry: handlePageRetry,
+    onPageStart: handlePageStart,
   };
 }

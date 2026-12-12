@@ -51,6 +51,8 @@ export interface PagedViewProps {
   onPageLoad: (page: number) => void;
   onPageError: (page: number) => void;
   onPageRetry: (page: number) => void;
+  /** Called when a mounted page begins fetching; optional internal plumbing. */
+  onPageStart?: ((page: number) => void) | undefined;
   resolveUrl: (page: ReaderPage) => string;
   fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
   onSwipe: (dir: "prev" | "next") => void;
@@ -97,6 +99,7 @@ interface MountedPageProps {
   onLoaded: (page: number) => void;
   onFailed: (page: number) => void;
   onRetry: (page: number) => void;
+  onStart: ((page: number) => void) | undefined;
 }
 
 /**
@@ -115,16 +118,20 @@ function MountedPage({
   onLoaded,
   onFailed,
   onRetry,
+  onStart,
 }: MountedPageProps) {
   const [src, setSrc] = useState<string | null>(() => peek(url) ?? null);
   const callbacksRef = useRef({ onLoaded, onFailed });
   callbacksRef.current = { onLoaded, onFailed };
   const fetchPageRef = useRef(fetchPage);
   fetchPageRef.current = fetchPage;
+  const onStartRef = useRef(onStart);
+  onStartRef.current = onStart;
 
   useEffect(() => {
     const cached = peek(url);
     setSrc(cached ?? null);
+    onStartRef.current?.(page.index);
 
     const controller = new AbortController();
     let cancelled = false;
@@ -194,6 +201,7 @@ export function PagedView({
   onPageLoad,
   onPageError,
   onPageRetry,
+  onPageStart,
   resolveUrl,
   fetchPage,
   onSwipe,
@@ -379,6 +387,7 @@ export function PagedView({
                   onLoaded={handleLoaded}
                   onFailed={handleFailed}
                   onRetry={handleRetry}
+                  onStart={onPageStart}
                 />
               );
             })}
