@@ -7,13 +7,15 @@
   transition: opacity 160ms ease;
 }
 
-.kx-reader .kx-chrome[data-visible="false"],
-.kx-reader[data-chrome="hidden"] .kx-chrome {
-  opacity: 0;
+.kx-reader .kx-chrome[data-visible="true"] {
+  visibility: visible;
   pointer-events: none;
 }
 
-.kx-reader .kx-chrome[data-visible="true"] {
+.kx-reader .kx-chrome[data-visible="false"],
+.kx-reader[data-chrome="hidden"] .kx-chrome {
+  visibility: hidden;
+  opacity: 0;
   pointer-events: none;
 }
 

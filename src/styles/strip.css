@@ -34,15 +34,19 @@
   height: auto;
 }
 
-/* fit-height: each page is one viewport tall, width follows the aspect. */
+/* fit-height: each page is one strip viewport tall, width follows the aspect.
+   `.kx-strip` is absolutely inset in the reader, so 100% tracks the container
+   rather than the browser viewport and works for embedded readers. */
 .kx-reader .kx-strip-page[data-fit="fit-height"] {
   width: auto;
+  height: 100%;
   max-width: var(--kx-strip-width);
+  max-height: 100%;
 }
 
 .kx-reader .kx-strip-page[data-fit="fit-height"] img {
   width: auto;
-  height: calc(100dvh - var(--kx-chrome-size) - var(--kx-bar-size));
+  height: 100%;
   max-width: 100%;
   object-fit: contain;
 }
