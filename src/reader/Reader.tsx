@@ -413,6 +413,7 @@ export function Reader(props: ReaderProps) {
             settings={settings}
             device={device}
             caps={caps}
+            messages={messages}
             onChange={updateSettings}
             onClose={closePanel}
           />

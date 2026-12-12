@@ -453,6 +453,31 @@ describe("Reader", () => {
     });
   });
 
+  it("passes host messages into the settings panel", async () => {
+    const source = makeSource();
+    const { container } = render(
+      <Reader
+        source={source}
+        storage={null}
+        messages={{ settings: "Réglages", close: "Fermer" }}
+      />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+    const stage = container.querySelector<HTMLElement>(".kx-paged");
+    if (stage === null) throw new Error("paged stage not rendered");
+    mockRect(stage, 900, 600);
+
+    fireEvent.click(stage, { clientX: 450, detail: 1 });
+    fireEvent.click(stage, { clientX: 450, detail: 2 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Réglages" }));
+
+    expect(screen.getByRole("dialog", { name: "Réglages" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Réglages" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
+  });
+
   it("aborts the chapter request on unmount", () => {
     let signal: AbortSignal | undefined;
     const loadChapter = vi.fn<ReaderSource["loadChapter"]>(({ signal: nextSignal }) => {

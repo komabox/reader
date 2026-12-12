@@ -24,12 +24,14 @@ export type SettingGroup = "Layout" | "Auto scroll" | "Controls";
  */
 export interface SettingOption {
   value: string;
+  /** English default label; hosts override it through `SettingsPanel` labels. */
   label: string;
 }
 
 interface SettingFieldBase {
   /** Dot path into {@link ReaderSettings}, such as `"autoScroll.speed"`. */
   key: string;
+  /** English default label; hosts override it through `SettingsPanel` labels. */
   label: string;
   group: SettingGroup;
   /** Visibility predicate; omitted fields are always shown. */
@@ -138,7 +140,9 @@ function imageSizeFor(
  *
  * Implements the reader spec's conditional settings: strip-only layout fields,
  * continuous-vs-step auto-scroll fields, desktop-only scroll style, and
- * capability-gated rotation lock.
+ * capability-gated rotation lock. Pointer-gated fields follow
+ * `caps.coarsePointer` only; the Reader folds the device class into that flag.
+ * `device` is kept for call-site compatibility and future defaults.
  *
  * @example
  * ```ts
@@ -150,13 +154,9 @@ function imageSizeFor(
  */
 export function visibleFields(
   settings: ReaderSettings,
-  device: DeviceClass,
+  _device: DeviceClass,
   caps: SettingsCaps,
 ): SettingField[] {
-  // A phone device class is always treated as coarse, even if the host reports
-  // a fine pointer (for example, a desktop browser at a narrow width).
-  const coarse = caps.coarsePointer || device === "phone";
-
   const fields: SettingField[] = [
     {
       type: "select",
@@ -229,7 +229,7 @@ export function visibleFields(
       key: "stretchSmallImages",
       label: "Stretch small images",
       group: "Layout",
-      when: (current) => !coarse && imageSizeFor(current) !== "original",
+      when: (current) => !caps.coarsePointer && imageSizeFor(current) !== "original",
     },
     {
       type: "select",
@@ -338,7 +338,7 @@ export function visibleFields(
       label: "Scroll style",
       group: "Controls",
       options: SCROLL_STYLE_OPTIONS,
-      when: (current) => current.mode === "strip" && !coarse,
+      when: (current) => current.mode === "strip" && !caps.coarsePointer,
     },
   ];
 

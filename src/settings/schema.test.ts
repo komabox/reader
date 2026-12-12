@@ -144,6 +144,19 @@ describe("visibleFields", () => {
     expect(keys(makeSettings({ mode: "strip" }), COARSE)).not.toContain("scrollStyle");
   });
 
+  it("follows coarsePointer caps rather than the device class for pointer-gated fields", () => {
+    const finePhone: SettingsCaps = { rotationLock: false, coarsePointer: false };
+    const coarsePhone: SettingsCaps = { rotationLock: false, coarsePointer: true };
+    const strip = makeSettings({ mode: "strip", stripImageSize: "fit-width" });
+    const paged = makeSettings({ mode: "double", pagedImageSize: "fit-screen" });
+
+    expect(keys(paged, finePhone, "phone")).toContain("stretchSmallImages");
+    expect(keys(strip, finePhone, "phone")).toContain("scrollStyle");
+
+    expect(keys(paged, coarsePhone, "phone")).not.toContain("stretchSmallImages");
+    expect(keys(strip, coarsePhone, "phone")).not.toContain("scrollStyle");
+  });
+
   it("returns only schema fields across every combination", () => {
     const allowed = new Set([
       "mode",

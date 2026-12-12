@@ -1,34 +1,57 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
+import { useId } from "react";
 import {
   type SettingField,
   type SettingGroup,
   setSetting,
   visibleFields,
 } from "../settings/schema";
-import type { DeviceClass, ReaderSettings, SettingsCaps } from "../settings/types";
+import type { DeviceClass, ReaderMessages, ReaderSettings, SettingsCaps } from "../settings/types";
+import { DEFAULT_MESSAGES } from "../util/i18n";
 import { CloseIcon } from "./Icons";
+
+/**
+ * Host overrides for the settings panel's English schema copy. Keys are the
+ * stable schema identifiers, so overrides survive copy changes.
+ *
+ * @example
+ * ```tsx
+ * const labels: SettingsPanelLabels = {
+ *   groups: { Layout: "Disposition" },
+ *   fields: { mode: "Mode de lecture" },
+ *   options: { double: "Double page" },
+ * };
+ * ```
+ */
+export interface SettingsPanelLabels {
+  /** Group headings keyed by {@link SettingGroup}. */
+  groups?: Partial<Record<SettingGroup, string>>;
+  /** Field labels keyed by the setting's dot path, such as `"autoScroll.speed"`. */
+  fields?: Partial<Record<string, string>>;
+  /** Select option labels keyed by the option value, such as `"double"`. */
+  options?: Partial<Record<string, string>>;
+}
 
 /** Props for {@link SettingsPanel}. */
 export interface SettingsPanelProps {
   settings: ReaderSettings;
   device: DeviceClass;
   caps: SettingsCaps;
+  /**
+   * Panel title and close-button copy. Defaults to {@link DEFAULT_MESSAGES};
+   * the Reader passes its merged host messages through this prop.
+   */
+  messages?: Pick<ReaderMessages, "settings" | "close">;
+  /** Optional copy overrides for groups, fields and select options. */
+  labels?: SettingsPanelLabels;
   /** Receives the complete, normalized settings object after a change. */
   onChange: (next: ReaderSettings) => void;
   onClose: () => void;
 }
 
 const GROUP_ORDER: readonly SettingGroup[] = ["Layout", "Auto scroll", "Controls"];
-
-function fieldId(key: string): string {
-  return `kx-setting-${key.replace(/\./g, "-")}`;
-}
-
-function groupId(group: SettingGroup): string {
-  return `kx-settings-${group.toLowerCase().replace(/\s+/g, "-")}`;
-}
 
 function readValue(settings: ReaderSettings, key: string): unknown {
   let cursor: unknown = settings;
@@ -50,6 +73,10 @@ function formatRangeValue(value: unknown, unit: string | undefined): string {
  * labelled through `htmlFor`, toggles are real checkboxes, and ranges show their
  * current value with its unit.
  *
+ * The schema ships English labels; hosts can override groups, fields and select
+ * options through {@link SettingsPanelProps.labels} without touching the
+ * frozen {@link ReaderMessages} contract.
+ *
  * @example
  * ```tsx
  * <SettingsPanel
@@ -61,8 +88,25 @@ function formatRangeValue(value: unknown, unit: string | undefined): string {
  * />
  * ```
  */
-export function SettingsPanel({ settings, device, caps, onChange, onClose }: SettingsPanelProps) {
+export function SettingsPanel({
+  settings,
+  device,
+  caps,
+  messages = DEFAULT_MESSAGES,
+  labels,
+  onChange,
+  onClose,
+}: SettingsPanelProps) {
   const fields = visibleFields(settings, device, caps);
+  const uid = useId();
+  // Scoped ids keep two readers on one page from colliding.
+  const idPrefix = `kx-${uid.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+  const fieldId = (key: string) => `${idPrefix}-setting-${key.replace(/\./g, "-")}`;
+  const groupId = (group: SettingGroup) =>
+    `${idPrefix}-settings-${group.toLowerCase().replace(/\s+/g, "-")}`;
+  const fieldLabel = (field: SettingField) => labels?.fields?.[field.key] ?? field.label;
+  const optionLabel = (value: string, fallback: string) => labels?.options?.[value] ?? fallback;
 
   const emit = (key: string, value: unknown) => {
     onChange(setSetting(settings, key, value, device));
@@ -75,7 +119,7 @@ export function SettingsPanel({ settings, device, caps, onChange, onClose }: Set
     if (field.type === "toggle") {
       return (
         <div className="kx-settings-row" key={field.key}>
-          <label htmlFor={id}>{field.label}</label>
+          <label htmlFor={id}>{fieldLabel(field)}</label>
           <input
             id={id}
             className="kx-settings-checkbox"
@@ -90,7 +134,7 @@ export function SettingsPanel({ settings, device, caps, onChange, onClose }: Set
     if (field.type === "select") {
       return (
         <div className="kx-settings-row" key={field.key}>
-          <label htmlFor={id}>{field.label}</label>
+          <label htmlFor={id}>{fieldLabel(field)}</label>
           <select
             id={id}
             className="kx-settings-select"
@@ -99,7 +143,7 @@ export function SettingsPanel({ settings, device, caps, onChange, onClose }: Set
           >
             {field.options.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {optionLabel(option.value, option.label)}
               </option>
             ))}
           </select>
@@ -109,7 +153,7 @@ export function SettingsPanel({ settings, device, caps, onChange, onClose }: Set
 
     return (
       <div className="kx-settings-row" key={field.key}>
-        <label htmlFor={id}>{field.label}</label>
+        <label htmlFor={id}>{fieldLabel(field)}</label>
         <span className="kx-settings-control">
           <input
             id={id}
@@ -130,10 +174,15 @@ export function SettingsPanel({ settings, device, caps, onChange, onClose }: Set
   };
 
   return (
-    <div className="kx-panel" role="dialog" aria-label="Settings">
+    <div className="kx-panel" role="dialog" aria-label={messages.settings}>
       <div className="kx-panel__header">
-        <h2 className="kx-panel__title">Settings</h2>
-        <button type="button" className="kx-icon-button" aria-label="Close" onClick={onClose}>
+        <h2 className="kx-panel__title">{messages.settings}</h2>
+        <button
+          type="button"
+          className="kx-icon-button"
+          aria-label={messages.close}
+          onClick={onClose}
+        >
           <CloseIcon />
         </button>
       </div>
@@ -145,7 +194,7 @@ export function SettingsPanel({ settings, device, caps, onChange, onClose }: Set
           return (
             <section className="kx-settings-group" key={group} aria-labelledby={headingId}>
               <h3 id={headingId} className="kx-settings-group__title">
-                {group}
+                {labels?.groups?.[group] ?? group}
               </h3>
               {groupFields.map((field) => renderField(field))}
             </section>
