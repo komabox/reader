@@ -40,11 +40,13 @@ export function ReaderPage() {
 If the pages are data URLs or Blobs you already hold, set `page.url` or return a data URL from `resolvePageUrl`, and supply a local loader:
 
 ```ts
+import type { ReaderSource } from "@erid3/komabox-reader";
+
 const source: ReaderSource = {
   // ...loadChapter and resolvePageUrl...
   async fetchPage(url, { signal }) {
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-    return fetch(url).then((response) => response.blob()); // data: URLs work without a network
+    return fetch(url, { signal }).then((response) => response.blob()); // data: URLs work without a network
   },
 };
 ```
@@ -56,6 +58,8 @@ A complete generated-SVG version lives in [`examples/basic/src/fixtures.ts`](../
 Use `fetchPage` whenever credentials, signed URLs, or decoding are needed. Page bytes are turned into object URLs by the reader, so an `Authorization` header never has to be placed in an `<img src>`.
 
 ```tsx
+import type { ReaderChapter, ReaderSource } from "@erid3/komabox-reader";
+
 function createApiSource(token: string): ReaderSource {
   const headers = { Authorization: `Bearer ${token}` };
 
@@ -81,6 +85,7 @@ function createApiSource(token: string): ReaderSource {
 Return `ready: false` and a `transfer` object while a chapter is still being prepared. The reader shows progress and calls `refreshChapter` until `ready` flips:
 
 ```ts
+// Inside loadChapter, while the chapter is still being prepared:
 return {
   id,
   pages: [],
@@ -124,13 +129,16 @@ export function KomaboxReader() {
 | `fetchImpl` | `typeof fetch` | global `fetch` | Injectable for tests or custom auth. |
 | `pollIntervalMs` | `number` | `2500` | Accepted for source-level parity; the reader's own `pollIntervalMs` governs polling. |
 
-It requests `GET /api/v1/stream/{releaseToken}/pages` for metadata and `GET /api/v1/stream/{releaseToken}/pages/{pageIndex}` for images. `refreshChapter` is always present, `isPlaceholder: true` becomes `ready: false`, and transfer fields map to `TransferStatus`. While placeholder mode is active the reader polls `refreshChapter` and jumps to page 0 when the release becomes ready.
+It requests `GET /api/v1/stream/{releaseToken}/pages` for metadata and `GET /api/v1/stream/{releaseToken}/pages/{pageIndex}` for images. `refreshChapter` is always present, `isPlaceholder: true` becomes `ready: false`, and transfer fields map to `TransferStatus`. While placeholder mode is active the reader polls `refreshChapter` and, when `page` is uncontrolled, jumps to page 0 when the release becomes ready.
 
 ## Chapter lists
 
 Implement `loadChapterList` and drive the chapter from your own state. The chapter panel calls the source when it opens and passes the selected `ChapterRef` to `onChapterRequest`.
 
 ```tsx
+import type { ReaderChapter, ReaderSource } from "@erid3/komabox-reader";
+import { useState } from "react";
+
 const source: ReaderSource = {
   async loadChapter({ chapterId, signal }) {
     const response = await fetch(`/api/chapters/${chapterId ?? "1"}`, { signal });

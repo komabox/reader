@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Headless-friendly React manga reader: paged and long-strip layouts, RTL, auto-scroll, pluggable data sources.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erid3/komabox-reader.git"
+  },
+  "homepage": "https://github.com/erid3/komabox-reader#readme",
   "type": "module",
   "sideEffects": [
     "*.css"

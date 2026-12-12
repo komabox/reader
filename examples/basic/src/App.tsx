@@ -132,7 +132,6 @@ export function App() {
             setLastEvent(`Requested ${ref.name ?? ref.id}`);
           }}
           onError={(error) => setLastEvent(`${error.kind} error: ${error.message}`)}
-          onNotify={(message) => setLastEvent(message)}
         />
       </main>
 

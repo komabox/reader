@@ -1,6 +1,6 @@
 # API reference
 
-Everything is exported from the package root, except the Komabox adapter which lives at `@erid3/komabox-reader/komabox`.
+`Reader`, `version`, `SETTINGS_VERSION`, and the public types below are exported from the package root. The Komabox adapter is the exception: it lives at `@erid3/komabox-reader/komabox`.
 
 ```ts
 import {
@@ -76,7 +76,7 @@ Corrupt JSON, blocked storage, and stale versions fall back silently to defaults
 | --- | --- | --- | --- |
 | `loadChapter` | `({ chapterId?, signal }) => Promise<ReaderChapter>` | yes | Return pages in reading order. Reject to show the chapter error surface with retry. |
 | `resolvePageUrl` | `(page, chapter) => string` | yes | Used only when `page.url` is absent. |
-| `refreshChapter` | `({ chapterId?, signal }) => Promise<ReaderChapter>` | no | Polled every `pollIntervalMs` while the loaded chapter has `ready: false`. The reader switches to page 0 when `ready` flips. |
+| `refreshChapter` | `({ chapterId?, signal }) => Promise<ReaderChapter>` | no | Polled every `pollIntervalMs` while the loaded chapter has `ready: false`. When `ready` flips, the reader switches to page 0 if `page` is uncontrolled. |
 | `fetchPage` | `(url, { signal }) => Promise<Blob>` | no | Fetch page bytes yourself, for auth headers or local decoding. Without it the reader calls `fetch(url, { signal })` and requires `response.ok`. Bytes are cached as object URLs, so credentials never appear in `<img src>`. |
 | `loadChapterList` | `(signal) => Promise<ChapterRef[]>` | no | Fills the chapter panel. Without it the panel shows an empty list. |
 
@@ -171,11 +171,11 @@ Any synchronous `localStorage`-compatible object works. Reads and writes never t
 | `scrollStyle` | `"smooth" \| "instant"` | `"smooth"` | `"smooth"` | Long strip on desktop. A held key always scrolls instantly. |
 | `zoom` | `number` | `1` | `1` | Reserved in v0.1; normalized to `1`. |
 
-The exported aliases `ReadingMode`, `PageDirection`, `PagedImageSize`, `StripImageSize`, `AutoScrollStyle`, `StepUnit`, `ScrollStepUnit`, `ScrollStyle`, `ProgressBarPosition`, `DeviceClass`, and `SettingsCaps` describe the same unions.
+The exported aliases `ReadingMode`, `PageDirection`, `PagedImageSize`, `StripImageSize`, `AutoScrollStyle`, `StepUnit`, `ScrollStepUnit`, `ScrollStyle`, `ProgressBarPosition`, and `DeviceClass` describe the same unions.
 
 ### `stripImageSize: "fit-height"`
 
-Each page box becomes one strip viewport tall: height equals the visible reader/strip height (the viewport or reader container minus the space reserved for chrome), width is derived from the page's aspect ratio and capped by `stripWidth`. Pages remain stacked vertically and scroll as one continuous strip. This is different from `fit-width`, where the page box spans `stripWidth` and height follows the aspect ratio, and from `original`, which uses the intrinsic image size capped to the strip.
+Each page box becomes one full strip/stage height: the strip is absolutely inset in the reader, so `100%` height means one reader viewport, with the chrome overlaid on top rather than subtracted. Width is derived from the page's aspect ratio and capped by `stripWidth`. Pages remain stacked vertically and scroll as one continuous strip. This is different from `fit-width`, where the page box spans `stripWidth` and height follows the aspect ratio, and from `original`, which uses the intrinsic image size capped to the strip.
 
 ## Copy, labels, and slots
 

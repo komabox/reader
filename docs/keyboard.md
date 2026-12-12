@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-The reader listens for shortcuts on the window while it is mounted. The table below is the same map shown by the in-reader shortcut sheet (`?` or `H`).
+The reader listens for shortcuts on the window while it is mounted. The table below is the full keymap; the in-reader shortcut sheet (`?` or `H`) shows most of it but omits the long-strip `←`/`→` chapter shortcut.
 
 | Context | Keys | Action |
 | --- | --- | --- |

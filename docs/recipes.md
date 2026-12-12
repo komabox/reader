@@ -21,7 +21,6 @@ export function MangaRoute({ source }: { source: ReaderSource }) {
       <Reader
         source={source}
         chapterId={chapterId}
-        storage={null}
         onChapterRequest={(ref) => navigate(`/manga/123/chapter/${ref.id}`)}
         onPageChange={(page) => {
           // Replace so page turns do not flood the history stack.
