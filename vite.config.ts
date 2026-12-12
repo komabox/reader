@@ -16,12 +16,21 @@ export default defineConfig({
       formats: ["es"],
       cssFileName: "styles",
     },
+    minify: true,
     rollupOptions: {
       external: ["react", "react-dom", "react/jsx-runtime", "react-dom/client"],
-      output: { banner: '"use client";' },
+      output: {
+        banner: '"use client";',
+        // Vite keeps whitespace in ES library output so `#__PURE__` annotations
+        // survive for consumers' tree-shaking. The bundle budget prefers the
+        // smaller output; annotation comments are still kept on purpose.
+        minify: true,
+        comments: { annotation: true, jsdoc: false, legal: false },
+      },
     },
     sourcemap: true,
     target: "es2022",
     cssCodeSplit: true,
+    cssMinify: true,
   },
 });
