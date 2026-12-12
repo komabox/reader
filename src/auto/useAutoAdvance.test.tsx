@@ -117,6 +117,7 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(document, "hidden");
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("useAutoAdvance continuous strip", () => {
@@ -169,6 +170,23 @@ describe("useAutoAdvance continuous strip", () => {
 
     runFrame(4000);
     expect(strip.scrollTop).toBeCloseTo(200, 5);
+  });
+
+  it("stops without reporting the end when there is nothing to scroll", () => {
+    const onReachEnd = vi.fn();
+    render(
+      <Harness
+        settings={makeSettings("strip", { style: "continuous", speed: 100 })}
+        onReachEnd={onReachEnd}
+      />,
+    );
+    setupStrip({ scrollHeight: 100, clientHeight: 100 });
+
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    runFrame(0);
+
+    expect(onReachEnd).not.toHaveBeenCalled();
+    expect(screen.getByTestId("playing")).toHaveTextContent("stopped");
   });
 });
 
@@ -236,6 +254,87 @@ describe("useAutoAdvance step strip", () => {
     expect(onReachEnd).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("playing")).toHaveTextContent("stopped");
   });
+
+  it("finishes at the intended end when onStep scrolls asynchronously", () => {
+    const onReachEnd = vi.fn();
+    const onStep = vi.fn();
+    render(
+      <Harness
+        settings={makeSettings("strip", {
+          style: "step",
+          stepUnit: "scroll",
+          scrollStepPercent: 50,
+          interval: 1,
+        })}
+        onReachEnd={onReachEnd}
+        onStep={onStep}
+      />,
+    );
+    const strip = setupStrip({ scrollHeight: 160, clientHeight: 100 });
+
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+
+    // `onStep` only starts a scroll; the smooth animation lands afterwards, so
+    // scrollTop still reads the previous offset when the tick returns.
+    advance(1000);
+    expect(onStep).toHaveBeenCalledWith(50);
+    expect(strip.scrollTop).toBe(0);
+    strip.scrollTop = 50;
+    expect(onReachEnd).not.toHaveBeenCalled();
+    expect(screen.getByTestId("playing")).toHaveTextContent("playing");
+
+    // The second step starts from 50 and heads for the 60px maximum, so the end
+    // is reported now even though scrollTop only reaches 60 after the callback.
+    advance(1000);
+    expect(onStep).toHaveBeenCalledTimes(2);
+    expect(onReachEnd).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("playing")).toHaveTextContent("stopped");
+
+    advance(1000);
+    expect(onReachEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops without reporting the end when there is nothing to scroll", () => {
+    const onReachEnd = vi.fn();
+    const onStep = vi.fn();
+    render(
+      <Harness
+        settings={makeSettings("strip", { style: "step", stepUnit: "page", interval: 1 })}
+        onReachEnd={onReachEnd}
+        onStep={onStep}
+      />,
+    );
+    setupStrip({ scrollHeight: 100, clientHeight: 100 });
+
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    advance(1000);
+
+    expect(onStep).not.toHaveBeenCalled();
+    expect(onReachEnd).not.toHaveBeenCalled();
+    expect(screen.getByTestId("playing")).toHaveTextContent("stopped");
+  });
+
+  it("skips step ticks while hidden and resumes when visible", () => {
+    const onStep = vi.fn();
+    render(
+      <Harness
+        settings={makeSettings("strip", { style: "step", stepUnit: "page", interval: 1 })}
+        onStep={onStep}
+      />,
+    );
+    setupStrip({ scrollHeight: 5000, clientHeight: 200 });
+
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    setHidden(true);
+    advance(3000);
+    expect(onStep).not.toHaveBeenCalled();
+
+    setHidden(false);
+    advance(1000);
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(onStep).toHaveBeenCalledWith(200);
+    expect(screen.getByTestId("playing")).toHaveTextContent("playing");
+  });
 });
 
 describe("useAutoAdvance paged", () => {
@@ -262,6 +361,26 @@ describe("useAutoAdvance paged", () => {
     advance(2000);
     expect(onPageTurn).toHaveBeenCalledTimes(2);
     expect(screen.getByTestId("playing")).toHaveTextContent("stopped");
+  });
+
+  it("skips page turns while hidden and resumes when visible", () => {
+    const onPageTurn = vi.fn(() => true);
+    render(
+      <Harness
+        settings={makeSettings("single", { pageTurnInterval: 1 })}
+        onPageTurn={onPageTurn}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    setHidden(true);
+    advance(3000);
+    expect(onPageTurn).not.toHaveBeenCalled();
+
+    setHidden(false);
+    advance(1000);
+    expect(onPageTurn).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("playing")).toHaveTextContent("playing");
   });
 });
 

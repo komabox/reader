@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { stepSize } from "../auto/autoAdvance";
 import { useAutoAdvance } from "../auto/useAutoAdvance";
 import { Chrome } from "../chrome/Chrome";
 import { TransferBanner } from "../chrome/TransferBanner";
@@ -369,10 +370,7 @@ export function Reader(props: ReaderProps) {
     (direction: "up" | "down", repeat: boolean) => {
       const container = scrollRef.current;
       if (container === null) return;
-      const amount =
-        settings.scrollStep.unit === "percent"
-          ? (container.clientHeight * settings.scrollStep.percent) / 100
-          : settings.scrollStep.pixels;
+      const amount = stepSize(settings, { height: container.clientHeight });
       // A held key should track the scrollbar immediately; a single press can
       // animate according to the reader's scroll style.
       const behavior: ScrollBehavior =
@@ -384,7 +382,7 @@ export function Reader(props: ReaderProps) {
       }
       container.scrollTop = top;
     },
-    [settings.scrollStep, settings.scrollStyle],
+    [settings, settings.scrollStyle],
   );
 
   const jumpStripTo = useCallback(

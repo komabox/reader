@@ -12,7 +12,7 @@ import type { ReaderSettings } from "../settings/types";
  * @example
  * ```ts
  * advanceContinuous(0, 16, 120, 1000); // ≈ 1.92
- * advanceContinuous(990, 16, 120, 1000); // 1000
+ * advanceContinuous(990, 100, 120, 1000); // 1000, clamped
  * ```
  */
 export function advanceContinuous(
