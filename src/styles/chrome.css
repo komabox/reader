@@ -23,6 +23,25 @@
   pointer-events: auto;
 }
 
+/* Header: top edge strip for host-provided chapter metadata and controls. */
+.kx-reader .kx-chrome__header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: var(--kx-chrome-size);
+  padding: 0 16px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent);
+}
+
+.kx-reader[data-theme="light"] .kx-chrome__header {
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.7), transparent);
+}
+
 /* Toolbar rail floats above the progress bar. */
 .kx-reader .kx-toolbar-rail {
   position: absolute;
@@ -145,6 +164,12 @@
 .kx-reader .kx-progress[data-position="left"] .kx-progress__track,
 .kx-reader .kx-progress[data-position="right"] .kx-progress__track {
   flex-direction: column;
+}
+
+/* RTL horizontal tracks run right-to-left so pointer math and visuals agree. */
+.kx-reader .kx-progress[data-position="top"][data-direction="rtl"] .kx-progress__track,
+.kx-reader .kx-progress[data-position="bottom"][data-direction="rtl"] .kx-progress__track {
+  flex-direction: row-reverse;
 }
 
 .kx-reader .kx-progress__segment {

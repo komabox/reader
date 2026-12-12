@@ -469,6 +469,43 @@ describe("Reader", () => {
     expect(container.querySelectorAll(".kx-strip-page")).toHaveLength(4);
   });
 
+  it("jumps to a spread from the progress bar and emits once", async () => {
+    const onPageChange = vi.fn();
+    const source = makeSource();
+    const { container } = render(
+      <Reader source={source} storage={null} onPageChange={onPageChange} />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+    expect(container.querySelector('[data-spread="0"]')).toHaveAttribute("data-active", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+
+    expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
+    expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("emits a controlled progress jump once without waiting for the page prop", async () => {
+    const onPageChange = vi.fn();
+    const source = makeSource();
+    const { container, rerender } = render(
+      <Reader source={source} storage={null} page={0} onPageChange={onPageChange} />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+
+    expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+
+    rerender(<Reader source={source} storage={null} page={2} onPageChange={onPageChange} />);
+
+    expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+  });
+
   it("updates the page when the strip reports a new topmost page", async () => {
     TestIntersectionObserver.instances = [];
     vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);

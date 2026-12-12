@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: MIT
 
 import { useCallback, useMemo, useRef } from "react";
+import { Chrome } from "../chrome/Chrome";
 import { TransferBanner } from "../chrome/TransferBanner";
+import { ProgressBar } from "../controls/ProgressBar";
+import { ToolbarRail } from "../controls/ToolbarRail";
 import { readerCssVars } from "../layout/cssVars";
+import { buildProgressSegments } from "../layout/progress";
 import { PagedView, type PagedViewProps } from "../pages/PagedView";
 import { StripView } from "../pages/StripView";
 import type { ReaderMessages } from "../settings/types";
@@ -68,6 +72,7 @@ export function Reader(props: ReaderProps) {
     attempts,
     chromeVisible,
     toggleChrome,
+    jumpToSpread,
     turn,
     retryChapter,
     replaceChapter,
@@ -125,6 +130,20 @@ export function Reader(props: ReaderProps) {
   );
 
   const theme = props.theme ?? "dark";
+  const prevChapter = chapter?.prev ?? null;
+  const nextChapter = chapter?.next ?? null;
+  const handlePrevChapter = useCallback(() => {
+    if (prevChapter === null) return;
+    props.onChapterRequest?.(prevChapter, "prev");
+  }, [prevChapter, props.onChapterRequest]);
+  const handleNextChapter = useCallback(() => {
+    if (nextChapter === null) return;
+    props.onChapterRequest?.(nextChapter, "next");
+  }, [nextChapter, props.onChapterRequest]);
+  const progressPageStarts = useMemo(
+    () => buildProgressSegments(spreads).map((segment) => segment.pageStart),
+    [spreads],
+  );
   const waitingForTransfer = chapter !== null && chapter.ready === false;
   const chapterReady = chapter !== null && chapter.ready !== false;
   const hasPages = chapter !== null && chapter.pages.length > 0;
@@ -204,6 +223,36 @@ export function Reader(props: ReaderProps) {
           <TransferBanner transfer={chapter.transfer} messages={messages} />
         ) : null}
       </div>
+
+      <Chrome
+        visible={chromeVisible}
+        header={props.slots?.header}
+        progress={
+          <ProgressBar
+            position={settings.progressBar}
+            spreadCount={spreads.length}
+            pageStarts={progressPageStarts}
+            currentSpread={spreadIndex}
+            direction={settings.direction}
+            onJump={jumpToSpread}
+            messages={messages}
+          />
+        }
+        toolbar={
+          <ToolbarRail
+            messages={messages}
+            onOpen={() => {}}
+            onPrevChapter={handlePrevChapter}
+            onNextChapter={handleNextChapter}
+            onFullscreen={() => {}}
+            disabled={{
+              prevChapter: prevChapter === null,
+              nextChapter: nextChapter === null,
+            }}
+            extra={props.slots?.toolbarExtra}
+          />
+        }
+      />
     </div>
   );
 }

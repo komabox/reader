@@ -230,6 +230,7 @@ export interface ReaderMessages {
   retryConnection: string;
   rotationLockFailed: string;
   shortcuts: string;
+  /** Template: `"Jump to page {page}"`. */
   jumpToPage: string;
   emptyChapter: string;
 }

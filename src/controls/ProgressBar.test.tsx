@@ -1,0 +1,139 @@
+// Copyright 2026 The Komabox Authors
+// SPDX-License-Identifier: MIT
+
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { ProgressBar } from "./ProgressBar";
+
+function mockRect(element: Element, width: number, height: number): void {
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
+    x: 0,
+    y: 0,
+    top: 0,
+    left: 0,
+    right: width,
+    bottom: height,
+    width,
+    height,
+    toJSON: () => ({}),
+  } as DOMRect);
+}
+
+function renderBar(overrides: Partial<Parameters<typeof ProgressBar>[0]> = {}) {
+  const onJump = vi.fn();
+  const onScrubStart = vi.fn();
+  const onScrubEnd = vi.fn();
+  const result = render(
+    <ProgressBar
+      position="left"
+      spreadCount={5}
+      currentSpread={2}
+      direction="ltr"
+      onJump={onJump}
+      onScrubStart={onScrubStart}
+      onScrubEnd={onScrubEnd}
+      {...overrides}
+    />,
+  );
+  return { onJump, onScrubStart, onScrubEnd, ...result };
+}
+
+describe("ProgressBar", () => {
+  it("renders one labelled button per spread and marks the active one", () => {
+    const { container } = renderBar();
+
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(5);
+    expect(buttons[0]).toHaveAccessibleName("Jump to page 1");
+    expect(buttons[4]).toHaveAccessibleName("Jump to page 5");
+    expect(container.querySelector(".kx-progress")).toHaveAttribute("data-position", "left");
+
+    const active = container.querySelectorAll('[aria-current="true"]');
+    expect(active).toHaveLength(1);
+    expect(buttons[2]).toHaveAttribute("aria-current", "true");
+  });
+
+  it("jumps to the clicked segment", () => {
+    const { onJump } = renderBar();
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 5" }));
+
+    expect(onJump).toHaveBeenCalledWith(4);
+    expect(onJump).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves focus with arrow keys", () => {
+    const { container } = renderBar();
+    const buttons = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
+    expect(buttons).toHaveLength(5);
+
+    buttons[0]?.focus();
+    expect(buttons[0]).toHaveFocus();
+
+    fireEvent.keyDown(buttons[0] as HTMLButtonElement, { key: "ArrowRight" });
+    expect(buttons[1]).toHaveFocus();
+
+    fireEvent.keyDown(buttons[1] as HTMLButtonElement, { key: "ArrowDown" });
+    expect(buttons[2]).toHaveFocus();
+
+    fireEvent.keyDown(buttons[2] as HTMLButtonElement, { key: "ArrowLeft" });
+    expect(buttons[1]).toHaveFocus();
+
+    fireEvent.keyDown(buttons[1] as HTMLButtonElement, { key: "ArrowUp" });
+    expect(buttons[0]).toHaveFocus();
+  });
+
+  it("renders nothing when the position is off", () => {
+    const { container } = renderBar({ position: "off" });
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("labels segments from spread start pages", () => {
+    renderBar({ spreadCount: 3, pageStarts: [0, 2, 4] });
+
+    expect(screen.getByRole("button", { name: "Jump to page 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Jump to page 3" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Jump to page 5" })).toBeInTheDocument();
+  });
+
+  it("exposes direction for RTL track mirroring", () => {
+    const { container } = renderBar({ position: "bottom", direction: "rtl" });
+
+    expect(container.querySelector(".kx-progress")).toHaveAttribute("data-direction", "rtl");
+  });
+
+  it("scrubs a preview on drag and jumps on pointer up", () => {
+    const { container, onJump, onScrubStart, onScrubEnd } = renderBar({ position: "bottom" });
+    const track = container.querySelector<HTMLElement>(".kx-progress__track");
+    if (track === null) throw new Error("progress track not rendered");
+    mockRect(track, 500, 40);
+
+    fireEvent.pointerDown(track, { clientX: 250, clientY: 20, pointerId: 1 });
+    expect(onScrubStart).toHaveBeenCalledTimes(1);
+
+    const segments = container.querySelectorAll(".kx-progress__segment");
+    expect(segments[2]).toHaveAttribute("aria-current", "true");
+    expect(onJump).not.toHaveBeenCalled();
+
+    fireEvent.pointerMove(track, { clientX: 450, clientY: 20, pointerId: 1 });
+    expect(segments[4]).toHaveAttribute("aria-current", "true");
+
+    fireEvent.pointerUp(track, { clientX: 450, clientY: 20, pointerId: 1 });
+    expect(onJump).toHaveBeenCalledWith(4);
+    expect(onJump).toHaveBeenCalledTimes(1);
+    expect(onScrubEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("maps vertical drags to the y axis", () => {
+    const { container, onJump } = renderBar({ position: "right" });
+    const track = container.querySelector<HTMLElement>(".kx-progress__track");
+    if (track === null) throw new Error("progress track not rendered");
+    mockRect(track, 40, 500);
+
+    fireEvent.pointerDown(track, { clientX: 20, clientY: 400, pointerId: 1 });
+    fireEvent.pointerUp(track, { clientX: 20, clientY: 400, pointerId: 1 });
+
+    expect(onJump).toHaveBeenCalledWith(4);
+  });
+});

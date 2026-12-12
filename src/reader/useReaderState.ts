@@ -253,12 +253,11 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     setChromeVisible((visible) => !visible);
   }, []);
 
-  const turn = useCallback(
-    (direction: "prev" | "next") => {
+  const jumpToSpread = useCallback(
+    (target: number) => {
       if (spreads.length === 0) return;
-      const delta = direction === "next" ? 1 : -1;
-      const target = Math.max(0, Math.min(spreads.length - 1, spreadIndex + delta));
-      const targetSpread = spreads[target];
+      const index = Math.max(0, Math.min(spreads.length - 1, target));
+      const targetSpread = spreads[index];
       if (targetSpread === undefined) return;
       const nextPage = readingPageForSpread(targetSpread);
       if (nextPage === currentReadingPage) return;
@@ -272,7 +271,16 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
       lastEmittedRef.current = { chapterId: activeChapter.id, page: nextPage };
       onPageChangeRef.current?.(nextPage, activeChapter);
     },
-    [spreads, spreadIndex, currentReadingPage],
+    [spreads, currentReadingPage],
+  );
+
+  const turn = useCallback(
+    (direction: "prev" | "next") => {
+      if (spreads.length === 0) return;
+      const delta = direction === "next" ? 1 : -1;
+      jumpToSpread(spreadIndex + delta);
+    },
+    [spreads.length, spreadIndex, jumpToSpread],
   );
 
   // Emit for every actual reading-page change (turn, chapter/placeholder reset,
@@ -417,6 +425,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     attempts,
     chromeVisible,
     toggleChrome,
+    jumpToSpread,
     turn,
     retryChapter,
     replaceChapter,

@@ -1,0 +1,201 @@
+// Copyright 2026 The Komabox Authors
+// SPDX-License-Identifier: MIT
+
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import { useRef, useState } from "react";
+import { segmentAtPoint } from "../layout/progress";
+import type { PageDirection, ProgressBarPosition, ReaderMessages } from "../settings/types";
+import { DEFAULT_MESSAGES, formatMessage } from "../util/i18n";
+
+/** Props for {@link ProgressBar}. */
+export interface ProgressBarProps {
+  /** Edge that hosts the track, or `"off"` to render nothing. */
+  position: ProgressBarPosition;
+  /** Number of spreads (or pages in strip mode). */
+  spreadCount: number;
+  /** First reading-order page index per spread; defaults to the spread index. */
+  pageStarts?: readonly number[] | undefined;
+  /** Index of the active spread. */
+  currentSpread: number;
+  /** Reading direction; RTL mirrors horizontal tracks. */
+  direction: PageDirection;
+  /** Jump to a spread, called on click and at the end of a drag. */
+  onJump: (spreadIndex: number) => void;
+  /** Called when a pointer drag starts. */
+  onScrubStart?: (() => void) | undefined;
+  /** Called when a pointer drag ends or is cancelled. */
+  onScrubEnd?: (() => void) | undefined;
+  /** User-visible copy; defaults to {@link DEFAULT_MESSAGES}. */
+  messages?: ReaderMessages | undefined;
+  /** Extra classes appended to the track wrapper. */
+  className?: string | undefined;
+}
+
+function clampIndex(index: number, count: number): number {
+  if (count <= 0) return 0;
+  return Math.max(0, Math.min(count - 1, index));
+}
+
+/**
+ * Edge-mounted progress track with one segment per spread.
+ *
+ * Click a segment to jump, use the arrow keys to move focus between segments,
+ * or drag along the track to scrub (D13).
+ *
+ * @example
+ * ```tsx
+ * <ProgressBar
+ *   position="left"
+ *   spreadCount={spreads.length}
+ *   currentSpread={spreadIndex}
+ *   direction="rtl"
+ *   onJump={jumpToSpread}
+ * />
+ * ```
+ */
+export function ProgressBar({
+  position,
+  spreadCount,
+  pageStarts,
+  currentSpread,
+  direction,
+  onJump,
+  onScrubStart,
+  onScrubEnd,
+  messages = DEFAULT_MESSAGES,
+  className,
+}: ProgressBarProps) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const scrubbingRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const [preview, setPreview] = useState<number | null>(null);
+
+  const vertical = position === "left" || position === "right";
+  const mirrored = direction === "rtl" && (position === "top" || position === "bottom");
+  const active = clampIndex(preview ?? currentSpread, spreadCount);
+
+  const segmentFromPointer = (event: PointerEvent<HTMLElement>): number => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (rect === undefined || rect === null) return active;
+    const fraction = vertical
+      ? rect.height === 0
+        ? 0
+        : (event.clientY - rect.top) / rect.height
+      : rect.width === 0
+        ? 0
+        : (event.clientX - rect.left) / rect.width;
+    return segmentAtPoint(fraction, spreadCount, direction, mirrored);
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (spreadCount <= 0) return;
+    suppressClickRef.current = false;
+    scrubbingRef.current = true;
+    setPreview(segmentFromPointer(event));
+    onScrubStart?.();
+    const target = event.currentTarget;
+    if (typeof target.setPointerCapture === "function") {
+      target.setPointerCapture(event.pointerId);
+    }
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!scrubbingRef.current) return;
+    setPreview(segmentFromPointer(event));
+  };
+
+  const endScrub = (event: PointerEvent<HTMLDivElement>) => {
+    if (!scrubbingRef.current) return;
+    const target = segmentFromPointer(event);
+    scrubbingRef.current = false;
+    suppressClickRef.current = true;
+    setPreview(null);
+    onJump(target);
+    onScrubEnd?.();
+    const element = event.currentTarget;
+    if (typeof element.releasePointerCapture === "function") {
+      element.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const handlePointerCancel = () => {
+    if (!scrubbingRef.current) return;
+    scrubbingRef.current = false;
+    setPreview(null);
+    onScrubEnd?.();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target;
+    const focusedIndex =
+      target instanceof HTMLButtonElement ? buttonRefs.current.indexOf(target) : -1;
+    const base = focusedIndex >= 0 ? focusedIndex : active;
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        next = base + 1;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        next = base - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const focusIndex = Math.max(0, Math.min(spreadCount - 1, next));
+    buttonRefs.current[focusIndex]?.focus();
+  };
+
+  const handleClick = (index: number, event: MouseEvent<HTMLButtonElement>) => {
+    // A pointer drag already jumped on pointerup; do not jump twice for the
+    // synthesized click. Keyboard activation (detail 0) is never suppressed.
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      if (event.detail > 0) return;
+    }
+    onJump(index);
+  };
+
+  if (position === "off" || spreadCount <= 0) return null;
+
+  const segmentStarts = Array.from(
+    { length: spreadCount },
+    (_, index) => pageStarts?.[index] ?? index,
+  );
+
+  return (
+    <div
+      className={["kx-progress", className].filter(Boolean).join(" ")}
+      data-position={position}
+      data-direction={direction}
+    >
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the track is a pointer scrub surface; its segment buttons are the keyboard controls. */}
+      <div
+        className="kx-progress__track"
+        ref={trackRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endScrub}
+        onPointerCancel={handlePointerCancel}
+        onKeyDown={handleKeyDown}
+      >
+        {segmentStarts.map((pageStart, index) => (
+          <button
+            key={pageStart}
+            type="button"
+            className="kx-progress__segment"
+            aria-label={formatMessage(messages.jumpToPage, { page: pageStart + 1 })}
+            aria-current={index === active ? "true" : undefined}
+            ref={(element) => {
+              buttonRefs.current[index] = element;
+            }}
+            onClick={(event) => handleClick(index, event)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
