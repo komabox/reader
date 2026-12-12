@@ -1,0 +1,121 @@
+// Copyright 2026 The Komabox Authors
+// SPDX-License-Identifier: MIT
+
+import type { CSSProperties } from "react";
+import type { ReaderMessages } from "../settings/types";
+import { formatMessage } from "../util/i18n";
+import type { PageLoadState } from "./pageState";
+
+/**
+ * Props for {@link PageImage}.
+ *
+ * @example
+ * ```tsx
+ * const props: PageImageProps = {
+ *   src: "blob:page-1",
+ *   state: "loaded",
+ *   alt: "Page 1",
+ *   pageNumber: 1,
+ *   fit: "fit-screen",
+ *   stretch: false,
+ *   messages: DEFAULT_MESSAGES,
+ *   onRetry: () => reload(0),
+ *   onLoad: () => tracker.loaded(0, Date.now()),
+ *   onError: () => tracker.failed(0, Date.now()),
+ * };
+ * ```
+ */
+export interface PageImageProps {
+  /** Blob or object URL for the page; `null` until the host resolves one. */
+  src: string | null;
+  /** Current load lifecycle for this page. */
+  state: PageLoadState;
+  /** Accessible description of the page image. */
+  alt: string;
+  /** 1-based page number substituted into status messages. */
+  pageNumber: number;
+  /** How the page box sizes itself inside the spread. */
+  fit: "fit-screen" | "fit-width" | "original" | "fit-height";
+  /** Opt in to upscaling images smaller than the page box. */
+  stretch: boolean;
+  /** Intrinsic width / height ratio, applied to the page box when known. */
+  aspect?: number;
+  /** User-visible copy, normally {@link DEFAULT_MESSAGES} with host overrides. */
+  messages: ReaderMessages;
+  /** Request another load attempt for a failed page. */
+  onRetry: () => void;
+  /** The browser finished decoding the page image. */
+  onLoad: () => void;
+  /** The browser failed to fetch or decode the page image. */
+  onError: () => void;
+}
+
+/**
+ * One page image with explicit loading, loaded, error and stalled states.
+ *
+ * The `<img>` only mounts once a URL exists, so the loading and stalled states
+ * announce progress through a polite live region while the host resolves the
+ * blob URL. A failed page shows its message plus a retry button; the root box
+ * is sized by `fit`, `stretch` and the optional intrinsic `aspect`.
+ *
+ * @example
+ * ```tsx
+ * <PageImage
+ *   src={src}
+ *   state={state}
+ *   alt={`Page ${pageNumber}`}
+ *   pageNumber={pageNumber}
+ *   fit="fit-screen"
+ *   stretch={false}
+ *   messages={DEFAULT_MESSAGES}
+ *   onRetry={() => retryPage(pageNumber)}
+ *   onLoad={() => markLoaded(pageNumber)}
+ *   onError={() => markFailed(pageNumber)}
+ * />
+ * ```
+ */
+export function PageImage({
+  src,
+  state,
+  alt,
+  pageNumber,
+  fit,
+  stretch,
+  aspect,
+  messages,
+  onRetry,
+  onLoad,
+  onError,
+}: PageImageProps) {
+  const showImage = src !== null && (state === "loaded" || state === "loading");
+  const page = String(pageNumber);
+  const style: CSSProperties | undefined =
+    aspect === undefined ? undefined : { aspectRatio: aspect };
+
+  return (
+    <div
+      className="kx-page"
+      data-fit={fit}
+      data-stretch={stretch}
+      data-page={pageNumber}
+      style={style}
+    >
+      {showImage ? <img src={src} alt={alt} onLoad={onLoad} onError={onError} /> : null}
+      <p className="kx-page__status" aria-live="polite">
+        {state === "loading"
+          ? formatMessage(messages.loadingPage, { page })
+          : state === "stalled"
+            ? formatMessage(messages.pageStalled, { page })
+            : ""}
+      </p>
+      {state === "error" ? (
+        <div className="kx-page__error" role="alert">
+          <p>{formatMessage(messages.pageFailed, { page })}</p>
+          <button type="button" onClick={onRetry}>
+            {messages.retry}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
