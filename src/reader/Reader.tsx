@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chrome } from "../chrome/Chrome";
 import { TransferBanner } from "../chrome/TransferBanner";
+import { ChapterPanel } from "../controls/ChapterPanel";
+import { EndCard } from "../controls/EndCard";
 import { ProgressBar } from "../controls/ProgressBar";
 import { SettingsPanel } from "../controls/SettingsPanel";
 import { ToolbarRail } from "../controls/ToolbarRail";
@@ -15,7 +17,7 @@ import { useSwipe } from "../navigation/useSwipe";
 import { PagedView } from "../pages/PagedView";
 import { StripView } from "../pages/StripView";
 import type { ReaderMessages, SettingsCaps } from "../settings/types";
-import type { ReaderPage, ReaderProps } from "../types";
+import type { ChapterRef, ReaderPage, ReaderProps } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import { usePlaceholderPoll } from "./usePlaceholderPoll";
 import { useReaderState } from "./useReaderState";
@@ -87,6 +89,9 @@ export function Reader(props: ReaderProps) {
     rotationLock: false,
     coarsePointer: false,
   });
+  const [endCardDismissed, setEndCardDismissed] = useState(false);
+  const [chapterList, setChapterList] = useState<ChapterRef[]>([]);
+  const [chapterListLoading, setChapterListLoading] = useState(false);
 
   // Capability detection lives in an effect so SSR never touches browser
   // globals; the panel appears with conservative defaults on the first paint.
@@ -116,6 +121,54 @@ export function Reader(props: ReaderProps) {
   const sourceRef = useRef(props.source);
   sourceRef.current = props.source;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const pageCount = chapter?.pages.length ?? 0;
+  const activeSpread = spreads[spreadIndex];
+  const currentSpreadLastPage = activeSpread === undefined ? 0 : Math.max(...activeSpread.pages);
+  const atLastPage = pageCount > 0 && currentSpreadLastPage === pageCount - 1;
+  const activeChapterId = chapter?.id ?? chapterId;
+
+  // A new chapter or leaving the final page re-arms the end-of-chapter card.
+  const chapterKey = chapter?.id ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chapterKey intentionally re-arms the dismissed card when the chapter changes.
+  useEffect(() => {
+    setEndCardDismissed(false);
+  }, [chapterKey]);
+  useEffect(() => {
+    if (!atLastPage) setEndCardDismissed(false);
+  }, [atLastPage]);
+
+  // Load the chapter list when the panel opens and refresh it when the host
+  // changes chapters while it stays open. Requests abort on close or change.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chapterId intentionally refreshes the list while the panel stays open.
+  useEffect(() => {
+    if (panel !== "chapters") return undefined;
+    const source = sourceRef.current;
+    const load = source.loadChapterList;
+    if (load === undefined) {
+      setChapterList([]);
+      setChapterListLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setChapterList([]);
+    setChapterListLoading(true);
+    const settle = (refs: ChapterRef[]) => {
+      if (controller.signal.aborted) return;
+      setChapterList(refs);
+      setChapterListLoading(false);
+    };
+
+    try {
+      load.call(source, controller.signal).then(settle, () => settle([]));
+    } catch {
+      // A synchronously throwing source behaves like an empty list.
+      settle([]);
+    }
+
+    return () => controller.abort();
+  }, [panel, chapterId]);
 
   const resolveUrl = useCallback(
     (page: ReaderPage) =>
@@ -153,14 +206,42 @@ export function Reader(props: ReaderProps) {
   const theme = props.theme ?? "dark";
   const prevChapter = chapter?.prev ?? null;
   const nextChapter = chapter?.next ?? null;
+  const requestChapter = useCallback(
+    (ref: ChapterRef, direction: "prev" | "next") => {
+      props.onChapterRequest?.(ref, direction);
+    },
+    [props.onChapterRequest],
+  );
   const handlePrevChapter = useCallback(() => {
     if (prevChapter === null) return;
-    props.onChapterRequest?.(prevChapter, "prev");
-  }, [prevChapter, props.onChapterRequest]);
+    requestChapter(prevChapter, "prev");
+  }, [prevChapter, requestChapter]);
   const handleNextChapter = useCallback(() => {
     if (nextChapter === null) return;
-    props.onChapterRequest?.(nextChapter, "next");
-  }, [nextChapter, props.onChapterRequest]);
+    requestChapter(nextChapter, "next");
+  }, [nextChapter, requestChapter]);
+  const handleEndCardPrev = useCallback(
+    (ref: ChapterRef) => requestChapter(ref, "prev"),
+    [requestChapter],
+  );
+  const handleEndCardNext = useCallback(
+    (ref: ChapterRef) => requestChapter(ref, "next"),
+    [requestChapter],
+  );
+  const handleChapterSelect = useCallback(
+    (ref: ChapterRef) => {
+      const selectedIndex = chapterList.findIndex((item) => item.id === ref.id);
+      const currentIndex = chapterList.findIndex((item) => item.id === activeChapterId);
+      // Unknown positions default to forward navigation.
+      const direction: "prev" | "next" =
+        selectedIndex === -1 || currentIndex === -1 || selectedIndex > currentIndex
+          ? "next"
+          : "prev";
+      requestChapter(ref, direction);
+      closePanel();
+    },
+    [activeChapterId, chapterList, closePanel, requestChapter],
+  );
 
   const scrollStrip = useCallback(
     (direction: "up" | "down", repeat: boolean) => {
@@ -375,6 +456,23 @@ export function Reader(props: ReaderProps) {
         {chapterError === null && waitingForTransfer ? (
           <TransferBanner transfer={chapter.transfer} messages={messages} />
         ) : null}
+
+        {chapterError === null &&
+        chapterReady &&
+        hasPages &&
+        chapter !== null &&
+        atLastPage &&
+        !endCardDismissed ? (
+          <EndCard
+            chapter={chapter}
+            currentPage={currentSpreadLastPage}
+            pageCount={pageCount}
+            messages={messages}
+            onPrev={handleEndCardPrev}
+            onNext={handleEndCardNext}
+            onDismiss={() => setEndCardDismissed(true)}
+          />
+        ) : null}
       </div>
 
       <Chrome
@@ -415,6 +513,16 @@ export function Reader(props: ReaderProps) {
             caps={caps}
             messages={messages}
             onChange={updateSettings}
+            onClose={closePanel}
+          />
+        ) : null}
+        {panel === "chapters" ? (
+          <ChapterPanel
+            refs={chapterList}
+            currentId={activeChapterId}
+            loading={chapterListLoading}
+            messages={messages}
+            onSelect={handleChapterSelect}
             onClose={closePanel}
           />
         ) : null}

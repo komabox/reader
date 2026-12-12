@@ -1,13 +1,13 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultSettingsFor, SETTINGS_KEY } from "../settings/defaults";
 import { createMemoryStorage, saveSettings } from "../settings/storage";
-import type { ReaderChapter, ReaderSource } from "../types";
+import type { ChapterRef, ReaderChapter, ReaderSource } from "../types";
 import { Reader } from "./Reader";
 
 function makeChapter(overrides: Partial<ReaderChapter> = {}): ReaderChapter {
@@ -588,6 +588,118 @@ describe("Reader", () => {
 
     expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
     expect(onPageChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the chapter list in the chapters panel and requests selections", async () => {
+    const refs: ChapterRef[] = [
+      { id: "c1", number: 1, name: "Chapter 1" },
+      { id: "c2", number: 2, name: "Chapter 2" },
+      { id: "c3", number: 3, name: "Chapter 3" },
+    ];
+    const loadChapterList = vi.fn<NonNullable<ReaderSource["loadChapterList"]>>(async () => refs);
+    const onChapterRequest = vi.fn();
+    const source = makeSource({ loadChapterList });
+
+    render(
+      <Reader
+        source={source}
+        storage={null}
+        initialChapterId="c2"
+        onChapterRequest={onChapterRequest}
+      />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "c" });
+    const dialog = await screen.findByRole("dialog", { name: "Chapters" });
+    expect(loadChapterList).toHaveBeenCalledTimes(1);
+    expect(within(dialog).getByRole("button", { name: "Chapter 2" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Chapter 3" }));
+
+    expect(onChapterRequest).toHaveBeenLastCalledWith(refs[2], "next");
+    expect(screen.queryByRole("dialog", { name: "Chapters" })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "c" });
+    const reopened = await screen.findByRole("dialog", { name: "Chapters" });
+    expect(loadChapterList).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(within(reopened).getByRole("button", { name: "Chapter 1" }));
+
+    expect(onChapterRequest).toHaveBeenLastCalledWith(refs[0], "prev");
+  });
+
+  it("opens the chapters panel without a chapter list source", async () => {
+    const source = makeSource();
+
+    render(<Reader source={source} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "c" });
+
+    const dialog = await screen.findByRole("dialog", { name: "Chapters" });
+    expect(within(dialog).queryByRole("button", { name: /Chapter/ })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("aborts an in-flight chapter list when the panel closes", async () => {
+    let signal: AbortSignal | undefined;
+    const loadChapterList = vi.fn<NonNullable<ReaderSource["loadChapterList"]>>(
+      (nextSignal) =>
+        new Promise<ChapterRef[]>(() => {
+          signal = nextSignal;
+        }),
+    );
+    const source = makeSource({ loadChapterList });
+
+    render(<Reader source={source} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "c" });
+    await screen.findByRole("dialog", { name: "Chapters" });
+    await waitFor(() => expect(signal).toBeDefined());
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(signal?.aborted).toBe(true);
+    expect(screen.queryByRole("dialog", { name: "Chapters" })).not.toBeInTheDocument();
+  });
+
+  it("shows the end-of-chapter card on the last spread and hides it on dismiss", async () => {
+    const chapter = makeChapter({
+      prev: { id: "c0", name: "Prologue" },
+      next: { id: "c2", name: "Chapter 2" },
+    });
+    const onChapterRequest = vi.fn();
+    const source = makeSource({ loadChapter: vi.fn(async () => chapter) });
+
+    render(<Reader source={source} storage={null} onChapterRequest={onChapterRequest} />);
+    await screen.findByAltText("page-1.jpg");
+
+    expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+
+    const card = screen.getByRole("region", { name: "End of chapter" });
+    expect(within(card).getByRole("heading", { name: "Chapter 1" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Previous chapter" })).toBeEnabled();
+    expect(within(card).getByRole("button", { name: "Next chapter" })).toBeEnabled();
+
+    fireEvent.click(within(card).getByRole("button", { name: "Next chapter" }));
+    expect(onChapterRequest).toHaveBeenCalledWith(chapter.next, "next");
+
+    fireEvent.click(within(card).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
+
+    // Moving away from the last page resets the dismissal for the next visit.
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 1" }));
+    expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+    expect(screen.getByRole("region", { name: "End of chapter" })).toBeInTheDocument();
   });
 
   it("updates the page when the strip reports a new topmost page", async () => {
