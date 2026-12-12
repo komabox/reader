@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { TransferBanner } from "../chrome/TransferBanner";
 import { readerCssVars } from "../layout/cssVars";
 import { PagedView, type PagedViewProps } from "../pages/PagedView";
@@ -83,19 +83,23 @@ export function Reader(props: ReaderProps) {
     onUpdate: replaceChapter,
   });
 
+  // Keep callbacks stable when a host passes an inline source object; the ref
+  // always points at the latest source without feeding identity churn into the
+  // paged view's load effects.
+  const sourceRef = useRef(props.source);
+  sourceRef.current = props.source;
+
   const resolveUrl = useCallback(
     (page: ReaderPage) =>
-      page.url ?? (chapter === null ? "" : props.source.resolvePageUrl(page, chapter)),
-    [chapter, props.source],
+      page.url ?? (chapter === null ? "" : sourceRef.current.resolvePageUrl(page, chapter)),
+    [chapter],
   );
 
-  const fetchPage = useCallback(
-    (url: string, init: { signal: AbortSignal }) => {
-      if (props.source.fetchPage !== undefined) return props.source.fetchPage(url, init);
-      return fetchPageBlob(url, init);
-    },
-    [props.source],
-  );
+  const fetchPage = useCallback((url: string, init: { signal: AbortSignal }) => {
+    const source = sourceRef.current;
+    if (source.fetchPage !== undefined) return source.fetchPage(url, init);
+    return fetchPageBlob(url, init);
+  }, []);
 
   const handleSwipe = useCallback(
     (direction: "prev" | "next") => {

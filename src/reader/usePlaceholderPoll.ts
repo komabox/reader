@@ -45,11 +45,14 @@ export function usePlaceholderPoll({
 }: UsePlaceholderPollOptions): void {
   const onUpdateRef = useRef(onUpdate);
   onUpdateRef.current = onUpdate;
+  const refreshRef = useRef(refreshChapter);
+  refreshRef.current = refreshChapter;
 
   const waiting = chapter !== null && chapter.ready === false;
+  const canRefresh = refreshChapter !== undefined;
 
   useEffect(() => {
-    if (!waiting || refreshChapter === undefined) return undefined;
+    if (!waiting || !canRefresh) return undefined;
 
     const controller = new AbortController();
     const request: { chapterId?: string; signal: AbortSignal } = {
@@ -61,8 +64,12 @@ export function usePlaceholderPoll({
     const timer = setInterval(
       () => {
         if (inFlight) return;
+        // Read the latest refresher each tick so an inline wrapper identity
+        // change neither restarts the interval nor pins a stale closure.
+        const refresh = refreshRef.current;
+        if (refresh === undefined) return;
         inFlight = true;
-        void refreshChapter(request)
+        void refresh(request)
           .then((next) => {
             if (!controller.signal.aborted) onUpdateRef.current(next);
           })
@@ -78,5 +85,5 @@ export function usePlaceholderPoll({
       controller.abort();
       clearInterval(timer);
     };
-  }, [waiting, chapterId, refreshChapter, intervalMs]);
+  }, [waiting, chapterId, intervalMs, canRefresh]);
 }

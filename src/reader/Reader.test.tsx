@@ -89,6 +89,40 @@ describe("Reader", () => {
     expect(root).toHaveAttribute("data-chrome", "visible");
   });
 
+  it("does not reload the chapter when an inline source identity changes", async () => {
+    const source = makeSource();
+    const { rerender } = render(<Reader source={source} storage={null} />);
+
+    await screen.findByAltText("page-1.jpg");
+    expect(source.loadChapter).toHaveBeenCalledTimes(1);
+
+    rerender(<Reader source={{ ...source }} storage={null} />);
+
+    expect(source.loadChapter).toHaveBeenCalledTimes(1);
+    expect(screen.getByAltText("page-1.jpg")).toBeInTheDocument();
+  });
+
+  it("marks a hanging mounted page stalled after the watchdog", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchPage = vi.fn<NonNullable<ReaderSource["fetchPage"]>>(
+        () => new Promise<Blob>(() => {}),
+      );
+      const source = makeSource({ fetchPage });
+
+      render(<Reader source={source} storage={null} watchdogMs={50} />);
+      await flushPromises();
+
+      expect(screen.queryByText("Page 1 is taking too long")).not.toBeInTheDocument();
+
+      await advance(1000);
+
+      expect(screen.getByText("Page 1 is taking too long")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reports a chapter load failure and renders a retry button", async () => {
     const onError = vi.fn();
     const loadChapter = vi.fn<ReaderSource["loadChapter"]>(async () => {
@@ -113,7 +147,6 @@ describe("Reader", () => {
     try {
       const placeholder = makeChapter({
         ready: false,
-        pages: [],
         transfer: { state: "downloading", progress: 0.4 },
       });
       const ready = makeChapter({ ready: true });
@@ -128,26 +161,36 @@ describe("Reader", () => {
         loadChapter: vi.fn(async () => placeholder),
         refreshChapter,
       });
+      const onPageChange = vi.fn();
 
       const { container } = render(
-        <Reader source={source} storage={null} initialPage={2} pollIntervalMs={1000} />,
+        <Reader
+          source={source}
+          storage={null}
+          initialPage={2}
+          pollIntervalMs={1000}
+          onPageChange={onPageChange}
+        />,
       );
 
       await flushPromises();
 
       expect(screen.getByText("Transfer in progress")).toBeInTheDocument();
       expect(screen.getByText("40%")).toBeInTheDocument();
+      expect(onPageChange).not.toHaveBeenCalled();
 
       await advance(1000);
 
       expect(refreshChapter).toHaveBeenCalledTimes(1);
       expect(screen.getByText("60%")).toBeInTheDocument();
+      expect(onPageChange).not.toHaveBeenCalled();
 
       await advance(1000);
 
       expect(refreshChapter).toHaveBeenCalledTimes(2);
       expect(screen.queryByText("Transfer in progress")).not.toBeInTheDocument();
       expect(screen.getByAltText("page-1.jpg")).toBeInTheDocument();
+      expect(onPageChange).toHaveBeenCalledWith(0, expect.objectContaining({ id: "c1" }));
 
       const activeSpread = container.querySelector<HTMLElement>(
         '[data-spread][data-active="true"]',
@@ -181,16 +224,21 @@ describe("Reader", () => {
     expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
   });
 
-  it("honours a controlled page and syncs page changes", async () => {
+  it("honours a controlled page and emits when it syncs", async () => {
     const source = makeSource();
-    const { container, rerender } = render(<Reader source={source} storage={null} page={0} />);
+    const onPageChange = vi.fn();
+    const { container, rerender } = render(
+      <Reader source={source} storage={null} page={0} onPageChange={onPageChange} />,
+    );
 
     await screen.findByAltText("page-1.jpg");
     expect(container.querySelector('[data-spread="0"]')).toHaveAttribute("data-active", "true");
+    expect(onPageChange).not.toHaveBeenCalled();
 
-    rerender(<Reader source={source} storage={null} page={2} />);
+    rerender(<Reader source={source} storage={null} page={2} onPageChange={onPageChange} />);
 
     expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
+    expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
   });
 
   it("applies controlled settings over defaults and does not write storage", async () => {

@@ -70,6 +70,8 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const storageKey = props.storageKey ?? SETTINGS_KEY;
   const defaultsKey = JSON.stringify(props.defaultSettings ?? null);
 
+  const sourceRef = useRef(props.source);
+  sourceRef.current = props.source;
   const propsStorageRef = useRef(props.storage);
   propsStorageRef.current = props.storage;
   const defaultsRef = useRef(props.defaultSettings);
@@ -90,6 +92,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const chapterRef = useRef(chapter);
   chapterRef.current = chapter;
   const loadedChapterIdRef = useRef<string | null>(null);
+  const lastEmittedRef = useRef<{ chapterId: string; page: number } | null>(null);
 
   // D11: host defaults layer over device defaults before storage is read.
   // Runs in an effect so localStorage is only touched on the client.
@@ -184,6 +187,25 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     setAttempts(new Map());
   }, [tracker]);
 
+  // Start the watchdog for every page the paged view mounts. Loaded, errored,
+  // stalled and already-loading pages are left untouched, so re-entering a
+  // spread never resets a page's deadline or retry attempt.
+  const mountWindow = props.mountWindow ?? 2;
+  useEffect(() => {
+    if (spreads.length === 0) return;
+    const first = Math.max(0, spreadIndex - mountWindow);
+    const last = Math.min(spreads.length - 1, spreadIndex + mountWindow);
+    for (let index = first; index <= last; index += 1) {
+      const spread = spreads[index];
+      if (spread === undefined) continue;
+      for (const pageIndex of spread.pages) {
+        if (tracker.state(pageIndex) === "idle") {
+          tracker.start(pageIndex, Date.now());
+        }
+      }
+    }
+  }, [tracker, spreads, spreadIndex, mountWindow]);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: reloadToken intentionally re-runs the chapter request for retry.
   useEffect(() => {
     const controller = new AbortController();
@@ -198,7 +220,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     };
     if (chapterId !== undefined) request.chapterId = chapterId;
 
-    props.source
+    sourceRef.current
       .loadChapter(request)
       .then((next) => {
         if (controller.signal.aborted) return;
@@ -219,7 +241,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
       });
 
     return () => controller.abort();
-  }, [props.source, chapterId, reloadToken]);
+  }, [chapterId, reloadToken]);
 
   const retryChapter = useCallback(() => {
     setReloadToken((token) => token + 1);
@@ -249,11 +271,22 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
       const nextPage = readingPageForSpread(targetSpread);
       if (nextPage === currentReadingPage) return;
       setPage(nextPage);
-      const activeChapter = chapterRef.current;
-      if (activeChapter !== null) onPageChangeRef.current?.(nextPage, activeChapter);
     },
     [spreads, spreadIndex, currentReadingPage],
   );
+
+  // Emit for every actual reading-page change (turn, chapter/placeholder reset,
+  // or controlled page update) while skipping the initial mount. Comparing
+  // against the last reading page also suppresses chapter-transfer rerenders.
+  useEffect(() => {
+    if (chapter === null) return;
+    const next = { chapterId: chapter.id, page: currentReadingPage };
+    const previous = lastEmittedRef.current;
+    lastEmittedRef.current = next;
+    if (previous === null) return;
+    if (previous.chapterId === next.chapterId && previous.page === next.page) return;
+    onPageChangeRef.current?.(currentReadingPage, chapter);
+  }, [chapter, currentReadingPage]);
 
   const handlePageLoad = useCallback(
     (pageIndex: number) => {
