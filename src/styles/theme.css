@@ -1,3 +1,29 @@
-:root {
-  /* Placeholder tokens; populated by later tasks. */
+/* Scoped design tokens. Every custom property is a public theming hook. */
+.kx-reader {
+  --kx-bg: #0a0a0a;
+  --kx-fg: #f5f5f5;
+  --kx-muted: #a3a3a3;
+  --kx-panel: rgba(23, 23, 23, 0.96);
+  --kx-border: rgba(255, 255, 255, 0.14);
+  --kx-accent: #19a66f;
+  --kx-danger: #f87171;
+  --kx-radius: 10px;
+  --kx-gap: 0px;
+  --kx-strip-width: 70%;
+  --kx-page-aspect: 2 / 3;
+  --kx-zoom: 1;
+  --kx-bar-size: 44px;
+  --kx-chrome-size: 48px;
+  --kx-natural-width: 0px;
+  --kx-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+
+.kx-reader[data-theme="light"] {
+  --kx-bg: #f7f7f7;
+  --kx-fg: #171717;
+  --kx-muted: #525252;
+  --kx-panel: rgba(255, 255, 255, 0.97);
+  --kx-border: rgba(0, 0, 0, 0.14);
+  color-scheme: light;
 }

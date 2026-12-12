@@ -1,3 +1,303 @@
-:root {
-  /* Placeholder tokens; populated by later tasks. */
+/* Chrome: everything here overlays the stage and is scoped to .kx-reader. */
+.kx-reader .kx-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.kx-reader .kx-chrome[data-visible="false"],
+.kx-reader[data-chrome="hidden"] .kx-chrome {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kx-reader .kx-chrome[data-visible="true"] {
+  pointer-events: none;
+}
+
+.kx-reader .kx-chrome[data-visible="true"] > * {
+  pointer-events: auto;
+}
+
+/* Toolbar rail floats above the progress bar. */
+.kx-reader .kx-toolbar-rail {
+  position: absolute;
+  bottom: calc(var(--kx-chrome-size) + 8px);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 6px;
+  background: var(--kx-panel);
+  border: 1px solid var(--kx-border);
+  border-radius: calc(var(--kx-radius) + 6px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+}
+
+.kx-reader .kx-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kx-bar-size);
+  height: var(--kx-bar-size);
+  padding: 0;
+  color: var(--kx-fg);
+  background: transparent;
+  border: 0;
+  border-radius: var(--kx-radius);
+  cursor: pointer;
+}
+
+.kx-reader .kx-icon-button:hover {
+  background: var(--kx-border);
+}
+
+.kx-reader .kx-icon-button[aria-pressed="true"],
+.kx-reader .kx-icon-button[data-active="true"] {
+  color: var(--kx-accent);
+}
+
+.kx-reader .kx-icon-button[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.kx-reader .kx-button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--kx-fg);
+  background: var(--kx-border);
+  border: 1px solid var(--kx-border);
+  border-radius: var(--kx-radius);
+  cursor: pointer;
+}
+
+.kx-reader .kx-button--primary {
+  color: #ffffff;
+  background: var(--kx-accent);
+  border-color: var(--kx-accent);
+}
+
+/* Progress bar: edge-mounted track with one button per spread. */
+.kx-reader .kx-progress {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  padding: 4px;
+}
+
+.kx-reader .kx-progress[data-position="left"],
+.kx-reader .kx-progress[data-position="right"] {
+  top: 0;
+  bottom: 0;
+  flex-direction: column;
+  width: var(--kx-bar-size);
+}
+
+.kx-reader .kx-progress[data-position="left"] {
+  left: 0;
+}
+
+.kx-reader .kx-progress[data-position="right"] {
+  right: 0;
+}
+
+.kx-reader .kx-progress[data-position="top"],
+.kx-reader .kx-progress[data-position="bottom"] {
+  right: 0;
+  left: 0;
+  flex-direction: row;
+  height: var(--kx-bar-size);
+}
+
+.kx-reader .kx-progress[data-position="top"] {
+  top: 0;
+}
+
+.kx-reader .kx-progress[data-position="bottom"] {
+  bottom: 0;
+}
+
+.kx-reader .kx-progress[data-position="off"] {
+  display: none;
+}
+
+.kx-reader .kx-progress__track {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--kx-radius);
+}
+
+.kx-reader .kx-progress[data-position="left"] .kx-progress__track,
+.kx-reader .kx-progress[data-position="right"] .kx-progress__track {
+  flex-direction: column;
+}
+
+.kx-reader .kx-progress__segment {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: var(--kx-border);
+  border: 0;
+  cursor: pointer;
+}
+
+.kx-reader .kx-progress__segment[aria-current="true"] {
+  background: var(--kx-accent);
+}
+
+/* Panels slide over the stage from the inline end. */
+.kx-reader .kx-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.kx-reader .kx-panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  background: var(--kx-panel);
+  border-inline-start: 1px solid var(--kx-border);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
+}
+
+.kx-reader .kx-panel[data-side="left"] {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--kx-border);
+  box-shadow: 12px 0 32px rgba(0, 0, 0, 0.35);
+}
+
+.kx-reader .kx-panel__header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--kx-border);
+}
+
+.kx-reader .kx-panel__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.kx-reader .kx-panel__body {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.kx-reader .kx-panel__footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--kx-border);
+}
+
+/* Banners and transient notices. */
+.kx-reader .kx-banner {
+  position: absolute;
+  top: calc(var(--kx-chrome-size) + 8px);
+  left: 50%;
+  z-index: 12;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: min(560px, calc(100% - 24px));
+  padding: 10px 14px;
+  font-size: 0.875rem;
+  background: var(--kx-panel);
+  border: 1px solid var(--kx-border);
+  border-radius: var(--kx-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+}
+
+.kx-reader .kx-banner--transfer {
+  top: auto;
+  bottom: calc(var(--kx-chrome-size) + 8px);
+}
+
+.kx-reader .kx-banner--error,
+.kx-reader .kx-banner[data-level="error"] {
+  color: var(--kx-danger);
+  border-color: var(--kx-danger);
+}
+
+.kx-reader .kx-banner[data-level="success"] {
+  color: var(--kx-accent);
+  border-color: var(--kx-accent);
+}
+
+.kx-reader .kx-banner__progress {
+  width: 120px;
+  height: 4px;
+  accent-color: var(--kx-accent);
+}
+
+/* Full-stage surfaces: chapter error and end of chapter. */
+.kx-reader .kx-error {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--kx-bg);
+}
+
+.kx-reader .kx-error__message {
+  margin: 0;
+  color: var(--kx-danger);
+}
+
+.kx-reader .kx-end-card {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--kx-bg);
+}
+
+.kx-reader .kx-end-card__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.kx-reader .kx-end-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
 }
