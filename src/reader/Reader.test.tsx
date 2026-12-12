@@ -828,6 +828,7 @@ describe("Reader", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
 
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
     expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
     expect(onPageChange).toHaveBeenCalledTimes(1);
@@ -1048,6 +1049,7 @@ describe("Reader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
 
     expect(screen.getByText("Host ending for Chapter 1")).toBeInTheDocument();
+    expect(screen.getByText("Host ending for Chapter 1").closest(".kx-end-card")).not.toBeNull();
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
     expect(endCard).toHaveBeenCalledWith(expect.objectContaining({ chapter }));
   });

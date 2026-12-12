@@ -27,7 +27,7 @@ The reader listens for shortcuts on the window while it is mounted. The table be
 - Typing targets are ignored: `INPUT`, `TEXTAREA`, `SELECT`, and `contenteditable` elements keep their keys.
 - Focused buttons, links, sliders, and other interactive controls keep Space, Enter, the arrow keys, Home/End, and PgUp/PgDn. Escape is special-cased so it can still close a panel or leave fullscreen.
 - `Meta`, `Ctrl`, and `Alt` chords are ignored, so browser and OS shortcuts keep working. `?` is matched as its own key.
-- While a panel is open only <kbd>Esc</kbd> resolves, so the panel can close without leaking shortcuts to the reader.
+- While a panel is open only <kbd>Esc</kbd> resolves, so the panel can close without leaking shortcuts to the reader. The toolbar rail is the exception: shortcuts stay live while it is open, because it is a docked control strip rather than a modal panel. A second middle double tap or <kbd>Esc</kbd> closes it.
 - A held scroll key repeats immediately and always jumps instantly, even when `scrollStyle` is `"smooth"`. A single press follows `scrollStyle` unless the OS requests reduced motion.
 
 ## Overriding the sheet copy

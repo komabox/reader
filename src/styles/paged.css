@@ -108,6 +108,8 @@
   margin: 0;
   color: var(--kx-muted);
   text-align: center;
+  /* The empty status overlay must not swallow taps meant for the loaded image. */
+  pointer-events: none;
 }
 
 .kx-reader .kx-page__error {
@@ -123,6 +125,17 @@
   background: var(--kx-panel);
   border: 1px solid var(--kx-border);
   border-radius: var(--kx-radius);
+  /* The retry controls stay clickable when the box is otherwise empty. */
+  pointer-events: auto;
+}
+
+/* fit-original sizes the page box from the image, so absolute-only children
+   would collapse it to zero. Reserve a box whenever a status or retry overlay
+   is present; a loaded image sizes the box itself. */
+.kx-reader .kx-page[data-fit="original"]:has(> .kx-page__error),
+.kx-reader .kx-page[data-fit="original"]:has(> .kx-page__status:not(:empty)) {
+  min-width: min(16rem, 100%);
+  min-height: 10rem;
 }
 
 .kx-reader .kx-page__error p {

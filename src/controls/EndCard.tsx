@@ -78,7 +78,9 @@ export function EndCard({
   endCard,
   className,
 }: EndCardProps) {
-  if (endCard !== undefined) return <>{endCard({ chapter })}</>;
+  // The host supplies the card content; keep the built-in shell so it stacks
+  // above the page view and inherits the end-card placement and styling.
+  if (endCard !== undefined) return <div className="kx-end-card">{endCard({ chapter })}</div>;
   if (pageCount <= 0 || currentPage !== pageCount - 1) return null;
 
   const prev = chapter.prev ?? null;

@@ -145,6 +145,22 @@ describe("EndCard", () => {
     expect(onNext).toHaveBeenCalledWith(chapter.next);
   });
 
+  it("wraps a host-supplied card in the end-card shell", () => {
+    render(
+      <EndCard
+        chapter={makeChapter()}
+        currentPage={3}
+        pageCount={4}
+        onPrev={vi.fn()}
+        onNext={vi.fn()}
+        onDismiss={vi.fn()}
+        endCard={({ chapter }) => <p>Host ending for {chapter.name}</p>}
+      />,
+    );
+
+    expect(screen.getByText("Host ending for Chapter 2").closest(".kx-end-card")).not.toBeNull();
+  });
+
   it("uses host copy for the card labels", () => {
     render(
       <EndCard

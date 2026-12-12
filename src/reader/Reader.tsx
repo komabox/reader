@@ -561,9 +561,11 @@ export function Reader(props: ReaderProps) {
   );
   const handleProgressJump = useCallback(
     (index: number) => {
+      const pageIndex = settings.mode === "strip" ? progressPageStarts[index] : undefined;
+      // Seed the observer baseline before the jump so the strip-positioning
+      // effect does not immediately replace this scroll with an instant one.
+      if (pageIndex !== undefined) visiblePageRef.current = pageIndex;
       jumpToSpread(index);
-      if (settings.mode !== "strip") return;
-      const pageIndex = progressPageStarts[index];
       if (pageIndex === undefined) return;
       const behavior: ScrollBehavior =
         settings.scrollStyle === "smooth" && !prefersReducedMotion ? "smooth" : "auto";
