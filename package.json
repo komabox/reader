@@ -46,7 +46,8 @@
     "format": "biome format --write .",
     "pack:check": "pnpm build && npm pack --dry-run",
     "changeset": "changeset",
-    "release": "changeset publish"
+    "release": "pnpm build && changeset publish",
+    "check:release": "node scripts/check-release-command.mjs"
   },
   "peerDependencies": {
     "react": ">=19",

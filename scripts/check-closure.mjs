@@ -24,7 +24,10 @@ async function closure(file) {
 
   const source = await readFile(join(dist, relative), "utf8");
   let total = Buffer.byteLength(source);
-  for (const match of source.matchAll(/from"([^"]+)"/g)) {
+  // Count static imports in every minified form: `from"..."`, `from "..."`,
+  // `export ... from "..."`, and side-effect imports `import"..."`. Dynamic
+  // imports (`import("...")`) stay deferred and are deliberately not counted.
+  for (const match of source.matchAll(/\b(?:from|import)\s*["']([^"']+)["']/g)) {
     const specifier = match[1];
     if (specifier?.startsWith(".")) {
       total += await closure(join(dirname(relative), specifier));

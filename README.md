@@ -85,7 +85,7 @@ This repository uses [Changesets](https://github.com/changesets/changesets) and 
 
 2. `CI` runs on every push and pull request: install, lint, typecheck, tests with coverage, build, `publint`, `attw`, and the example consumer's build and tests.
 
-3. `Release` runs on every push to `main`. When a push contains changesets, `changesets/action` opens or updates a **chore: version packages** pull request with bumped versions and a generated `CHANGELOG.md`. Merging that pull request runs `pnpm build && pnpm release` (`changeset publish`), which rebuilds the bundle with the bumped version before publishing to npm with a provenance attestation and creating the GitHub release.
+3. `Release` runs on every push to `main`. When a push contains changesets, `changesets/action` opens or updates a **chore: version packages** pull request with bumped versions and a generated `CHANGELOG.md`. Merging that pull request runs `pnpm run release` (`pnpm build && changeset publish`), so the bundle is rebuilt with the bumped version before publishing to npm with a provenance attestation and creating the GitHub release. The workflow passes `pnpm run release` as a single command because `changesets/action` executes its `publish` input without a shell; the `&&` lives inside the `release` script instead. `pnpm check:release` asserts that shape in CI and in the release workflow.
 
 ### Secrets and permissions
 
@@ -97,9 +97,10 @@ To publish manually from a clean `main` checkout:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm build
 pnpm release
 ```
+
+`pnpm release` builds the package first, then publishes with `changeset publish`.
 
 ## License
 
