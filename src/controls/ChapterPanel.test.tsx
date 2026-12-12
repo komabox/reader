@@ -16,7 +16,7 @@ describe("ChapterPanel", () => {
   it("renders a titled dialog with a close button", () => {
     render(<ChapterPanel refs={REFS} currentId="c2" onSelect={vi.fn()} onClose={vi.fn()} />);
 
-    expect(screen.getByRole("dialog", { name: "Chapters" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Chapters" })).toHaveAttribute("aria-modal", "true");
     expect(screen.getByRole("heading", { name: "Chapters" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });

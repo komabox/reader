@@ -49,6 +49,11 @@ export interface SettingsPanelProps {
   /** Receives the complete, normalized settings object after a change. */
   onChange: (next: ReaderSettings) => void;
   onClose: () => void;
+  /**
+   * Inline rotation-lock failure copy. Rendered as an alert while non-null and
+   * cleared by the Reader when the setting is turned off.
+   */
+  rotationError?: string | null | undefined;
 }
 
 const GROUP_ORDER: readonly SettingGroup[] = ["Layout", "Auto scroll", "Controls"];
@@ -96,6 +101,7 @@ export function SettingsPanel({
   labels,
   onChange,
   onClose,
+  rotationError = null,
 }: SettingsPanelProps) {
   const fields = visibleFields(settings, device, caps);
   const uid = useId();
@@ -174,7 +180,7 @@ export function SettingsPanel({
   };
 
   return (
-    <div className="kx-panel" role="dialog" aria-label={messages.settings}>
+    <div className="kx-panel" role="dialog" aria-modal="true" aria-label={messages.settings}>
       <div className="kx-panel__header">
         <h2 className="kx-panel__title">{messages.settings}</h2>
         <button
@@ -187,6 +193,11 @@ export function SettingsPanel({
         </button>
       </div>
       <div className="kx-panel__body">
+        {rotationError === null ? null : (
+          <p className="kx-settings-error" role="alert">
+            {rotationError}
+          </p>
+        )}
         {GROUP_ORDER.map((group) => {
           const groupFields = fields.filter((field) => field.group === group);
           if (groupFields.length === 0) return null;

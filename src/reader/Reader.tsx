@@ -6,8 +6,10 @@ import { Chrome } from "../chrome/Chrome";
 import { TransferBanner } from "../chrome/TransferBanner";
 import { ChapterPanel } from "../controls/ChapterPanel";
 import { EndCard } from "../controls/EndCard";
+import { CloseIcon } from "../controls/Icons";
 import { ProgressBar } from "../controls/ProgressBar";
 import { SettingsPanel } from "../controls/SettingsPanel";
+import { ShortcutsSheet } from "../controls/ShortcutsSheet";
 import { ToolbarRail } from "../controls/ToolbarRail";
 import { readerCssVars } from "../layout/cssVars";
 import { buildProgressSegments } from "../layout/progress";
@@ -18,7 +20,10 @@ import { PagedView } from "../pages/PagedView";
 import { StripView } from "../pages/StripView";
 import type { ReaderMessages, SettingsCaps } from "../settings/types";
 import type { ChapterRef, ReaderPage, ReaderProps } from "../types";
+import { useFocusTrap } from "../util/focusTrap";
+import { exitFullscreen, isFullscreen, requestFullscreen } from "../util/fullscreen";
 import { DEFAULT_MESSAGES } from "../util/i18n";
+import { requestRotationLock } from "../util/rotationLock";
 import { usePlaceholderPoll } from "./usePlaceholderPoll";
 import { useReaderState } from "./useReaderState";
 
@@ -92,6 +97,17 @@ export function Reader(props: ReaderProps) {
   const [endCardDismissed, setEndCardDismissed] = useState(false);
   const [chapterList, setChapterList] = useState<ChapterRef[]>([]);
   const [chapterListLoading, setChapterListLoading] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [rotationError, setRotationError] = useState<string | null>(null);
+
+  // The reader root is the fullscreen target; the layer wraps every modal panel
+  // so one focus trap and one scrim serve settings, chapters, comments and
+  // shortcuts.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const panelLayerRef = useRef<HTMLDivElement | null>(null);
+  const panelOpen = panel !== null && panel !== "rail";
+  const rotationMessageRef = useRef(messages.rotationLockFailed);
+  rotationMessageRef.current = messages.rotationLockFailed;
 
   // Capability detection lives in an effect so SSR never touches browser
   // globals; the panel appears with conservative defaults on the first paint.
@@ -106,6 +122,47 @@ export function Reader(props: ReaderProps) {
         window.matchMedia("(pointer: coarse)").matches);
     setCaps({ rotationLock, coarsePointer });
   }, [device]);
+
+  useFocusTrap(panelLayerRef, panelOpen);
+
+  // Fullscreen state mirrors the browser rather than only our own request, so
+  // Escape and the rail icon stay correct when the host or browser changes it.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const sync = () => setFullscreen(isFullscreen());
+    sync();
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+
+  // D12: locking rotation is a two-step request (fullscreen first on browsers
+  // that require it). Failures keep the setting on but surface inline.
+  useEffect(() => {
+    if (!settings.lockRotation || !caps.rotationLock) {
+      setRotationError(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const lock = async () => {
+      if (rootRef.current !== null && !isFullscreen()) {
+        await requestFullscreen(rootRef.current);
+      }
+      const orientation = typeof screen === "undefined" ? undefined : screen.orientation;
+      const mode =
+        orientation?.type !== undefined && orientation.type.length > 0
+          ? orientation.type
+          : "portrait";
+      const result = await requestRotationLock(mode);
+      if (cancelled) return;
+      setRotationError(result.ok ? null : `${rotationMessageRef.current}: ${result.reason}`);
+    };
+    void lock();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [caps.rotationLock, settings.lockRotation]);
 
   usePlaceholderPoll({
     chapter,
@@ -316,6 +373,17 @@ export function Reader(props: ReaderProps) {
     [jumpToSpread, progressPageStarts, settings.mode, settings.scrollStyle],
   );
 
+  const handleToggleFullscreen = useCallback(() => {
+    void (async () => {
+      if (isFullscreen()) {
+        await exitFullscreen();
+      } else if (rootRef.current !== null) {
+        await requestFullscreen(rootRef.current);
+      }
+      setFullscreen(isFullscreen());
+    })();
+  }, []);
+
   const handleAction = useCallback(
     (action: ReaderAction, meta: { repeat: boolean }) => {
       switch (action.type) {
@@ -344,14 +412,21 @@ export function Reader(props: ReaderProps) {
           toggleChrome();
           break;
         case "escape":
+          // Escape leaves fullscreen first; a second press closes the panel.
+          if (isFullscreen()) {
+            void exitFullscreen();
+            break;
+          }
           closePanel();
           break;
         case "openPanel":
           openPanel(action.panel);
           break;
-        case "toggleAuto":
         case "fullscreen":
-          // Wired by later tasks (auto-scroll and fullscreen).
+          handleToggleFullscreen();
+          break;
+        case "toggleAuto":
+          // Wired by a later task (auto-scroll).
           break;
       }
     },
@@ -359,6 +434,7 @@ export function Reader(props: ReaderProps) {
       closePanel,
       handleNextChapter,
       handlePrevChapter,
+      handleToggleFullscreen,
       jumpStripTo,
       openPanel,
       scrollStrip,
@@ -374,7 +450,7 @@ export function Reader(props: ReaderProps) {
     direction: settings.direction,
     panelOpen: panel !== null,
   };
-  useKeyboard({ context: keyContext, onAction: handleAction });
+  useKeyboard({ context: keyContext, onAction: handleAction, escapeEnabled: fullscreen });
   const pointerHandlers = useSwipe({
     enabled: settings.mode !== "strip" && settings.swipeToTurnPages,
     direction: settings.direction,
@@ -388,9 +464,49 @@ export function Reader(props: ReaderProps) {
   const className = ["kx-reader", props.className].filter(Boolean).join(" ");
   const style = { ...readerCssVars(settings, {}), ...props.style };
 
+  const panelContent =
+    panel === "settings" ? (
+      <SettingsPanel
+        settings={settings}
+        device={device}
+        caps={caps}
+        messages={messages}
+        onChange={updateSettings}
+        onClose={closePanel}
+        rotationError={rotationError}
+      />
+    ) : panel === "chapters" ? (
+      <ChapterPanel
+        refs={chapterList}
+        currentId={activeChapterId}
+        loading={chapterListLoading}
+        messages={messages}
+        onSelect={handleChapterSelect}
+        onClose={closePanel}
+      />
+    ) : panel === "comments" ? (
+      <div className="kx-panel" role="dialog" aria-modal="true" aria-label={messages.comments}>
+        <div className="kx-panel__header">
+          <h2 className="kx-panel__title">{messages.comments}</h2>
+          <button
+            type="button"
+            className="kx-icon-button"
+            aria-label={messages.close}
+            onClick={closePanel}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="kx-panel__body">{props.slots?.comments ?? null}</div>
+      </div>
+    ) : panel === "shortcuts" ? (
+      <ShortcutsSheet messages={messages} onClose={closePanel} />
+    ) : null;
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: the public contract requires a .kx-reader div with role="region".
     <div
+      ref={rootRef}
       className={className}
       style={style}
       data-theme={theme}
@@ -398,6 +514,7 @@ export function Reader(props: ReaderProps) {
       data-direction={settings.direction}
       data-chrome={chromeVisible ? "visible" : "hidden"}
       data-panel={panel ?? undefined}
+      data-fullscreen={fullscreen ? "true" : undefined}
       role="region"
       aria-label={messages.readerRegion}
       aria-busy={loading}
@@ -502,35 +619,28 @@ export function Reader(props: ReaderProps) {
               onOpen={openPanel}
               onPrevChapter={handlePrevChapter}
               onNextChapter={handleNextChapter}
+              onFullscreen={handleToggleFullscreen}
+              fullscreen={fullscreen}
               disabled={{
                 prevChapter: prevChapter === null,
                 nextChapter: nextChapter === null,
-                fullscreen: true,
               }}
               extra={props.slots?.toolbarExtra}
             />
           ) : undefined
         }
       >
-        {panel === "settings" ? (
-          <SettingsPanel
-            settings={settings}
-            device={device}
-            caps={caps}
-            messages={messages}
-            onChange={updateSettings}
-            onClose={closePanel}
-          />
-        ) : null}
-        {panel === "chapters" ? (
-          <ChapterPanel
-            refs={chapterList}
-            currentId={activeChapterId}
-            loading={chapterListLoading}
-            messages={messages}
-            onSelect={handleChapterSelect}
-            onClose={closePanel}
-          />
+        {panelOpen ? (
+          <div className="kx-panel-layer" ref={panelLayerRef} tabIndex={-1}>
+            <button
+              type="button"
+              className="kx-scrim"
+              tabIndex={-1}
+              aria-hidden="true"
+              onClick={closePanel}
+            />
+            {panelContent}
+          </div>
         ) : null}
       </Chrome>
     </div>

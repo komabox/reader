@@ -55,6 +55,11 @@ export interface UseKeyboardOptions {
   onAction: (action: ReaderAction, meta: { repeat: boolean }) => void;
   /** Whether the window listener is active; defaults to true. */
   enabled?: boolean | undefined;
+  /**
+   * Whether Escape is meaningful even without an open panel, such as while the
+   * reader is fullscreen. Never swallows Escape when both are false.
+   */
+  escapeEnabled?: boolean | undefined;
 }
 
 function keyInput(event: KeyboardEvent): KeyInput {
@@ -88,19 +93,27 @@ function keyInput(event: KeyboardEvent): KeyInput {
  * });
  * ```
  */
-export function useKeyboard({ context, onAction, enabled = true }: UseKeyboardOptions): void {
+export function useKeyboard({
+  context,
+  onAction,
+  enabled = true,
+  escapeEnabled = false,
+}: UseKeyboardOptions): void {
   const contextRef = useRef(context);
   contextRef.current = context;
   const onActionRef = useRef(onAction);
   onActionRef.current = onAction;
+  const escapeEnabledRef = useRef(escapeEnabled);
+  escapeEnabledRef.current = escapeEnabled;
 
   useEffect(() => {
     if (!enabled) return undefined;
 
     const handler = (event: KeyboardEvent) => {
       const current = contextRef.current;
-      // Escape is only ours when it can close a panel; never swallow it.
-      if (event.key === "Escape" && !current.panelOpen) return;
+      // Escape is only ours when it can close a panel or leave fullscreen;
+      // never swallow it otherwise.
+      if (event.key === "Escape" && !current.panelOpen && !escapeEnabledRef.current) return;
       // Buttons, sliders and other controls must keep Space, Enter and arrows.
       if (CONTROL_KEYS.has(event.key) && isInteractiveTarget(event.target)) return;
 

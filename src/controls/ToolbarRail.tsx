@@ -13,6 +13,7 @@ import {
   MessageIcon,
   PauseIcon,
   PlayIcon,
+  ShrinkIcon,
 } from "./Icons";
 
 /** Panels the rail can open. */
@@ -28,6 +29,8 @@ export interface ToolbarRailProps {
   onNextChapter?: (() => void) | undefined;
   /** Toggle fullscreen; omitted callbacks are inert. */
   onFullscreen?: (() => void) | undefined;
+  /** Whether the reader is currently fullscreen; swaps the icon and label. */
+  fullscreen?: boolean | undefined;
   /** Whether auto-advance is running; renders a play/pause button when paired with `onTogglePlay`. */
   playing?: boolean | undefined;
   /** Toggle auto-advance; the play/pause button only renders when supplied. */
@@ -67,6 +70,7 @@ export function ToolbarRail({
   onPrevChapter,
   onNextChapter,
   onFullscreen,
+  fullscreen = false,
   playing = false,
   onTogglePlay,
   disabled,
@@ -139,11 +143,11 @@ export function ToolbarRail({
       <button
         type="button"
         className="kx-icon-button"
-        aria-label={messages.fullscreen}
+        aria-label={fullscreen ? messages.exitFullscreen : messages.fullscreen}
         disabled={disabled?.fullscreen ?? false}
         onClick={onFullscreen}
       >
-        <ExpandIcon />
+        {fullscreen ? <ShrinkIcon /> : <ExpandIcon />}
       </button>
       {extra}
     </div>

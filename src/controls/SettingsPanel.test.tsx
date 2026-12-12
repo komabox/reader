@@ -83,6 +83,29 @@ describe("SettingsPanel", () => {
     expect(screen.getByLabelText("Progress bar position")).toHaveValue("left");
   });
 
+  it("marks the dialog as modal", () => {
+    renderPanel();
+
+    expect(screen.getByRole("dialog", { name: "Settings" })).toHaveAttribute("aria-modal", "true");
+  });
+
+  it("renders a rotation-lock failure as an alert", () => {
+    render(
+      <SettingsPanel
+        settings={makeSettings()}
+        device="desktop"
+        caps={DESKTOP}
+        messages={{ settings: "Settings", close: "Close" }}
+        rotationError="Couldn't lock the screen orientation: denied"
+        onChange={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't lock the screen orientation: denied");
+  });
+
   it("renders toggles as real checkboxes and notifies changes", async () => {
     const user = userEvent.setup();
     const { onChange } = renderPanel();

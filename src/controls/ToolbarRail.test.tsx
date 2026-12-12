@@ -91,4 +91,16 @@ describe("ToolbarRail", () => {
 
     expect(onFullscreen).toHaveBeenCalledTimes(1);
   });
+
+  it("swaps to the exit label and shrink icon while fullscreen", () => {
+    const onFullscreen = vi.fn();
+    render(<ToolbarRail fullscreen onFullscreen={onFullscreen} />);
+
+    const button = screen.getByRole("button", { name: "Exit fullscreen" });
+    expect(button).toBeEnabled();
+    expect(button.querySelector("path")?.getAttribute("d")).toContain("M8 3v3");
+
+    fireEvent.click(button);
+    expect(onFullscreen).toHaveBeenCalledTimes(1);
+  });
 });

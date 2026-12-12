@@ -60,6 +60,7 @@ export function ChapterPanel({
     <div
       className={["kx-panel", className].filter(Boolean).join(" ")}
       role="dialog"
+      aria-modal="true"
       aria-label={messages.chapters}
       aria-busy={loading ? true : undefined}
     >
