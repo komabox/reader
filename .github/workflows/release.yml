@@ -40,14 +40,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm build
-
       - name: Create version pull request or publish
         uses: changesets/action@v1
         with:
           version: pnpm exec changeset version
-          publish: pnpm release
+          # Build after changesets rewrites package.json so the bundle (and its
+          # injected version) always matches the version being published.
+          publish: pnpm build && pnpm release
           commit: "chore: version packages"
           title: "chore: version packages"
           createGithubReleases: true

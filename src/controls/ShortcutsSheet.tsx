@@ -3,7 +3,7 @@
 
 import type { ReaderMessages } from "../settings/types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
-import { CloseIcon } from "./Icons";
+import { CloseIcon } from "./CloseIcon";
 
 /** Stable identifiers for every shortcut row, used as label override keys. */
 export type ShortcutRowId =

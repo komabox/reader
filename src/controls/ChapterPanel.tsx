@@ -4,7 +4,7 @@
 import type { ReaderMessages } from "../settings/types";
 import type { ChapterRef } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
-import { CloseIcon } from "./Icons";
+import { CloseIcon } from "./CloseIcon";
 
 /** Props for {@link ChapterPanel}. */
 export interface ChapterPanelProps {

@@ -6,9 +6,7 @@ import { stepSize } from "../auto/autoAdvance";
 import { useAutoAdvance } from "../auto/useAutoAdvance";
 import { Chrome } from "../chrome/Chrome";
 import { TransferBanner } from "../chrome/TransferBanner";
-import { CloseIcon } from "../controls/Icons";
-import { ProgressBar } from "../controls/ProgressBar";
-import { ToolbarRail } from "../controls/ToolbarRail";
+import { CloseIcon } from "../controls/CloseIcon";
 import { readerCssVars } from "../layout/cssVars";
 import { buildProgressSegments } from "../layout/progress";
 import type { KeyContext, ReaderAction } from "../navigation/keys";
@@ -24,6 +22,7 @@ import { exitFullscreen, requestFullscreen } from "../util/fullscreen";
 import { DEFAULT_MESSAGES, formatMessage } from "../util/i18n";
 import { usePrefersReducedMotion } from "../util/reducedMotion";
 import { requestRotationLock, unlockRotation } from "../util/rotationLock";
+import { ChunkErrorBoundary, LazyPanel } from "./PanelBoundary";
 import { usePlaceholderPoll } from "./usePlaceholderPoll";
 import { useReaderState } from "./useReaderState";
 
@@ -64,27 +63,14 @@ const LazyEndCard = lazy(async () => {
   const module = await import("../controls/EndCard");
   return { default: module.EndCard };
 });
-
-function PanelFallback({
-  label,
-  closeLabel,
-  onClose,
-}: {
-  label: string;
-  closeLabel: string;
-  onClose: () => void;
-}) {
-  return (
-    <div className="kx-panel" role="dialog" aria-modal="true" aria-label={label}>
-      <div className="kx-panel__header">
-        <h2 className="kx-panel__title">{label}</h2>
-        <button type="button" className="kx-icon-button" aria-label={closeLabel} onClick={onClose}>
-          <CloseIcon />
-        </button>
-      </div>
-    </div>
-  );
-}
+const LazyToolbarRail = lazy(async () => {
+  const module = await import("../controls/ToolbarRail");
+  return { default: module.ToolbarRail };
+});
+const LazyProgressBar = lazy(async () => {
+  const module = await import("../controls/ProgressBar");
+  return { default: module.ProgressBar };
+});
 
 /**
  * Top-level reader shell: loads the chapter, derives spreads, tracks page
@@ -643,14 +629,11 @@ export function Reader(props: ReaderProps) {
 
   const panelContent =
     panel === "settings" ? (
-      <Suspense
-        fallback={
-          <PanelFallback
-            label={messages.settings}
-            closeLabel={messages.close}
-            onClose={closePanel}
-          />
-        }
+      <LazyPanel
+        layerRef={panelLayerRef}
+        label={messages.settings}
+        closeLabel={messages.close}
+        onClose={closePanel}
       >
         <LazySettingsPanel
           settings={settings}
@@ -661,16 +644,13 @@ export function Reader(props: ReaderProps) {
           onClose={closePanel}
           rotationError={rotationError}
         />
-      </Suspense>
+      </LazyPanel>
     ) : panel === "chapters" ? (
-      <Suspense
-        fallback={
-          <PanelFallback
-            label={messages.chapters}
-            closeLabel={messages.close}
-            onClose={closePanel}
-          />
-        }
+      <LazyPanel
+        layerRef={panelLayerRef}
+        label={messages.chapters}
+        closeLabel={messages.close}
+        onClose={closePanel}
       >
         <LazyChapterPanel
           refs={chapterList}
@@ -680,7 +660,7 @@ export function Reader(props: ReaderProps) {
           onSelect={handleChapterSelect}
           onClose={closePanel}
         />
-      </Suspense>
+      </LazyPanel>
     ) : panel === "comments" ? (
       <div className="kx-panel" role="dialog" aria-modal="true" aria-label={messages.comments}>
         <div className="kx-panel__header">
@@ -697,21 +677,18 @@ export function Reader(props: ReaderProps) {
         <div className="kx-panel__body">{props.slots?.comments ?? null}</div>
       </div>
     ) : panel === "shortcuts" ? (
-      <Suspense
-        fallback={
-          <PanelFallback
-            label={messages.shortcuts}
-            closeLabel={messages.close}
-            onClose={closePanel}
-          />
-        }
+      <LazyPanel
+        layerRef={panelLayerRef}
+        label={messages.shortcuts}
+        closeLabel={messages.close}
+        onClose={closePanel}
       >
         <LazyShortcutsSheet
           messages={messages}
           labels={props.labels?.shortcuts}
           onClose={closePanel}
         />
-      </Suspense>
+      </LazyPanel>
     ) : null;
 
   return (
@@ -800,15 +777,17 @@ export function Reader(props: ReaderProps) {
         atLastPage &&
         !endCardDismissed ? (
           <Suspense fallback={null}>
-            <LazyEndCard
-              chapter={chapter}
-              currentPage={currentSpreadLastPage}
-              pageCount={pageCount}
-              messages={messages}
-              onPrev={handleEndCardPrev}
-              onNext={handleEndCardNext}
-              onDismiss={() => setEndCardDismissed(true)}
-            />
+            <ChunkErrorBoundary fallback={null}>
+              <LazyEndCard
+                chapter={chapter}
+                currentPage={currentSpreadLastPage}
+                pageCount={pageCount}
+                messages={messages}
+                onPrev={handleEndCardPrev}
+                onNext={handleEndCardNext}
+                onDismiss={() => setEndCardDismissed(true)}
+              />
+            </ChunkErrorBoundary>
           </Suspense>
         ) : null}
       </div>
@@ -817,33 +796,41 @@ export function Reader(props: ReaderProps) {
         visible={chromeVisible}
         header={props.slots?.header}
         progress={
-          <ProgressBar
-            position={settings.progressBar}
-            spreadCount={spreads.length}
-            pageStarts={progressPageStarts}
-            currentSpread={spreadIndex}
-            direction={settings.direction}
-            onJump={handleProgressJump}
-            messages={messages}
-          />
+          <ChunkErrorBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <LazyProgressBar
+                position={settings.progressBar}
+                spreadCount={spreads.length}
+                pageStarts={progressPageStarts}
+                currentSpread={spreadIndex}
+                direction={settings.direction}
+                onJump={handleProgressJump}
+                messages={messages}
+              />
+            </Suspense>
+          </ChunkErrorBoundary>
         }
         toolbar={
           panel !== null ? (
-            <ToolbarRail
-              messages={messages}
-              onOpen={openPanel}
-              onPrevChapter={handlePrevChapter}
-              onNextChapter={handleNextChapter}
-              onFullscreen={handleToggleFullscreen}
-              fullscreen={fullscreen}
-              playing={autoPlaying}
-              onTogglePlay={toggleAuto}
-              disabled={{
-                prevChapter: prevChapter === null,
-                nextChapter: nextChapter === null,
-              }}
-              extra={props.slots?.toolbarExtra}
-            />
+            <ChunkErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <LazyToolbarRail
+                  messages={messages}
+                  onOpen={openPanel}
+                  onPrevChapter={handlePrevChapter}
+                  onNextChapter={handleNextChapter}
+                  onFullscreen={handleToggleFullscreen}
+                  fullscreen={fullscreen}
+                  playing={autoPlaying}
+                  onTogglePlay={toggleAuto}
+                  disabled={{
+                    prevChapter: prevChapter === null,
+                    nextChapter: nextChapter === null,
+                  }}
+                  extra={props.slots?.toolbarExtra}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
           ) : undefined
         }
       >

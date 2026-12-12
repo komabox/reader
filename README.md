@@ -85,11 +85,11 @@ This repository uses [Changesets](https://github.com/changesets/changesets) and 
 
 2. `CI` runs on every push and pull request: install, lint, typecheck, tests with coverage, build, `publint`, `attw`, and the example consumer's build and tests.
 
-3. `Release` runs on every push to `main`. When a push contains changesets, `changesets/action` opens or updates a **chore: version packages** pull request with bumped versions and a generated `CHANGELOG.md`. Merging that pull request runs `pnpm release` (`changeset publish`), which publishes to npm with a provenance attestation and creates the GitHub release.
+3. `Release` runs on every push to `main`. When a push contains changesets, `changesets/action` opens or updates a **chore: version packages** pull request with bumped versions and a generated `CHANGELOG.md`. Merging that pull request runs `pnpm build && pnpm release` (`changeset publish`), which rebuilds the bundle with the bumped version before publishing to npm with a provenance attestation and creating the GitHub release.
 
 ### Secrets and permissions
 
-The `Release` workflow requires the repository secret `NPM_TOKEN`: an npm automation or granular token with publish rights for the `@erid3` scope. It is passed to `actions/setup-node` as `NODE_AUTH_TOKEN`. The workflow requests `id-token: write` so npm can attach the provenance attestation (also enabled by `publishConfig.provenance` in `package.json`), plus `contents: write` and `pull-requests: write` so the action can push the version commit and open the release pull request.
+The `Release` workflow requires the repository secret `NPM_TOKEN`: an npm automation or granular token with publish rights for the `@erid3` scope. The workflow exposes that secret to the publish step as the `NODE_AUTH_TOKEN` environment variable; `actions/setup-node` with `registry-url: https://registry.npmjs.org` writes the `.npmrc` entry that reads that variable for authentication. The workflow requests `id-token: write` so npm can attach the provenance attestation (also enabled by `publishConfig.provenance` in `package.json`), plus `contents: write` and `pull-requests: write` so the action can push the version commit and open the release pull request.
 
 Add the token under **Settings → Secrets and variables → Actions → New repository secret**. Never commit it. The repository must also allow GitHub Actions to create pull requests (**Settings → Actions → General**).
 

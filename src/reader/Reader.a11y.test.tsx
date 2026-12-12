@@ -140,8 +140,7 @@ describe("Reader accessibility", () => {
     const settings = await screen.findByRole("dialog", { name: "Settings" });
     expectsNamedControls(settings);
 
-    const rail = container.querySelector<HTMLElement>(".kx-toolbar-rail");
-    if (rail === null) throw new Error("toolbar rail not rendered");
+    const rail = await screen.findByRole("toolbar");
     expectsNamedControls(rail);
 
     // Every progress segment is reachable by name too.
@@ -289,8 +288,8 @@ describe("Reader accessibility", () => {
     await screen.findByAltText("page-1.jpg");
 
     fireEvent.keyDown(window, { key: "?" });
-    const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
-    expect(within(dialog).getByRole("columnheader", { name: "Contexte" })).toBeInTheDocument();
+    await screen.findByRole("columnheader", { name: "Contexte" });
+    const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
     expect(within(dialog).getByText("Réglages")).toBeInTheDocument();
     expect(within(dialog).getByRole("columnheader", { name: "Action" })).toBeInTheDocument();
   });

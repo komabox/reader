@@ -10,7 +10,7 @@ import {
 } from "../settings/schema";
 import type { DeviceClass, ReaderMessages, ReaderSettings, SettingsCaps } from "../settings/types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
-import { CloseIcon } from "./Icons";
+import { CloseIcon } from "./CloseIcon";
 
 /**
  * Host overrides for the settings panel's English schema copy. Keys are the

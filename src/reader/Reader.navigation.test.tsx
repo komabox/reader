@@ -264,6 +264,8 @@ describe("Reader pointer navigation", () => {
       tap(stage, 450, 2);
 
       expect(root).toHaveAttribute("data-panel", "rail");
+      // The rail is a lazy chunk, so let its module promise settle.
+      await act(async () => {});
       expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
 
       // The first tap's pending single must have been cancelled; advancing the

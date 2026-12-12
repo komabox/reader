@@ -113,6 +113,20 @@ describe("Reader panels", () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
+  it("keeps focus inside the dialog when the real settings body replaces the fallback", async () => {
+    render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "s" });
+
+    // The fallback exposes the dialog immediately; wait for real panel content
+    // before asserting focus, so the lazy swap is covered.
+    await screen.findByRole("heading", { name: "Layout" });
+    const dialog = screen.getByRole("dialog", { name: "Settings" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
   it("closes a panel with Escape and restores the previously focused element", async () => {
     render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
@@ -157,7 +171,7 @@ describe("Reader panels", () => {
 
     fireEvent.click(stage, { clientX: 450, detail: 1 });
     fireEvent.click(stage, { clientX: 450, detail: 2 });
-    const gear = screen.getByRole("button", { name: "Settings" });
+    const gear = await screen.findByRole("button", { name: "Settings" });
     gear.focus();
     fireEvent.click(gear);
 
@@ -209,9 +223,10 @@ describe("Reader panels", () => {
 
     fireEvent.keyDown(window, { key: "?" });
 
-    const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
-    expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(await screen.findByRole("table")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(within(dialog).getByRole("table")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).not.toBeInTheDocument();
@@ -253,7 +268,7 @@ describe("Reader panels", () => {
     fireEvent.click(stage, { clientX: 450, detail: 2 });
 
     const request = mockRequestFullscreen(readerRoot(container));
-    const button = screen.getByRole("button", { name: "Enter fullscreen" });
+    const button = await screen.findByRole("button", { name: "Enter fullscreen" });
     expect(button).toBeEnabled();
     fireEvent.click(button);
 

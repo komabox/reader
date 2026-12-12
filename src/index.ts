@@ -4,4 +4,13 @@
 export { default, Reader } from "./reader/Reader";
 export * from "./settings/types";
 export * from "./types";
-export const version = "0.1.0";
+
+declare const __KOMABOX_VERSION__: string | undefined;
+
+/**
+ * Published package version, injected from `package.json` by Vite at build and
+ * test time. Direct source imports that skip the build pipeline get a safe
+ * development fallback instead of a stale hardcoded release number.
+ */
+export const version: string =
+  typeof __KOMABOX_VERSION__ === "string" ? __KOMABOX_VERSION__ : "0.0.0-dev";

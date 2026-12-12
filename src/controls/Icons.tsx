@@ -108,15 +108,6 @@ export function PauseIcon(props: IconProps) {
   );
 }
 
-/** Close a panel. */
-export function CloseIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M18 6 6 18M6 6l12 12" />
-    </Icon>
-  );
-}
-
 /** Rotate the device. */
 export function RotateIcon(props: IconProps) {
   return (

@@ -394,6 +394,7 @@ describe("Reader", () => {
   });
 
   it("stops auto page turning at the final spread", async () => {
+    await import("../controls/ToolbarRail");
     vi.useFakeTimers();
     try {
       const base = defaultSettingsFor("desktop");
@@ -419,6 +420,7 @@ describe("Reader", () => {
 
       // The hook stopped itself, so the rail offers Play rather than Pause.
       fireEvent.keyDown(window, { key: "s" });
+      await flushPromises();
       expect(screen.getByRole("button", { name: "Play" })).toHaveAttribute("aria-pressed", "false");
     } finally {
       vi.useRealTimers();
@@ -426,6 +428,7 @@ describe("Reader", () => {
   });
 
   it("stops auto page turning from the rail play control", async () => {
+    await import("../controls/ToolbarRail");
     vi.useFakeTimers();
     try {
       const base = defaultSettingsFor("desktop");
@@ -444,6 +447,7 @@ describe("Reader", () => {
       await flushPromises();
       fireEvent.keyDown(window, { key: "p" });
       fireEvent.keyDown(window, { key: "s" });
+      await flushPromises();
 
       const pause = screen.getByRole("button", { name: "Pause" });
       expect(pause).toHaveAttribute("aria-pressed", "true");
@@ -543,7 +547,7 @@ describe("Reader", () => {
     const root = readerRoot(container);
     expect(root).toHaveAttribute("data-panel", "rail");
 
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
 
     expect(root).toHaveAttribute("data-panel", "settings");
     expect(screen.getByRole("heading", { name: "Layout" })).toBeInTheDocument();
@@ -577,7 +581,7 @@ describe("Reader", () => {
     fireEvent.click(stage, { clientX: 450, detail: 1 });
     fireEvent.click(stage, { clientX: 450, detail: 2 });
 
-    fireEvent.click(screen.getByRole("button", { name: "Réglages" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Réglages" }));
 
     expect(screen.getByRole("dialog", { name: "Réglages" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Réglages" })).toBeInTheDocument();

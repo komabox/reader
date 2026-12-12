@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ShortcutsSheet } from "./ShortcutsSheet";
 
@@ -11,7 +11,7 @@ describe("ShortcutsSheet", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(within(dialog).getByRole("table")).toBeInTheDocument();
     expect(screen.getAllByText("Space").length).toBeGreaterThan(0);
     expect(screen.getByText("Fullscreen")).toBeInTheDocument();
     expect(screen.getByText("Close a panel")).toBeInTheDocument();

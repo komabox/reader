@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 /**
  * Elements that can receive keyboard focus inside a trapped panel. Elements
@@ -29,6 +29,15 @@ function focusInitialElement(container: HTMLElement): void {
 }
 
 /**
+ * Move focus to the first focusable descendant of `container`, falling back to
+ * the container itself. Used when a lazy panel body replaces its fallback so
+ * focus does not fall back to `document.body`.
+ */
+export function focusFirstWithin(container: HTMLElement): void {
+  focusInitialElement(container);
+}
+
+/**
  * Keep keyboard focus inside a panel while it is open.
  *
  * When `active` becomes true the hook remembers the currently focused element,
@@ -46,13 +55,27 @@ function focusInitialElement(container: HTMLElement): void {
  * ```
  */
 export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean): void {
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const wasActiveRef = useRef(false);
+
+  // Snapshot during render, before any child effect (such as a lazy panel's
+  // focus anchor) can move focus. Capturing inside the effect would otherwise
+  // remember a control inside the panel when the body resolves in the same
+  // commit that opens it.
+  if (active && !wasActiveRef.current) {
+    previouslyFocusedRef.current =
+      typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }
+  wasActiveRef.current = active;
+
   useEffect(() => {
     if (!active) return undefined;
 
     const container = ref.current;
     if (container === null || typeof document === "undefined") return undefined;
 
-    const previouslyFocused = document.activeElement;
     focusInitialElement(container);
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -90,7 +113,8 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
     container.addEventListener("keydown", handleKeyDown);
     return () => {
       container.removeEventListener("keydown", handleKeyDown);
-      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+      const previouslyFocused = previouslyFocusedRef.current;
+      if (previouslyFocused?.isConnected) {
         previouslyFocused.focus();
       }
     };
