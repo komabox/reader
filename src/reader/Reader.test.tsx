@@ -633,6 +633,52 @@ describe("Reader", () => {
     expect(onChapterRequest).toHaveBeenLastCalledWith(refs[0], "prev");
   });
 
+  it("closes the chapters panel without requesting the already-open chapter", async () => {
+    const refs: ChapterRef[] = [
+      { id: "c1", number: 1, name: "Chapter 1" },
+      { id: "c2", number: 2, name: "Chapter 2" },
+    ];
+    const loadChapterList = vi.fn<NonNullable<ReaderSource["loadChapterList"]>>(async () => refs);
+    const onChapterRequest = vi.fn();
+    const source = makeSource({ loadChapterList });
+
+    const { container } = render(
+      <Reader
+        source={source}
+        storage={null}
+        initialChapterId="c2"
+        onChapterRequest={onChapterRequest}
+      />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "c" });
+    const dialog = await screen.findByRole("dialog", { name: "Chapters" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Chapter 2" }));
+
+    expect(screen.queryByRole("dialog", { name: "Chapters" })).not.toBeInTheDocument();
+    expect(onChapterRequest).not.toHaveBeenCalled();
+    expect(readerRoot(container)).not.toHaveAttribute("data-panel");
+  });
+
+  it("renders an empty chapters panel when the chapter list rejects", async () => {
+    const loadChapterList = vi.fn<NonNullable<ReaderSource["loadChapterList"]>>(async () => {
+      throw new Error("list failed");
+    });
+    const source = makeSource({ loadChapterList });
+
+    render(<Reader source={source} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "c" });
+    const dialog = await screen.findByRole("dialog", { name: "Chapters" });
+
+    await waitFor(() => expect(within(dialog).queryByRole("status")).not.toBeInTheDocument());
+    expect(within(dialog).queryByRole("listitem")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /Chapter/ })).not.toBeInTheDocument();
+  });
+
   it("opens the chapters panel without a chapter list source", async () => {
     const source = makeSource();
 

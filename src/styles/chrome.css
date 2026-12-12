@@ -447,7 +447,12 @@
   border: 2px solid var(--kx-border);
   border-top-color: var(--kx-accent);
   border-radius: 50%;
-  animation: kx-spin 800ms linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kx-reader .kx-panel__spinner {
+    animation: kx-spin 800ms linear infinite;
+  }
 }
 
 @keyframes kx-spin {

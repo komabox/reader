@@ -230,6 +230,12 @@ export function Reader(props: ReaderProps) {
   );
   const handleChapterSelect = useCallback(
     (ref: ChapterRef) => {
+      // Re-selecting the open chapter only closes the panel; issuing a request
+      // would reload the chapter and reset the reader to its first page.
+      if (ref.id === activeChapterId) {
+        closePanel();
+        return;
+      }
       const selectedIndex = chapterList.findIndex((item) => item.id === ref.id);
       const currentIndex = chapterList.findIndex((item) => item.id === activeChapterId);
       // Unknown positions default to forward navigation.
