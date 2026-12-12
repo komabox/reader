@@ -44,11 +44,63 @@ describe("useBlobCache", () => {
 
   it("revokes everything on unmount", async () => {
     const { result, unmount } = renderHook(() => useBlobCache());
+    let objectUrl = "";
     await act(async () => {
-      await result.current.getOrLoad("/a", async () => blob());
+      objectUrl = await result.current.getOrLoad("/a", async () => blob());
     });
     unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(objectUrl);
     expect(URL.revokeObjectURL).toHaveBeenCalled();
+  });
+
+  it("retries a url after a failed load", async () => {
+    const { result } = renderHook(() => useBlobCache({ maxEntries: 4 }));
+    await expect(
+      result.current.getOrLoad("/a", async () => {
+        throw new Error("network down");
+      }),
+    ).rejects.toThrow("network down");
+
+    const load = vi.fn(async () => blob());
+    const url = await result.current.getOrLoad("/a", load);
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(result.current.peek("/a")).toBe(url);
+  });
+
+  it("rejects a load that resolves after clear", async () => {
+    const { result } = renderHook(() => useBlobCache());
+    let resolve!: (value: Blob) => void;
+    const pending = new Promise<Blob>((done) => {
+      resolve = done;
+    });
+    const promise = result.current.getOrLoad("/late", () => pending);
+    const rejection = expect(promise).rejects.toMatchObject({ name: "AbortError" });
+
+    act(() => {
+      result.current.clear();
+    });
+    resolve(blob());
+
+    await rejection;
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(result.current.peek("/late")).toBeUndefined();
+  });
+
+  it("rejects a pending load that resolves after unmount", async () => {
+    const { result, unmount } = renderHook(() => useBlobCache());
+    let resolve!: (value: Blob) => void;
+    const pending = new Promise<Blob>((done) => {
+      resolve = done;
+    });
+    const promise = result.current.getOrLoad("/late", () => pending);
+    const rejection = expect(promise).rejects.toMatchObject({ name: "AbortError" });
+
+    unmount();
+    resolve(blob());
+
+    await rejection;
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
   it("revokes every cached url on clear", async () => {

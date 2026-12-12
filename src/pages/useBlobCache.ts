@@ -5,6 +5,10 @@ import { useCallback, useEffect, useRef } from "react";
 
 const DEFAULT_MAX_ENTRIES = 24;
 
+function createAbortError(): Error {
+  return new DOMException("Blob cache entry was invalidated", "AbortError");
+}
+
 /** Options for {@link useBlobCache}. */
 export interface UseBlobCacheOptions {
   /** Maximum number of ready object URLs kept alive; least recently used is evicted first. */
@@ -22,7 +26,7 @@ export interface BlobCache {
   getOrLoad(url: string, load: (url: string) => Promise<Blob>): Promise<string>;
   /** Synchronous lookup of a ready object URL, without touching recency. */
   peek(url: string): string | undefined;
-  /** Revoke every cached object URL and drop pending loads. */
+  /** Revoke every cached object URL and invalidate pending loads, which reject. */
   clear(): void;
 }
 
@@ -69,14 +73,12 @@ export function useBlobCache(options?: UseBlobCacheOptions): BlobCache {
       }
 
       const generation = generationRef.current;
-      const promise = load(url).then(
-        (blob) => {
-          // A clear or unmount happened while loading: revoke the new URL
-          // immediately instead of caching it.
+      const promise = load(url)
+        .then((blob) => {
+          // A clear or unmount happened while loading: do not create or return
+          // an object URL that no caller can use.
           if (!mountedRef.current || generation !== generationRef.current) {
-            const orphan = URL.createObjectURL(blob);
-            URL.revokeObjectURL(orphan);
-            return orphan;
+            throw createAbortError();
           }
 
           const objectUrl = URL.createObjectURL(blob);
@@ -90,13 +92,14 @@ export function useBlobCache(options?: UseBlobCacheOptions): BlobCache {
             if (evictedUrl !== undefined) URL.revokeObjectURL(evictedUrl);
           }
           return objectUrl;
-        },
-        (error: unknown) => {
-          // Let a later attempt retry after a failed load.
-          promises.delete(url);
+        })
+        .catch((error: unknown) => {
+          // Let a later attempt retry after a failed load. Only remove this
+          // load's entry: clear() may have already dropped it and a retry may
+          // have installed a new promise for the same URL.
+          if (promises.get(url) === promise) promises.delete(url);
           throw error;
-        },
-      );
+        });
 
       promises.set(url, promise);
       return promise;
