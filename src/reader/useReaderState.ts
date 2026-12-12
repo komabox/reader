@@ -24,6 +24,16 @@ const EMPTY_PAGES: ReaderPage[] = [];
 const DEFAULT_WATCHDOG_MS = 10_000;
 const WATCHDOG_TICK_MS = 1000;
 
+/**
+ * Overlay currently shown above the reader, or `null` when none is open.
+ *
+ * @example
+ * ```ts
+ * const panel: ReaderPanel = "rail";
+ * ```
+ */
+export type ReaderPanel = "rail" | "settings" | "chapters" | "comments" | "shortcuts";
+
 function resolveLocalStorage(): ReaderStorage | null {
   if (typeof window === "undefined") return null;
   try {
@@ -180,6 +190,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const [pageStates, setPageStates] = useState<Map<number, PageLoadState>>(() => new Map());
   const [attempts, setAttempts] = useState<Map<number, number>>(() => new Map());
   const [chromeVisible, setChromeVisible] = useState(true);
+  const [panel, setPanel] = useState<ReaderPanel | null>(null);
   const watchdogMs = props.watchdogMs ?? DEFAULT_WATCHDOG_MS;
   const chapterKey = chapter?.id ?? null;
 
@@ -251,6 +262,14 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
 
   const toggleChrome = useCallback(() => {
     setChromeVisible((visible) => !visible);
+  }, []);
+
+  const openPanel = useCallback((next: ReaderPanel) => {
+    setPanel(next);
+  }, []);
+
+  const closePanel = useCallback(() => {
+    setPanel(null);
   }, []);
 
   const jumpToSpread = useCallback(
@@ -425,6 +444,9 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     attempts,
     chromeVisible,
     toggleChrome,
+    panel,
+    openPanel,
+    closePanel,
     jumpToSpread,
     turn,
     retryChapter,

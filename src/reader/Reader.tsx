@@ -8,22 +8,16 @@ import { ProgressBar } from "../controls/ProgressBar";
 import { ToolbarRail } from "../controls/ToolbarRail";
 import { readerCssVars } from "../layout/cssVars";
 import { buildProgressSegments } from "../layout/progress";
-import { PagedView, type PagedViewProps } from "../pages/PagedView";
+import type { KeyContext, ReaderAction } from "../navigation/keys";
+import { useKeyboard } from "../navigation/useKeyboard";
+import { useSwipe } from "../navigation/useSwipe";
+import { PagedView } from "../pages/PagedView";
 import { StripView } from "../pages/StripView";
 import type { ReaderMessages } from "../settings/types";
 import type { ReaderPage, ReaderProps } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import { usePlaceholderPoll } from "./usePlaceholderPoll";
 import { useReaderState } from "./useReaderState";
-
-/** Stable no-op pointer handlers until Task 17 wires gestures into the shell. */
-const noopPointerHandlers: PagedViewProps["pointerHandlers"] = {
-  onPointerDown: () => {},
-  onPointerMove: () => {},
-  onPointerUp: () => {},
-  onPointerCancel: () => {},
-  onClick: () => {},
-};
 
 async function fetchPageBlob(url: string, init: { signal: AbortSignal }): Promise<Blob> {
   const response = await fetch(url, { signal: init.signal });
@@ -66,12 +60,16 @@ export function Reader(props: ReaderProps) {
     chapterError,
     loading,
     settings,
+    updateSettings,
     spreadIndex,
     spreads,
     pageStates,
     attempts,
     chromeVisible,
     toggleChrome,
+    panel,
+    openPanel,
+    closePanel,
     jumpToSpread,
     turn,
     retryChapter,
@@ -112,21 +110,23 @@ export function Reader(props: ReaderProps) {
 
   const handleSwipe = useCallback(
     (direction: "prev" | "next") => {
+      if (settings.mode === "strip" || !settings.swipeToTurnPages) return;
       turn(direction);
     },
-    [turn],
+    [settings.mode, settings.swipeToTurnPages, turn],
   );
 
   const handleTapZone = useCallback(
     (zone: "left" | "middle" | "right", detail: number) => {
       if (zone === "middle") {
-        if (detail < 2) toggleChrome();
+        if (detail >= 2) openPanel("rail");
+        else toggleChrome();
         return;
       }
       const forward = settings.direction === "rtl" ? zone === "left" : zone === "right";
       turn(forward ? "next" : "prev");
     },
-    [settings.direction, toggleChrome, turn],
+    [openPanel, settings.direction, toggleChrome, turn],
   );
 
   const theme = props.theme ?? "dark";
@@ -140,6 +140,43 @@ export function Reader(props: ReaderProps) {
     if (nextChapter === null) return;
     props.onChapterRequest?.(nextChapter, "next");
   }, [nextChapter, props.onChapterRequest]);
+
+  const scrollStrip = useCallback(
+    (direction: "up" | "down", repeat: boolean) => {
+      const container = scrollRef.current;
+      if (container === null) return;
+      const amount =
+        settings.scrollStep.unit === "percent"
+          ? (container.clientHeight * settings.scrollStep.percent) / 100
+          : settings.scrollStep.pixels;
+      // A held key should track the scrollbar immediately; a single press can
+      // animate according to the reader's scroll style.
+      const behavior: ScrollBehavior =
+        repeat || settings.scrollStyle === "instant" ? "auto" : "smooth";
+      const top = container.scrollTop + (direction === "down" ? amount : -amount);
+      if (typeof container.scrollTo === "function") {
+        container.scrollTo({ top, behavior });
+        return;
+      }
+      container.scrollTop = top;
+    },
+    [settings.scrollStep, settings.scrollStyle],
+  );
+
+  const jumpStripTo = useCallback(
+    (to: "start" | "end") => {
+      const container = scrollRef.current;
+      if (container === null) return;
+      const behavior: ScrollBehavior = settings.scrollStyle === "smooth" ? "smooth" : "auto";
+      const top = to === "start" ? 0 : container.scrollHeight;
+      if (typeof container.scrollTo === "function") {
+        container.scrollTo({ top, behavior });
+        return;
+      }
+      container.scrollTop = top;
+    },
+    [settings.scrollStyle],
+  );
   const progressPageStarts = useMemo(
     () => buildProgressSegments(spreads).map((segment) => segment.pageStart),
     [spreads],
@@ -170,6 +207,73 @@ export function Reader(props: ReaderProps) {
     },
     [jumpToSpread, progressPageStarts, settings.mode, settings.scrollStyle],
   );
+
+  const handleAction = useCallback(
+    (action: ReaderAction, meta: { repeat: boolean }) => {
+      switch (action.type) {
+        case "prevPage":
+          turn("prev");
+          break;
+        case "nextPage":
+          turn("next");
+          break;
+        case "scroll":
+          scrollStrip(action.direction, meta.repeat);
+          break;
+        case "jump":
+          jumpStripTo(action.to);
+          break;
+        case "prevChapter":
+          handlePrevChapter();
+          break;
+        case "nextChapter":
+          handleNextChapter();
+          break;
+        case "toggleOffset":
+          updateSettings({ offsetDoublePage: !settings.offsetDoublePage });
+          break;
+        case "toggleChrome":
+          toggleChrome();
+          break;
+        case "escape":
+          closePanel();
+          break;
+        case "openPanel":
+          openPanel(action.panel);
+          break;
+        case "toggleAuto":
+        case "fullscreen":
+          // Wired by later tasks (auto-scroll and fullscreen).
+          break;
+      }
+    },
+    [
+      closePanel,
+      handleNextChapter,
+      handlePrevChapter,
+      jumpStripTo,
+      openPanel,
+      scrollStrip,
+      settings.offsetDoublePage,
+      toggleChrome,
+      turn,
+      updateSettings,
+    ],
+  );
+
+  const keyContext: KeyContext = {
+    mode: settings.mode,
+    direction: settings.direction,
+    panelOpen: panel !== null,
+  };
+  useKeyboard({ context: keyContext, onAction: handleAction });
+  const pointerHandlers = useSwipe({
+    enabled: settings.mode !== "strip" && settings.swipeToTurnPages,
+    direction: settings.direction,
+    onSwipe: handleSwipe,
+    onTapZone: handleTapZone,
+  });
+
   const waitingForTransfer = chapter !== null && chapter.ready === false;
   const chapterReady = chapter !== null && chapter.ready !== false;
   const hasPages = chapter !== null && chapter.pages.length > 0;
@@ -185,6 +289,7 @@ export function Reader(props: ReaderProps) {
       data-mode={settings.mode}
       data-direction={settings.direction}
       data-chrome={chromeVisible ? "visible" : "hidden"}
+      data-panel={panel ?? undefined}
       role="region"
       aria-label={messages.readerRegion}
       aria-busy={loading}
@@ -236,7 +341,8 @@ export function Reader(props: ReaderProps) {
               onSwipe={handleSwipe}
               swipeEnabled={settings.swipeToTurnPages}
               onTapZone={handleTapZone}
-              pointerHandlers={noopPointerHandlers}
+              pointerHandlers={pointerHandlers}
+              ownGestures={false}
             />
           )
         ) : null}
@@ -265,18 +371,20 @@ export function Reader(props: ReaderProps) {
           />
         }
         toolbar={
-          <ToolbarRail
-            messages={messages}
-            onOpen={() => {}}
-            onPrevChapter={handlePrevChapter}
-            onNextChapter={handleNextChapter}
-            disabled={{
-              prevChapter: prevChapter === null,
-              nextChapter: nextChapter === null,
-              fullscreen: true,
-            }}
-            extra={props.slots?.toolbarExtra}
-          />
+          panel === "rail" ? (
+            <ToolbarRail
+              messages={messages}
+              onOpen={openPanel}
+              onPrevChapter={handlePrevChapter}
+              onNextChapter={handleNextChapter}
+              disabled={{
+                prevChapter: prevChapter === null,
+                nextChapter: nextChapter === null,
+                fullscreen: true,
+              }}
+              extra={props.slots?.toolbarExtra}
+            />
+          ) : undefined
         }
       />
     </div>

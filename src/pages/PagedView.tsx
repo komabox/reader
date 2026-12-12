@@ -66,6 +66,12 @@ export interface PagedViewProps {
     onPointerCancel: (e: React.PointerEvent) => void;
     onClick: (e: React.MouseEvent) => void;
   };
+  /**
+   * Whether this view wires its own tap/swipe handling. Set `false` when the
+   * Reader owns gestures and supplies `pointerHandlers`; defaults to `true` so
+   * PagedView stays usable on its own.
+   */
+  ownGestures?: boolean | undefined;
 }
 
 interface PointerSession {
@@ -208,6 +214,7 @@ export function PagedView({
   swipeEnabled,
   onTapZone,
   pointerHandlers,
+  ownGestures = true,
 }: PagedViewProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pointerRef = useRef<PointerSession | null>(null);
@@ -345,18 +352,24 @@ export function PagedView({
     for (let index = first; index <= last; index += 1) mountedSpreads.push(index);
   }
 
+  // When the Reader owns gestures it supplies finalized pointer handlers; the
+  // internal swipe/tap layer is skipped so a page turn never fires twice.
+  const gestureHandlers = ownGestures
+    ? {
+        onPointerDown: handlePointerDown,
+        onPointerMove: handlePointerMove,
+        onPointerUp: handlePointerUp,
+        onPointerCancel: handlePointerCancel,
+        onClick: handleClick,
+      }
+    : pointerHandlers;
+
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the stage is a pointer surface; keyboard paging is owned by the Reader.
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the stage is a pointer surface; keyboard paging is owned by the Reader.
     <div
       ref={stageRef}
       className="kx-paged"
       style={readerCssVars(settings, pageAspect === null ? {} : { pageAspect })}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onClick={handleClick}
+      {...gestureHandlers}
     >
       {mountedSpreads.map((index) => {
         const spread = spreads[index];
