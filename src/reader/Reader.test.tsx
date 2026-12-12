@@ -490,21 +490,42 @@ describe("Reader", () => {
     const load = TestIntersectionObserver.instances.find(
       (observer) => observer.rootMargin === "2500px 0px",
     );
-    if (load === undefined) throw new Error("strip load observer not created");
+    const viewport = TestIntersectionObserver.instances.find(
+      (observer) => observer.rootMargin === "0px",
+    );
+    if (load === undefined || viewport === undefined) {
+      throw new Error("strip observers not created");
+    }
     const first = container.querySelector('.kx-strip-page[data-page="1"]');
     const third = container.querySelector('.kx-strip-page[data-page="3"]');
     if (first === null || third === null) throw new Error("strip pages not rendered");
 
+    // Mounting the first page in the prefetch margin must not report it as visible.
     act(() => {
-      load.emit([
+      load.emit([{ target: first, isIntersecting: true }]);
+    });
+    expect(onPageChange).not.toHaveBeenCalled();
+
+    act(() => {
+      viewport.emit([
         { target: first, isIntersecting: false },
         { target: third, isIntersecting: true },
       ]);
     });
-
     await waitFor(() =>
       expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" })),
     );
-    expect(onPageChange).toHaveBeenCalledTimes(1);
+
+    // Scrolling back to the still-stale controlled page must report legitimately.
+    act(() => {
+      viewport.emit([
+        { target: third, isIntersecting: false },
+        { target: first, isIntersecting: true },
+      ]);
+    });
+    await waitFor(() =>
+      expect(onPageChange).toHaveBeenCalledWith(0, expect.objectContaining({ id: "c1" })),
+    );
+    expect(onPageChange).toHaveBeenCalledTimes(2);
   });
 });

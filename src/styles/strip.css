@@ -61,9 +61,22 @@
   object-fit: contain;
 }
 
-/* fit-original: intrinsic size, capped to the strip. */
+/* fit-original: intrinsic size, capped to the strip. Known widths are set
+   inline on the container so the reserved box never spans the full strip for a
+   small page; an unknown width falls back to the image's own content size. */
 .kx-reader .kx-strip-page[data-fit="original"] {
-  width: var(--kx-strip-width);
+  display: flex;
+  justify-content: center;
+  width: auto;
+  max-width: var(--kx-strip-width);
+}
+
+.kx-reader .kx-strip-page[data-fit="original"] .kx-page {
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
 }
 
 .kx-reader .kx-strip-page[data-fit="original"] img {

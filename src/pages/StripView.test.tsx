@@ -218,20 +218,74 @@ describe("StripView", () => {
     expect(strip).toHaveAttribute("data-scroll-style", "instant");
   });
 
-  it("reports the topmost intersecting page", () => {
+  it("reports the topmost page actually in view, not one in the prefetch band", () => {
     const onVisiblePage = vi.fn();
     const { container } = renderStrip({ onVisiblePage });
+    const viewport = observerWithMargin("0px");
     const load = observerWithMargin("2500px 0px");
 
-    emitIntersections(load, container, [3, 4]);
+    emitIntersections(viewport, container, [3, 4]);
     expect(onVisiblePage).toHaveBeenLastCalledWith(3);
 
+    // Page 1 is inside the 2500px prefetch margin but above the viewport, so it
+    // must not become the reported reading page.
     emitIntersections(load, container, [1]);
-    expect(onVisiblePage).toHaveBeenLastCalledWith(1);
+    expect(onVisiblePage).toHaveBeenCalledTimes(1);
+    expect(onVisiblePage).not.toHaveBeenCalledWith(1);
 
-    emitIntersections(load, container, [1], false);
-    expect(onVisiblePage).toHaveBeenLastCalledWith(3);
-    expect(onVisiblePage.mock.calls).toEqual([[3], [1], [3]]);
+    emitIntersections(viewport, container, [3], false);
+    expect(onVisiblePage).toHaveBeenLastCalledWith(4);
+    expect(onVisiblePage.mock.calls).toEqual([[3], [4]]);
+  });
+
+  it("caps original-fit boxes by the known intrinsic width", () => {
+    const chapter = makeChapter(3);
+    const first = chapter.pages[0];
+    if (first !== undefined) {
+      first.width = 400;
+      first.height = 600;
+    }
+    const settings: ReaderSettings = { ...baseSettings, stripImageSize: "original" };
+    const { container } = renderStrip({ chapter, settings });
+
+    const original = container.querySelector<HTMLElement>('.kx-strip-page[data-page="1"]');
+    const unknown = container.querySelector<HTMLElement>('.kx-strip-page[data-page="2"]');
+    expect(original?.style.width).toBe("400px");
+    expect(original?.style.aspectRatio).toBe("400 / 600");
+    expect(unknown?.style.width).toBe("");
+  });
+
+  it("leaves fit-height width to the height/aspect CSS with no forced inline width", () => {
+    const chapter = makeChapter(3);
+    const first = chapter.pages[0];
+    if (first !== undefined) {
+      first.width = 800;
+      first.height = 1200;
+    }
+    const settings: ReaderSettings = { ...baseSettings, stripImageSize: "fit-height" };
+    const { container } = renderStrip({ chapter, settings });
+
+    const page = container.querySelector<HTMLElement>('.kx-strip-page[data-page="1"]');
+    expect(page).toHaveAttribute("data-fit", "fit-height");
+    expect(page?.style.width).toBe("");
+    expect(page?.style.aspectRatio).toBe("800 / 1200");
+  });
+
+  it("keeps mounted pages when the same chapter grows", async () => {
+    const chapter = makeChapter(3);
+    const props = makeProps({ chapter });
+    const { container, rerender } = render(<StripView {...props} />);
+
+    emitIntersections(observerWithMargin("2500px 0px"), container, [0]);
+    await waitFor(() =>
+      expect(container.querySelectorAll(".kx-strip-page .kx-page")).toHaveLength(1),
+    );
+
+    const grown = makeChapter(4);
+    rerender(<StripView {...props} chapter={grown} pages={grown.pages} />);
+
+    await waitFor(() => expect(container.querySelectorAll(".kx-strip-page")).toHaveLength(4));
+    expect(container.querySelectorAll(".kx-strip-page .kx-page")).toHaveLength(1);
   });
 
   it("renders a retry button for an errored page and calls onPageRetry", async () => {

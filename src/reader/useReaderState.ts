@@ -356,19 +356,19 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
       const activeChapter = chapterRef.current;
       if (activeChapter === null) return;
       const nextReading = readingPageAt(spreads, nextPage);
-      if (nextReading === currentReadingPage) return;
       const previous = lastEmittedRef.current;
-      if (
-        previous !== null &&
-        previous.chapterId === activeChapter.id &&
-        previous.page === nextReading
-      ) {
+      // No baseline yet means the initial chapter load has not emitted; stay
+      // silent. Otherwise compare against the last emitted page rather than the
+      // current controlled prop, so scrolling back to a stale controlled page
+      // still reports the change.
+      if (previous === null) return;
+      if (previous.chapterId === activeChapter.id && previous.page === nextReading) {
         return;
       }
       lastEmittedRef.current = { chapterId: activeChapter.id, page: nextReading };
       onPageChangeRef.current?.(nextReading, activeChapter);
     },
-    [pageCount, spreads, currentReadingPage],
+    [pageCount, spreads],
   );
 
   const hidden = useDocumentVisibility();

@@ -73,6 +73,21 @@ function reservedAspect(page: ReaderPage): string {
   return "2 / 3";
 }
 
+/**
+ * Reserve layout without forcing full-strip whitespace. Original-fit pages use
+ * their known intrinsic width so a small image does not sit in a wide blank box;
+ * fit-width/fit-height let CSS derive the box from the strip width or viewport.
+ */
+function pageStyle(page: ReaderPage, fit: ReaderSettings["stripImageSize"]): React.CSSProperties {
+  const style: React.CSSProperties = { aspectRatio: reservedAspect(page) };
+  if (fit === "original" && page.width !== undefined && page.width > 0) {
+    style.width = `${page.width}px`;
+  }
+  return style;
+}
+
+const NO_MOUNTED_PAGES: ReadonlySet<number> = new Set();
+
 interface MountedPageProps {
   page: ReaderPage;
   pageState: PageLoadState | undefined;
@@ -193,17 +208,17 @@ export function StripView({
   const [mounted, setMounted] = useState<Set<number>>(() => new Set());
   const onVisiblePageRef = useRef(onVisiblePage);
   onVisiblePageRef.current = onVisiblePage;
+  const chapterIdRef = useRef(chapter.id);
 
   const pageCount = pages.length;
+  // While a chapter swap is awaiting its effect, hide the previous chapter's
+  // mounted indexes so new pages cannot briefly mount (and fetch) against them.
+  const visibleMounted = chapterIdRef.current === chapter.id ? mounted : NO_MOUNTED_PAGES;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-observe when the chapter or page count changes.
   useEffect(() => {
     const root = scrollRef.current;
     if (root === null || typeof IntersectionObserver === "undefined") return undefined;
-
-    setMounted(new Set());
-    const visible = new Set<number>();
-    let lastVisible: number | null = null;
 
     const indexOf = (target: Element): number | null => {
       if (!(target instanceof HTMLElement)) return null;
@@ -211,19 +226,66 @@ export function StripView({
       return Number.isInteger(page) && page > 0 ? page - 1 : null;
     };
 
+    const elements = Array.from(root.querySelectorAll<HTMLElement>(".kx-strip-page"));
+    const validIndices = new Set<number>();
+    for (const element of elements) {
+      const index = indexOf(element);
+      if (index !== null) validIndices.add(index);
+    }
+
+    if (chapterIdRef.current !== chapter.id) {
+      // A real chapter change invalidates every previously mounted page.
+      chapterIdRef.current = chapter.id;
+      setMounted(new Set());
+    } else {
+      // Same chapter with a changed page count: keep mounted pages, drop only
+      // indexes that no longer exist instead of remounting the whole strip.
+      setMounted((previous) => {
+        let next: Set<number> | null = null;
+        for (const index of previous) {
+          if (validIndices.has(index)) continue;
+          next ??= new Set(previous);
+          next.delete(index);
+        }
+        return next ?? previous;
+      });
+    }
+
+    const visible = new Set<number>();
+    let lastVisible: number | null = null;
+
     const loadObserver = new IntersectionObserver(
+      (entries) => {
+        const entering: number[] = [];
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const index = indexOf(entry.target);
+          if (index !== null && !entering.includes(index)) entering.push(index);
+        }
+        if (entering.length === 0) return;
+        setMounted((previous) => {
+          let next: Set<number> | null = null;
+          for (const index of entering) {
+            if (previous.has(index)) continue;
+            next ??= new Set(previous);
+            next.add(index);
+          }
+          return next ?? previous;
+        });
+      },
+      { root, rootMargin: "2500px 0px" },
+    );
+
+    // Visibility tracking uses the real viewport (plus a small reading band),
+    // not the prefetch margin: a page 2000px above the viewport is mounted but
+    // must never be reported as the current page.
+    const visibleObserver = new IntersectionObserver(
       (entries) => {
         let changed = false;
         for (const entry of entries) {
           const index = indexOf(entry.target);
           if (index === null) continue;
           if (entry.isIntersecting) {
-            setMounted((previous) => {
-              if (previous.has(index)) return previous;
-              const next = new Set(previous);
-              next.add(index);
-              return next;
-            });
             if (!visible.has(index)) {
               visible.add(index);
               changed = true;
@@ -238,7 +300,7 @@ export function StripView({
         lastVisible = topmost;
         onVisiblePageRef.current(topmost);
       },
-      { root, rootMargin: "2500px 0px" },
+      { root, rootMargin: "0px" },
     );
 
     // The retain observer only unmounts pages that leave 6000px; hysteresis
@@ -265,14 +327,15 @@ export function StripView({
       { root, rootMargin: "6000px 0px" },
     );
 
-    const elements = root.querySelectorAll<HTMLElement>(".kx-strip-page");
     for (const element of elements) {
       loadObserver.observe(element);
+      visibleObserver.observe(element);
       retainObserver.observe(element);
     }
 
     return () => {
       loadObserver.disconnect();
+      visibleObserver.disconnect();
       retainObserver.disconnect();
     };
   }, [chapter.id, pageCount, scrollRef]);
@@ -291,9 +354,9 @@ export function StripView({
           data-page={page.index + 1}
           data-fit={settings.stripImageSize}
           data-stretch={settings.stretchSmallImages}
-          style={{ aspectRatio: reservedAspect(page) }}
+          style={pageStyle(page, settings.stripImageSize)}
         >
-          {mounted.has(page.index) ? (
+          {visibleMounted.has(page.index) ? (
             <MountedPage
               page={page}
               pageState={pageStates.get(page.index)}
