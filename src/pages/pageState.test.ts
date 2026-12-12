@@ -48,6 +48,15 @@ describe("PageLoadTracker", () => {
     expect(t.retry(0, 400)).toBe(2);
   });
 
+  it("stalls a page immediately without the watchdog", () => {
+    const onChange = vi.fn();
+    const t = new PageLoadTracker({ watchdogMs: 10_000, onChange });
+    t.start(1, 0);
+    t.stall(1, 50);
+    expect(t.state(1)).toBe("stalled");
+    expect(onChange).toHaveBeenLastCalledWith(1, "stalled", 0);
+  });
+
   it("ignores ticks for finished pages", () => {
     const t = new PageLoadTracker({ watchdogMs: 1000 });
     t.start(0, 0);

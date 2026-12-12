@@ -281,6 +281,26 @@ describe("Reader pointer navigation", () => {
     }
   });
 
+  it("keeps shortcuts live with the rail open and closes it with a second double tap", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const stage = getStage(container);
+    const root = readerRoot(container);
+    mockRect(stage, 900, 600);
+
+    tap(stage, 450, 1);
+    tap(stage, 450, 2);
+    expect(root).toHaveAttribute("data-panel", "rail");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(activeSpread(container)).toBe("1");
+    expect(root).toHaveAttribute("data-panel", "rail");
+
+    tap(stage, 450, 1);
+    tap(stage, 450, 2);
+    expect(root).not.toHaveAttribute("data-panel");
+  });
+
   it("shows the chrome again when the rail opens from a hidden state", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");

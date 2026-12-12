@@ -135,7 +135,21 @@ return {
 };
 ```
 
-**Other slots.** `slots.header`, `slots.toolbarExtra`, and `slots.comments` render host UI inside the reader chrome. `slots.endCard` is declared but not substituted in v0.1; the built-in end-of-chapter card is always used.
+**Other slots.** `slots.header`, `slots.toolbarExtra`, and `slots.comments` render host UI inside the reader chrome. `slots.endCard` replaces the built-in end-of-chapter card when supplied:
+
+```tsx
+<Reader
+  source={source}
+  slots={{
+    endCard: ({ chapter }) => (
+      <div className="my-end-card">
+        <p>Finished {chapter.name}</p>
+        <a href="/library">Back to library</a>
+      </div>
+    ),
+  }}
+/>
+```
 
 ## Next.js `use client`
 

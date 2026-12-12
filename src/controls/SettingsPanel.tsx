@@ -45,7 +45,7 @@ export interface SettingsPanelProps {
    */
   messages?: Pick<ReaderMessages, "settings" | "close">;
   /** Optional copy overrides for groups, fields and select options. */
-  labels?: SettingsPanelLabels;
+  labels?: SettingsPanelLabels | undefined;
   /** Receives the complete, normalized settings object after a change. */
   onChange: (next: ReaderSettings) => void;
   onClose: () => void;

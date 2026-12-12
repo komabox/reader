@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSettingsFor } from "../settings/defaults";
@@ -116,6 +116,13 @@ function makeProps(overrides: Partial<StripViewProps> = {}): StripViewProps {
     resolveUrl,
     fetchPage: pendingFetch(),
     scrollRef: createScrollRef(),
+    pointerHandlers: {
+      onPointerDown: vi.fn(),
+      onPointerMove: vi.fn(),
+      onPointerUp: vi.fn(),
+      onPointerCancel: vi.fn(),
+      onClick: vi.fn(),
+    },
     ...overrides,
   };
 }
@@ -310,6 +317,31 @@ describe("StripView", () => {
     emitIntersections(observerWithMargin("2500px 0px"), container, [0]);
 
     await waitFor(() => expect(onPageStart).toHaveBeenCalledWith(0));
+  });
+
+  it("forwards reader pointer handlers to the strip container", () => {
+    const pointerHandlers = {
+      onPointerDown: vi.fn(),
+      onPointerMove: vi.fn(),
+      onPointerUp: vi.fn(),
+      onPointerCancel: vi.fn(),
+      onClick: vi.fn(),
+    };
+    const { container } = renderStrip({ pointerHandlers });
+    const strip = container.querySelector(".kx-strip");
+    if (strip === null) throw new Error("strip not rendered");
+
+    fireEvent.pointerDown(strip, { pointerId: 1, clientX: 100, clientY: 100, button: 0 });
+    fireEvent.pointerMove(strip, { pointerId: 1, clientX: 100, clientY: 120 });
+    fireEvent.pointerUp(strip, { pointerId: 1, clientX: 100, clientY: 120, button: 0 });
+    fireEvent.pointerCancel(strip, { pointerId: 1 });
+    fireEvent.click(strip, { clientX: 100, detail: 1 });
+
+    expect(pointerHandlers.onPointerDown).toHaveBeenCalledTimes(1);
+    expect(pointerHandlers.onPointerMove).toHaveBeenCalledTimes(1);
+    expect(pointerHandlers.onPointerUp).toHaveBeenCalledTimes(1);
+    expect(pointerHandlers.onPointerCancel).toHaveBeenCalledTimes(1);
+    expect(pointerHandlers.onClick).toHaveBeenCalledTimes(1);
   });
 
   it("cache-busts retried pages", async () => {

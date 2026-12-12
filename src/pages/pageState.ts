@@ -66,6 +66,15 @@ export class PageLoadTracker {
   }
 
   /**
+   * Mark a page as stalled without waiting for the watchdog, such as when the
+   * browser reports that the device is offline.
+   */
+  stall(page: number, now: number): void {
+    const attempt = this.#entries.get(page)?.attempt ?? 0;
+    this.#transition(page, "stalled", now, attempt);
+  }
+
+  /**
    * Stamp out pages that have been loading longer than the watchdog. Returns
    * immediately while paused; finished pages are never revisited.
    */

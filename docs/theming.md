@@ -15,7 +15,7 @@ The reader ships one scoped stylesheet. Every rule is prefixed `kx-` or scoped u
 | `--kx-danger` | `#f87171` | `#f87171` | CSS | Error text and failed-page affordances. |
 | `--kx-radius` | `10px` | `10px` | CSS | Buttons, panels, and rails. |
 | `--kx-font` | `system-ui, -apple-system, "Segoe UI", sans-serif` | same | CSS | Reader typography. |
-| `--kx-gap` | `0px` | `0px` | inline | Gap between pages/spreads, from `settings.gap`. |
+| `--kx-gap` | `0px` | `0px` | inline | Long-strip gap between pages, from `settings.gap`; paged spreads ignore it. |
 | `--kx-strip-width` | `70%` | `70%` | inline | Long-strip page width, from `settings.stripWidth` (70% desktop, 100% phone). |
 | `--kx-page-aspect` | `2 / 3` | `2 / 3` | inline | Reserved paged aspect ratio; the first loaded page replaces it with a measured ratio such as `0.7`. |
 | `--kx-zoom` | `1` | `1` | inline | Reserved in v0.1 (always `1`). |

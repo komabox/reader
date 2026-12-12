@@ -249,6 +249,16 @@ export function Reader(props: ReaderProps) {
   const sourceRef = useRef(props.source);
   sourceRef.current = props.source;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const visiblePageRef = useRef<number | null>(null);
+  const stripScrollChapterRef = useRef<string | null>(null);
+
+  // Track the page the strip observer actually reports separately from the
+  // reader's current page, so controlled/initial page changes can reposition
+  // the strip without fighting every same-page observer update.
+  const handleVisiblePage = (pageIndex: number) => {
+    visiblePageRef.current = pageIndex;
+    onVisiblePage(pageIndex);
+  };
 
   const chapterReady = chapter !== null && chapter.ready !== false;
   const hasPages = chapter !== null && chapter.pages.length > 0;
@@ -413,14 +423,20 @@ export function Reader(props: ReaderProps) {
   const handleTapZone = useCallback(
     (zone: "left" | "middle" | "right", detail: number) => {
       if (zone === "middle") {
-        if (detail >= 2) openPanel("rail");
-        else toggleChrome();
+        if (detail >= 2) {
+          if (panel === "rail") closePanel();
+          else openPanel("rail");
+        } else {
+          toggleChrome();
+        }
         return;
       }
+      // Strip mode has no page-turn tap zones; edges scroll naturally instead.
+      if (settings.mode === "strip") return;
       const forward = settings.direction === "rtl" ? zone === "left" : zone === "right";
       turn(forward ? "next" : "prev");
     },
-    [openPanel, settings.direction, toggleChrome, turn],
+    [closePanel, openPanel, panel, settings.direction, settings.mode, toggleChrome, turn],
   );
 
   const theme = props.theme ?? "dark";
@@ -504,6 +520,41 @@ export function Reader(props: ReaderProps) {
     },
     [prefersReducedMotion, settings.scrollStyle],
   );
+
+  // Start a page at the top of the strip. Returns false when the page box is
+  // not mounted yet, which leaves the caller's bookkeeping untouched.
+  const scrollStripPage = useCallback((pageIndex: number, behavior: ScrollBehavior): boolean => {
+    const container = scrollRef.current;
+    if (container === null) return false;
+    const target = container.querySelector<HTMLElement>(
+      `.kx-strip-page[data-page="${pageIndex + 1}"]`,
+    );
+    if (target === null) return false;
+    if (typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ behavior, block: "start" });
+      return true;
+    }
+    container.scrollTop = target.offsetTop;
+    return true;
+  }, []);
+  // Position the strip for a controlled page, `initialPage`, or a chapter
+  // change. Observer-driven updates already set `visiblePageRef` to the page
+  // they report, so scrolling never fights the same-page update it caused.
+  useEffect(() => {
+    if (settings.mode !== "strip") {
+      stripScrollChapterRef.current = null;
+      return;
+    }
+    if (chapter === null) return;
+
+    const chapterChanged = stripScrollChapterRef.current !== chapter.id;
+    if (!chapterChanged && visiblePageRef.current === page) return;
+    if (!scrollStripPage(page, "instant")) return;
+
+    stripScrollChapterRef.current = chapter.id;
+    visiblePageRef.current = page;
+  }, [chapter, page, scrollStripPage, settings.mode]);
+
   const progressPageStarts = useMemo(
     () => buildProgressSegments(spreads).map((segment) => segment.pageStart),
     [spreads],
@@ -513,27 +564,19 @@ export function Reader(props: ReaderProps) {
       jumpToSpread(index);
       if (settings.mode !== "strip") return;
       const pageIndex = progressPageStarts[index];
-      const container = scrollRef.current;
-      if (pageIndex === undefined || container === null) return;
-      const pageElement = container.querySelector<HTMLElement>(
-        `.kx-strip-page[data-page="${pageIndex + 1}"]`,
-      );
-      if (pageElement === null) return;
+      if (pageIndex === undefined) return;
       const behavior: ScrollBehavior =
         settings.scrollStyle === "smooth" && !prefersReducedMotion ? "smooth" : "auto";
-      if (typeof pageElement.scrollIntoView === "function") {
-        pageElement.scrollIntoView({ behavior, block: "start" });
-        return;
-      }
-      if (typeof container.scrollTo === "function") {
-        const top =
-          pageElement.getBoundingClientRect().top -
-          container.getBoundingClientRect().top +
-          container.scrollTop;
-        container.scrollTo({ top, behavior });
-      }
+      scrollStripPage(pageIndex, behavior);
     },
-    [jumpToSpread, prefersReducedMotion, progressPageStarts, settings.mode, settings.scrollStyle],
+    [
+      jumpToSpread,
+      prefersReducedMotion,
+      progressPageStarts,
+      scrollStripPage,
+      settings.mode,
+      settings.scrollStyle,
+    ],
   );
 
   const handleToggleFullscreen = useCallback(() => {
@@ -613,9 +656,14 @@ export function Reader(props: ReaderProps) {
   const keyContext: KeyContext = {
     mode: settings.mode,
     direction: settings.direction,
-    panelOpen: panel !== null,
+    // The rail is a non-modal toolbar, so shortcuts stay live while it is open.
+    panelOpen,
   };
-  useKeyboard({ context: keyContext, onAction: handleAction, escapeEnabled: fullscreen });
+  useKeyboard({
+    context: keyContext,
+    onAction: handleAction,
+    escapeEnabled: fullscreen || panel === "rail",
+  });
   const pointerHandlers = useSwipe({
     enabled: settings.mode !== "strip" && settings.swipeToTurnPages,
     direction: settings.direction,
@@ -640,6 +688,7 @@ export function Reader(props: ReaderProps) {
           device={device}
           caps={caps}
           messages={messages}
+          labels={props.labels?.settings}
           onChange={updateSettings}
           onClose={closePanel}
           rotationError={rotationError}
@@ -728,7 +777,7 @@ export function Reader(props: ReaderProps) {
               messages={messages}
               pageStates={pageStates}
               attempts={attempts}
-              onVisiblePage={onVisiblePage}
+              onVisiblePage={handleVisiblePage}
               onPageLoad={onPageLoad}
               onPageError={onPageError}
               onPageRetry={onPageRetry}
@@ -736,6 +785,7 @@ export function Reader(props: ReaderProps) {
               resolveUrl={resolveUrl}
               fetchPage={fetchPage}
               scrollRef={scrollRef}
+              pointerHandlers={pointerHandlers}
             />
           ) : (
             <PagedView
@@ -786,6 +836,7 @@ export function Reader(props: ReaderProps) {
                 onPrev={handleEndCardPrev}
                 onNext={handleEndCardNext}
                 onDismiss={() => setEndCardDismissed(true)}
+                endCard={props.slots?.endCard}
               />
             </ChunkErrorBoundary>
           </Suspense>

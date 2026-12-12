@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { CSSProperties, ReactNode } from "react";
+import type { SettingsPanelLabels } from "./controls/SettingsPanel";
 import type { ShortcutsSheetLabels } from "./controls/ShortcutsSheet";
 import type { ReaderMessages, ReaderSettings } from "./settings/types";
 
@@ -144,12 +145,15 @@ export interface ReaderStorage {
  * ```tsx
  * const labels: ReaderLabels = {
  *   shortcuts: { headings: { context: "Contexte" } },
+ *   settings: { groups: { Layout: "Disposition" }, fields: { mode: "Mode de lecture" } },
  * };
  * ```
  */
 export interface ReaderLabels {
   /** Shortcuts sheet headings and row copy keyed by stable row id. */
   shortcuts?: ShortcutsSheetLabels;
+  /** Settings panel group, field and select-option labels keyed by schema id. */
+  settings?: SettingsPanelLabels;
 }
 
 /**
@@ -177,16 +181,18 @@ export interface ReaderProps {
   /** Controlled page, 0-based. */
   page?: number;
   initialPage?: number;
-  /**
-   * Controlled settings; supplying them disables persistence. `onPageChange`
-   * emits the reading-order first page of the current spread.
-   */
+  /** Controlled settings; supplying them disables persistence. */
   settings?: Partial<ReaderSettings>;
   defaultSettings?: Partial<ReaderSettings>;
   onSettingsChange?: (next: ReaderSettings) => void;
   /** Storage for persisted settings; pass `null` to disable persistence. */
   storage?: ReaderStorage | null;
   storageKey?: string;
+  /**
+   * Fires when the reading page changes. Paged modes report the reading-order
+   * first page of the current spread; strip mode reports the topmost visible
+   * page. Not called for the initial page.
+   */
   onPageChange?: (page: number, chapter: ReaderChapter) => void;
   onChapterRequest?: (chapter: ChapterRef, direction: "prev" | "next") => void;
   onError?: (error: ReaderError) => void;

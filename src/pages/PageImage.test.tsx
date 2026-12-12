@@ -47,6 +47,20 @@ describe("PageImage", () => {
     expect(screen.getByText("Page 1 is taking too long")).toBeInTheDocument();
   });
 
+  it("keeps the image mounted and offers retry when a stalled page has a URL", async () => {
+    const onLoad = vi.fn();
+    const onRetry = vi.fn();
+    render(<PageImage {...props} state="stalled" onLoad={onLoad} onRetry={onRetry} />);
+
+    const img = screen.getByAltText("page 1");
+    expect(img).toHaveAttribute("src", "blob:one");
+    fireEvent.load(img);
+    expect(onLoad).toHaveBeenCalledOnce();
+
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
   it("announces status and errors by default", () => {
     const { container, rerender } = render(<PageImage {...props} src={null} state="loading" />);
     expect(container.querySelector(".kx-page__status")).toHaveAttribute("aria-live", "polite");

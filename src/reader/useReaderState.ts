@@ -346,14 +346,21 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
 
   const handlePageError = useCallback(
     (pageIndex: number) => {
-      tracker.failed(pageIndex, Date.now());
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      const page = pageIndex + 1;
+      // D7: offline failures are not permanent page errors. Stall them so the
+      // existing online listener can re-arm every affected page on reconnect.
+      if (offline) tracker.stall(pageIndex, Date.now());
+      else tracker.failed(pageIndex, Date.now());
       onErrorRef.current?.({
         kind: "page",
-        message: formatMessage(messages.pageFailed, { page: pageIndex + 1 }),
+        message: offline
+          ? `${messages.retryConnection}: ${formatMessage(messages.pageStalled, { page })}`
+          : formatMessage(messages.pageFailed, { page }),
         page: pageIndex,
       });
     },
-    [tracker, messages.pageFailed],
+    [tracker, messages.pageFailed, messages.pageStalled, messages.retryConnection],
   );
 
   const handlePageRetry = useCallback(

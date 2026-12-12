@@ -1,6 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
+import type { ReactNode } from "react";
 import type { ReaderMessages } from "../settings/types";
 import type { ChapterRef, ReaderChapter } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
@@ -23,6 +24,8 @@ export interface EndCardProps {
   onNext: (ref: ChapterRef) => void;
   /** Hide the card until the reader leaves and returns to the last page. */
   onDismiss: () => void;
+  /** Replaces the built-in card when supplied. */
+  endCard?: ((ctx: { chapter: ReaderChapter }) => ReactNode) | undefined;
   /** Extra classes appended to the card. */
   className?: string | undefined;
 }
@@ -72,8 +75,10 @@ export function EndCard({
   onPrev,
   onNext,
   onDismiss,
+  endCard,
   className,
 }: EndCardProps) {
+  if (endCard !== undefined) return <>{endCard({ chapter })}</>;
   if (pageCount <= 0 || currentPage !== pageCount - 1) return null;
 
   const prev = chapter.prev ?? null;

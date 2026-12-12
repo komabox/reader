@@ -41,11 +41,11 @@ import "@erid3/komabox-reader/styles.css";
 | `storageKey` | `string` | `"komabox.reader.settings.v1"` | Key used for persisted settings. |
 | `onPageChange` | `(page: number, chapter: ReaderChapter) => void` | — | Fires when the reading page changes. Paged: the reading-order first page of the spread. Strip: the topmost visible page. Not called for the initial page. |
 | `onChapterRequest` | `(chapter: ChapterRef, direction: "prev" \| "next") => void` | — | The reader asks the host to load another chapter; the host updates `chapterId`. |
-| `onError` | `(error: ReaderError) => void` | — | Chapter load failures and page failures. |
+| `onError` | `(error: ReaderError) => void` | — | Chapter load failures and page failures. Offline page failures are reported as stalled with the connection message and retried automatically when the browser comes back online. |
 | `onNotify` | `(message: string, level: "info" \| "success" \| "error") => void` | — | Declared in the public type; v0.1 does not emit notifications yet. |
 | `theme` | `"dark" \| "light"` | `"dark"` | Sets `data-theme` on the root. |
 | `messages` | `Partial<ReaderMessages>` | English defaults | User-visible copy, merged over the defaults. |
-| `labels` | `ReaderLabels` | — | Overrides for copy outside `ReaderMessages`; currently the shortcuts sheet. |
+| `labels` | `ReaderLabels` | — | Overrides for copy outside `ReaderMessages`: the shortcuts sheet and the settings panel schema labels. |
 | `slots` | `ReaderSlots` | — | Host-rendered extension points. |
 | `className` | `string` | — | Appended to `kx-reader`. |
 | `style` | `CSSProperties` | — | Merged last onto the root, so it wins over computed variables. |
@@ -150,7 +150,7 @@ Any synchronous `localStorage`-compatible object works. Reads and writes never t
 | `version` | `1` | `1` | `1` | An explicit wrong version resets normalization to device defaults. |
 | `mode` | `"single" \| "double" \| "strip"` | `"double"` | `"single"` | Unknown values fall back. |
 | `direction` | `"ltr" \| "rtl"` | `"ltr"` | `"ltr"` | Paged gestures and arrow keys swap. |
-| `gap` | `number` | `0` | `0` | Integer `0..32`, intended for the long strip. |
+| `gap` | `number` | `0` | `0` | Integer `0..32`; long strip only, paged spreads ignore it. |
 | `offsetDoublePage` | `boolean` | `false` | `false` | Double mode only; starts page 1 alone. |
 | `swipeToTurnPages` | `boolean` | `true` | `true` | Paged modes only. |
 | `pagedImageSize` | `"fit-screen" \| "fit-width" \| "original"` | `"fit-screen"` | `"fit-screen"` | |
@@ -207,7 +207,20 @@ Every string is host-overridable via `messages`. Templates use `{page}` and `{to
 
 ### `ReaderLabels`
 
-Only `labels.shortcuts` is used today, with `headings` (`context`, `keys`, `action`) and `rows` keyed by the stable row ids listed in [keyboard.md](keyboard.md). Omitted entries keep the English defaults.
+`labels.shortcuts` covers the shortcut sheet, with `headings` (`context`, `keys`, `action`) and `rows` keyed by the stable row ids listed in [keyboard.md](keyboard.md). `labels.settings` covers the settings panel through three structural maps: `groups` keyed by `SettingGroup` (`"Layout"`, `"Auto scroll"`, `"Controls"`), `fields` keyed by the setting dot path (such as `"mode"` or `"autoScroll.speed"`), and `options` keyed by select-option value (such as `"double"`). Omitted entries keep the English defaults.
+
+```tsx
+<Reader
+  source={source}
+  labels={{
+    settings: {
+      groups: { Layout: "Disposition" },
+      fields: { mode: "Mode de lecture", offsetDoublePage: "Décaler les doubles pages" },
+      options: { double: "Double page", single: "Page simple" },
+    },
+  }}
+/>
+```
 
 ### `ReaderSlots`
 
@@ -217,7 +230,7 @@ Only `labels.shortcuts` is used today, with `headings` (`context`, `keys`, `acti
 | `toolbarExtra` | `ReactNode` | Appended to the toolbar rail. |
 | `comments` | `ReactNode` | Body of the comments panel (`M`). |
 | `empty` | `ReactNode` | Replaces the "no pages" message. |
-| `endCard` | `(ctx: { chapter: ReaderChapter }) => ReactNode` | Declared in the public type; v0.1 renders the built-in end card and does not substitute this slot. |
+| `endCard` | `(ctx: { chapter: ReaderChapter }) => ReactNode` | Replaces the built-in end-of-chapter card when supplied; it renders on the last spread until the reader leaves it or a new chapter loads. |
 
 ## DOM contract
 

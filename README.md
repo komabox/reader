@@ -8,7 +8,7 @@ A React manga reader that stays out of your data layer. It renders paged and lon
 pnpm add @erid3/komabox-reader react react-dom
 ```
 
-React and React DOM are peer dependencies (`>=19`). TypeScript types are bundled.
+React and React DOM are peer dependencies (`>=19`). TypeScript types are bundled. The package is ESM-only (`"type": "module"` with `import` exports); there is no CommonJS build.
 
 ## Quickstart
 
@@ -67,9 +67,13 @@ interface ReaderSource {
 
 A runnable third-party consumer lives in [`examples/basic`](examples/basic); run `pnpm --dir examples/basic dev` after `pnpm build`.
 
+Copy that lives outside `ReaderMessages` is overridable through `labels`: the shortcut sheet (`labels.shortcuts`) and the settings panel's schema labels (`labels.settings`). See [the API reference](docs/api.md#copy-labels-and-slots).
+
 ## Browser support
 
 Targets evergreen Chrome, Edge, Firefox, and Safari, plus iOS Safari 16 and newer. The reader relies on CSS custom properties, `aspect-ratio`, Pointer Events, `ResizeObserver`, and `AbortController`. Fullscreen and screen-orientation lock are feature-detected; rotation lock is only offered where the browser exposes it, and a failed lock is reported inline.
+
+The package entry stays under the 45 kB entry/initial-closure budget enforced by `scripts/check-closure.mjs`. Optional UI, including `ProgressBar`, the settings/chapters/comments/shortcuts panels, the toolbar rail, and the end card, is a lazy chunk loaded on first use, so that literal budget is not the total JavaScript fetched on first paint.
 
 ## Releasing
 

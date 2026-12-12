@@ -30,6 +30,7 @@ import { type BlobCache, useBlobCache } from "./useBlobCache";
  *   resolveUrl={(page) => `/pages/${page.name}`}
  *   fetchPage={(url, { signal }) => fetch(url, { signal }).then((res) => res.blob())}
  *   scrollRef={scrollRef}
+ *   pointerHandlers={useSwipe({ enabled: false, direction: "ltr", onSwipe: () => {}, onTapZone: () => {} })}
  * />
  * ```
  */
@@ -51,6 +52,17 @@ export interface StripViewProps {
   fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
   /** The `.kx-strip` scroll container; Reader owns it for now (Task 21 adds auto-scroll). */
   scrollRef: React.RefObject<HTMLDivElement | null>;
+  /**
+   * Tap/swipe handlers supplied by the Reader. Attached to `.kx-strip` so the
+   * double middle tap can open the toolbar rail in strip mode.
+   */
+  pointerHandlers: {
+    onPointerDown: (e: React.PointerEvent) => void;
+    onPointerMove: (e: React.PointerEvent) => void;
+    onPointerUp: (e: React.PointerEvent) => void;
+    onPointerCancel: (e: React.PointerEvent) => void;
+    onClick: (e: React.MouseEvent) => void;
+  };
 }
 
 function isAbortError(error: unknown): boolean {
@@ -207,6 +219,7 @@ export function StripView({
   resolveUrl,
   fetchPage,
   scrollRef,
+  pointerHandlers,
 }: StripViewProps) {
   const { getOrLoad, peek } = useBlobCache();
   const [mounted, setMounted] = useState<Set<number>>(() => new Set());
@@ -350,6 +363,7 @@ export function StripView({
       className="kx-strip"
       data-scroll-style={settings.scrollStyle}
       style={readerCssVars(settings, {})}
+      {...pointerHandlers}
     >
       {pages.map((page) => (
         <div

@@ -60,6 +60,12 @@ function mockRect(element: Element, width: number, height: number): void {
   } as DOMRect);
 }
 
+function tap(element: HTMLElement, clientX: number, pointerId = 1): void {
+  fireEvent.pointerDown(element, { pointerId, clientX, clientY: 100, button: 0 });
+  fireEvent.pointerUp(element, { pointerId, clientX, clientY: 100, button: 0 });
+  fireEvent.click(element, { clientX, detail: 1 });
+}
+
 /** Flush pending promise chains while fake timers are installed. */
 async function flushPromises(): Promise<void> {
   await act(async () => {
@@ -178,6 +184,69 @@ describe("Reader", () => {
       expect(screen.getByText("Page 1 is taking too long")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("recovers a stalled page when its blob resolves after the watchdog", async () => {
+    vi.useFakeTimers();
+    try {
+      const pending: Array<(blob: Blob) => void> = [];
+      const fetchPage = vi.fn<NonNullable<ReaderSource["fetchPage"]>>(
+        () =>
+          new Promise<Blob>((resolve) => {
+            pending.push(resolve);
+          }),
+      );
+      const source = makeSource({ fetchPage });
+
+      render(<Reader source={source} storage={null} watchdogMs={50} />);
+      await flushPromises();
+      await advance(1000);
+
+      expect(screen.getByText("Page 1 is taking too long")).toBeInTheDocument();
+      expect(screen.queryByAltText("page-1.jpg")).not.toBeInTheDocument();
+
+      await act(async () => {
+        for (const resolve of pending) {
+          resolve(new Blob(["page"], { type: "image/jpeg" }));
+        }
+        for (let index = 0; index < 10; index += 1) await Promise.resolve();
+      });
+
+      const img = screen.getByAltText("page-1.jpg");
+      expect(img).toBeInTheDocument();
+
+      fireEvent.load(img);
+
+      expect(screen.queryByText("Page 1 is taking too long")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stalls an offline page failure and surfaces the connection message", async () => {
+    const onlineSpy = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      const onError = vi.fn();
+      const fetchPage = vi.fn<NonNullable<ReaderSource["fetchPage"]>>(async () => {
+        throw new Error("network down");
+      });
+      const source = makeSource({ fetchPage });
+
+      render(<Reader source={source} storage={null} onError={onError} />);
+
+      expect(await screen.findByText("Page 1 is taking too long")).toBeInTheDocument();
+      expect(screen.queryByText("Page 1 couldn't load")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: "Retry" }).length).toBeGreaterThan(0);
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "page",
+          page: 0,
+          message: expect.stringContaining("Retry connection"),
+        }),
+      );
+    } finally {
+      onlineSpy.mockRestore();
     }
   });
 
@@ -588,6 +657,28 @@ describe("Reader", () => {
     expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
   });
 
+  it("passes host settings labels into the settings panel", async () => {
+    render(
+      <Reader
+        source={makeSource()}
+        storage={null}
+        labels={{
+          settings: {
+            groups: { Layout: "Disposition" },
+            fields: { mode: "Mode de lecture" },
+          },
+        }}
+      />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+    fireEvent.keyDown(window, { key: "s" });
+
+    expect(await screen.findByRole("heading", { name: "Disposition" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Mode de lecture")).toHaveValue("double");
+    expect(screen.queryByRole("heading", { name: "Layout" })).not.toBeInTheDocument();
+  });
+
   it("aborts the chapter request on unmount", () => {
     let signal: AbortSignal | undefined;
     const loadChapter = vi.fn<ReaderSource["loadChapter"]>(({ signal: nextSignal }) => {
@@ -634,6 +725,85 @@ describe("Reader", () => {
     expect(container.querySelector("[data-spread]")).toBeNull();
     expect(readerRoot(container)).toHaveAttribute("data-mode", "strip");
     expect(container.querySelectorAll(".kx-strip-page")).toHaveLength(4);
+  });
+
+  it("opens the toolbar rail on a double middle tap in strip mode", async () => {
+    TestIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
+    const { container } = render(
+      <Reader source={makeSource()} storage={null} settings={{ mode: "strip" }} />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+    const strip = container.querySelector<HTMLElement>(".kx-strip");
+    if (strip === null) throw new Error("strip not rendered");
+    mockRect(strip, 900, 600);
+
+    tap(strip, 450, 1);
+    tap(strip, 450, 2);
+
+    expect(readerRoot(container)).toHaveAttribute("data-panel", "rail");
+  });
+
+  it("does not turn pages from strip edge taps", async () => {
+    TestIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
+    const onPageChange = vi.fn();
+    const { container } = render(
+      <Reader
+        source={makeSource()}
+        storage={null}
+        settings={{ mode: "strip" }}
+        onPageChange={onPageChange}
+      />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+    const strip = container.querySelector<HTMLElement>(".kx-strip");
+    if (strip === null) throw new Error("strip not rendered");
+    mockRect(strip, 900, 600);
+
+    fireEvent.click(strip, { clientX: 810, detail: 1 });
+
+    expect(onPageChange).not.toHaveBeenCalled();
+  });
+
+  it("positions the strip at initialPage on mount", async () => {
+    TestIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+
+    try {
+      const { container } = render(
+        <Reader
+          source={makeSource()}
+          storage={null}
+          initialPage={2}
+          settings={{ mode: "strip" }}
+        />,
+      );
+
+      await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+      await waitFor(() => expect(scrolled).toHaveLength(1));
+      expect(scrolled[0]?.getAttribute("data-page")).toBe("3");
+
+      // An observer reporting the same page must not trigger another scroll.
+      const viewport = TestIntersectionObserver.instances.find(
+        (observer) => observer.rootMargin === "0px",
+      );
+      const target = container.querySelector('.kx-strip-page[data-page="3"]');
+      if (viewport === undefined || target === null) throw new Error("strip observer missing");
+      act(() => {
+        viewport.emit([{ target, isIntersecting: true }]);
+      });
+      expect(scrolled).toHaveLength(1);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 
   it("scrolls the strip to the target page from the progress bar", async () => {
@@ -860,6 +1030,26 @@ describe("Reader", () => {
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
     expect(screen.getByRole("region", { name: "End of chapter" })).toBeInTheDocument();
+  });
+
+  it("substitutes the host end card slot for the built-in card", async () => {
+    const chapter = makeChapter({
+      prev: { id: "c0", name: "Prologue" },
+      next: { id: "c2", name: "Chapter 2" },
+    });
+    const endCard = vi.fn(({ chapter: current }: { chapter: ReaderChapter }) => (
+      <p>Host ending for {current.name}</p>
+    ));
+    const source = makeSource({ loadChapter: vi.fn(async () => chapter) });
+
+    render(<Reader source={source} storage={null} slots={{ endCard }} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+
+    expect(screen.getByText("Host ending for Chapter 1")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
+    expect(endCard).toHaveBeenCalledWith(expect.objectContaining({ chapter }));
   });
 
   it("updates the page when the strip reports a new topmost page", async () => {

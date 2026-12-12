@@ -45,6 +45,13 @@
   overflow: hidden;
 }
 
+.kx-reader .kx-reader__empty {
+  margin: auto;
+  padding: 24px;
+  color: var(--kx-muted);
+  text-align: center;
+}
+
 .kx-reader .kx-sr-only {
   position: absolute;
   width: 1px;

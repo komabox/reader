@@ -59,10 +59,12 @@ export interface PageImageProps {
 /**
  * One page image with explicit loading, loaded, error and stalled states.
  *
- * The `<img>` only mounts once a URL exists, so the loading and stalled states
- * announce progress through a polite live region while the host resolves the
- * blob URL. A failed page shows its message plus a retry button; the root box
- * is sized by `fit`, `stretch` and the optional intrinsic `aspect`.
+ * The `<img>` mounts as soon as a URL exists and the page has not failed, so a
+ * blob that resolves after the watchdog can still fire `onLoad` and recover a
+ * stalled page. Loading announces progress through a polite live region while
+ * the host resolves the blob URL; failed and stalled pages show a retry button
+ * (and an alert when `announce` is on); the root box is sized by `fit`,
+ * `stretch` and the optional intrinsic `aspect`.
  *
  * @example
  * ```tsx
@@ -94,7 +96,7 @@ export function PageImage({
   onError,
   announce = true,
 }: PageImageProps) {
-  const showImage = src !== null && (state === "loaded" || state === "loading");
+  const showImage = src !== null && state !== "error";
   const page = String(pageNumber);
   const style: CSSProperties | undefined =
     aspect === undefined ? undefined : { aspectRatio: aspect };
@@ -109,16 +111,16 @@ export function PageImage({
     >
       {showImage ? <img src={src} alt={alt} onLoad={onLoad} onError={onError} /> : null}
       <p className="kx-page__status" aria-live={announce ? "polite" : undefined}>
-        {state === "loading"
-          ? formatMessage(messages.loadingPage, { page })
-          : state === "stalled"
-            ? formatMessage(messages.pageStalled, { page })
-            : ""}
+        {state === "loading" ? formatMessage(messages.loadingPage, { page }) : ""}
       </p>
-      {state === "error" ? (
+      {state === "error" || state === "stalled" ? (
         <div className="kx-page__error" role={announce ? "alert" : undefined}>
-          <p>{formatMessage(messages.pageFailed, { page })}</p>
-          <button type="button" onClick={onRetry}>
+          <p>
+            {state === "error"
+              ? formatMessage(messages.pageFailed, { page })
+              : formatMessage(messages.pageStalled, { page })}
+          </p>
+          <button type="button" className="kx-button" onClick={onRetry}>
             {messages.retry}
           </button>
         </div>
