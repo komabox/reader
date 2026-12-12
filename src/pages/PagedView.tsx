@@ -1,0 +1,377 @@
+// Copyright 2026 The Komabox Authors
+// SPDX-License-Identifier: MIT
+
+import type * as React from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { readerCssVars } from "../layout/cssVars";
+import type { Spread } from "../layout/spreads";
+import { resolveSwipe, tapZone } from "../navigation/swipe";
+import type { ReaderMessages, ReaderSettings } from "../settings/types";
+import type { ReaderChapter, ReaderPage } from "../types";
+import { cacheBustUrl } from "./cacheBust";
+import { PageImage } from "./PageImage";
+import type { PageLoadState } from "./pageState";
+import { type BlobCache, useBlobCache } from "./useBlobCache";
+
+/**
+ * Props for {@link PagedView}.
+ *
+ * @example
+ * ```tsx
+ * <PagedView
+ *   chapter={chapter}
+ *   spreads={spreads}
+ *   spreadIndex={page}
+ *   settings={settings}
+ *   messages={DEFAULT_MESSAGES}
+ *   mountWindow={2}
+ *   pageStates={states}
+ *   attempts={attempts}
+ *   onPageLoad={loaded}
+ *   onPageError={failed}
+ *   onPageRetry={retry}
+ *   resolveUrl={(page) => `/pages/${page.name}`}
+ *   fetchPage={(url, { signal }) => fetch(url, { signal }).then((res) => res.blob())}
+ *   onSwipe={turn}
+ *   swipeEnabled
+ *   onTapZone={tap}
+ *   pointerHandlers={pointerHandlers}
+ * />
+ * ```
+ */
+export interface PagedViewProps {
+  chapter: ReaderChapter;
+  spreads: Spread[];
+  spreadIndex: number;
+  settings: ReaderSettings;
+  messages: ReaderMessages;
+  mountWindow: number;
+  pageStates: Map<number, PageLoadState>;
+  attempts: Map<number, number>;
+  onPageLoad: (page: number) => void;
+  onPageError: (page: number) => void;
+  onPageRetry: (page: number) => void;
+  resolveUrl: (page: ReaderPage) => string;
+  fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
+  onSwipe: (dir: "prev" | "next") => void;
+  swipeEnabled: boolean;
+  onTapZone: (zone: "left" | "middle" | "right", detail: number) => void;
+  /** Pointer handlers are supplied by the Reader (wired in Task 17). */
+  pointerHandlers: {
+    onPointerDown: (e: React.PointerEvent) => void;
+    onPointerMove: (e: React.PointerEvent) => void;
+    onPointerUp: (e: React.PointerEvent) => void;
+    onPointerCancel: (e: React.PointerEvent) => void;
+    onClick: (e: React.MouseEvent) => void;
+  };
+}
+
+interface PointerSession {
+  pointerId: number;
+  x: number;
+  y: number;
+  startedAt: number;
+}
+
+function isAbortError(error: unknown): boolean {
+  if (typeof DOMException !== "undefined" && error instanceof DOMException) {
+    return error.name === "AbortError";
+  }
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    (error as { name?: unknown }).name === "AbortError"
+  );
+}
+
+interface MountedPageProps {
+  page: ReaderPage;
+  pageState: PageLoadState | undefined;
+  settings: ReaderSettings;
+  messages: ReaderMessages;
+  url: string;
+  getOrLoad: BlobCache["getOrLoad"];
+  peek: BlobCache["peek"];
+  fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
+  onLoaded: (page: number) => void;
+  onFailed: (page: number) => void;
+  onRetry: (page: number) => void;
+}
+
+/**
+ * One mounted page: resolves its blob URL, reports load/error, and falls back
+ * to a `loading` state while the request is in flight.
+ */
+function MountedPage({
+  page,
+  pageState,
+  settings,
+  messages,
+  url,
+  getOrLoad,
+  peek,
+  fetchPage,
+  onLoaded,
+  onFailed,
+  onRetry,
+}: MountedPageProps) {
+  const [src, setSrc] = useState<string | null>(() => peek(url) ?? null);
+  const callbacksRef = useRef({ onLoaded, onFailed });
+  callbacksRef.current = { onLoaded, onFailed };
+
+  useEffect(() => {
+    const cached = peek(url);
+    setSrc(cached ?? null);
+
+    const controller = new AbortController();
+    let cancelled = false;
+    let retried = false;
+
+    const load = () => {
+      void getOrLoad(url, (target) => fetchPage(target, { signal: controller.signal }))
+        .then((objectUrl) => {
+          if (!cancelled) setSrc(objectUrl);
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          if (isAbortError(error)) {
+            // A sibling effect (StrictMode remount or cache clear) aborted the
+            // shared promise; retry once with this effect's live signal.
+            if (controller.signal.aborted || retried) return;
+            retried = true;
+            load();
+            return;
+          }
+          callbacksRef.current.onFailed(page.index);
+        });
+    };
+    load();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [url, getOrLoad, peek, fetchPage, page.index]);
+
+  const state: PageLoadState = pageState ?? (src === null ? "loading" : "idle");
+
+  return (
+    <PageImage
+      src={src}
+      state={state}
+      alt={page.name}
+      pageNumber={page.index + 1}
+      fit={settings.pagedImageSize}
+      stretch={settings.stretchSmallImages}
+      messages={messages}
+      onRetry={() => onRetry(page.index)}
+      onLoad={() => callbacksRef.current.onLoaded(page.index)}
+      onError={() => callbacksRef.current.onFailed(page.index)}
+    />
+  );
+}
+
+/**
+ * Paged layout: renders the current spread plus a window of neighbours so page
+ * turns stay instant, preloads the adjacent spread, and maps pointer gestures
+ * to swipe and tap-zone callbacks.
+ *
+ * Spreads arrive in visual order (RTL pages already reversed), so this
+ * component never reorders pages itself.
+ */
+export function PagedView({
+  chapter,
+  spreads,
+  spreadIndex,
+  settings,
+  messages,
+  mountWindow,
+  pageStates,
+  attempts,
+  onPageLoad,
+  onPageError,
+  onPageRetry,
+  resolveUrl,
+  fetchPage,
+  onSwipe,
+  swipeEnabled,
+  onTapZone,
+  pointerHandlers,
+}: PagedViewProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const pointerRef = useRef<PointerSession | null>(null);
+  const didSwipeRef = useRef(false);
+  const { getOrLoad, peek } = useBlobCache();
+  const [pageAspect, setPageAspect] = useState<number | null>(null);
+
+  const applyAspect = useCallback((img: HTMLImageElement | null) => {
+    if (img === null || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
+    const aspect = Math.round((img.naturalWidth / img.naturalHeight) * 1000) / 1000;
+    setPageAspect((previous) => (previous === aspect ? previous : aspect));
+  }, []);
+
+  const currentSpread = spreads[spreadIndex];
+
+  const handleLoaded = useCallback(
+    (page: number) => {
+      onPageLoad(page);
+      if (currentSpread === undefined || !currentSpread.pages.includes(page)) return;
+      const img = stageRef.current?.querySelector<HTMLImageElement>(
+        `.kx-page[data-page="${page + 1}"] img`,
+      );
+      applyAspect(img ?? null);
+    },
+    [onPageLoad, currentSpread, applyAspect],
+  );
+
+  const handleFailed = useCallback((page: number) => onPageError(page), [onPageError]);
+  const handleRetry = useCallback((page: number) => onPageRetry(page), [onPageRetry]);
+
+  // Prefetch the adjacent spreads. These loads are intentionally not aborted on
+  // cleanup: the shared blob-cache promise may already serve a mounted page.
+  useEffect(() => {
+    const signal = new AbortController().signal;
+    for (const index of [spreadIndex - 1, spreadIndex + 1]) {
+      const spread = spreads[index];
+      if (spread === undefined) continue;
+      for (const pageIndex of spread.pages) {
+        const page = chapter.pages[pageIndex];
+        if (page === undefined) continue;
+        const url = cacheBustUrl(resolveUrl(page), attempts.get(pageIndex) ?? 0);
+        if (peek(url) !== undefined) continue;
+        void getOrLoad(url, (target) => fetchPage(target, { signal })).catch(() => undefined);
+      }
+    }
+  }, [chapter, spreads, spreadIndex, resolveUrl, attempts, fetchPage, getOrLoad, peek]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (stage === null || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(() => {
+      const spread = spreads[spreadIndex];
+      if (spread === undefined) return;
+      for (const page of spread.pages) {
+        const img = stage.querySelector<HTMLImageElement>(`.kx-page[data-page="${page + 1}"] img`);
+        if (img !== null) {
+          applyAspect(img);
+          return;
+        }
+      }
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [spreads, spreadIndex, applyAspect]);
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    didSwipeRef.current = false;
+    if (event.button === 0) {
+      pointerRef.current = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        startedAt: performance.now(),
+      };
+    }
+    pointerHandlers.onPointerDown(event);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    pointerHandlers.onPointerMove(event);
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = pointerRef.current;
+    if (start !== null && start.pointerId === event.pointerId) {
+      pointerRef.current = null;
+      const direction = resolveSwipe({
+        dx: event.clientX - start.x,
+        dy: event.clientY - start.y,
+        durationMs: performance.now() - start.startedAt,
+        direction: settings.direction,
+        enabled: swipeEnabled,
+      });
+      if (direction !== null) {
+        didSwipeRef.current = true;
+        onSwipe(direction);
+      }
+    }
+    pointerHandlers.onPointerUp(event);
+  };
+
+  const handlePointerCancel = (event: React.PointerEvent<HTMLDivElement>) => {
+    pointerRef.current = null;
+    didSwipeRef.current = false;
+    pointerHandlers.onPointerCancel(event);
+  };
+
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const wasSwipe = didSwipeRef.current;
+    didSwipeRef.current = false;
+    const rect = stageRef.current?.getBoundingClientRect();
+    const target = event.target;
+    const fromButton = target instanceof Element && target.closest("button") !== null;
+    if (!wasSwipe && !fromButton && rect !== undefined) {
+      onTapZone(tapZone(event.clientX - rect.left, rect.width), event.detail);
+    }
+    pointerHandlers.onClick(event);
+  };
+
+  const mountedSpreads: number[] = [];
+  if (spreads.length > 0) {
+    const first = Math.max(0, spreadIndex - mountWindow);
+    const last = Math.min(spreads.length - 1, spreadIndex + mountWindow);
+    for (let index = first; index <= last; index += 1) mountedSpreads.push(index);
+  }
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the stage is a pointer surface; keyboard paging is owned by the Reader.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the stage is a pointer surface; keyboard paging is owned by the Reader.
+    <div
+      ref={stageRef}
+      className="kx-paged"
+      style={readerCssVars(settings, pageAspect === null ? {} : { pageAspect })}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onClick={handleClick}
+    >
+      {mountedSpreads.map((index) => {
+        const spread = spreads[index];
+        if (spread === undefined) return null;
+        const active = index === spreadIndex;
+        return (
+          <div
+            key={`${chapter.id}:${index}`}
+            className="kx-spread"
+            data-spread={index}
+            data-active={active}
+            aria-hidden={active ? undefined : true}
+          >
+            {spread.pages.map((pageIndex) => {
+              const page = chapter.pages[pageIndex];
+              if (page === undefined) return null;
+              return (
+                <MountedPage
+                  key={`${chapter.id}:${pageIndex}`}
+                  page={page}
+                  pageState={pageStates.get(pageIndex)}
+                  settings={settings}
+                  messages={messages}
+                  url={cacheBustUrl(resolveUrl(page), attempts.get(pageIndex) ?? 0)}
+                  getOrLoad={getOrLoad}
+                  peek={peek}
+                  fetchPage={fetchPage}
+                  onLoaded={handleLoaded}
+                  onFailed={handleFailed}
+                  onRetry={handleRetry}
+                />
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
