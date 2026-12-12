@@ -1,0 +1,209 @@
+// Copyright 2026 The Komabox Authors
+// SPDX-License-Identifier: MIT
+
+import type { CSSProperties, ReactNode } from "react";
+import type { ReaderMessages, ReaderSettings } from "./settings/types";
+
+export type { ReaderSettings } from "./settings/types";
+
+/**
+ * A single page of a chapter in reading order.
+ *
+ * @example
+ * ```ts
+ * const page: ReaderPage = { index: 0, name: "001.jpg", width: 1200, height: 1800 };
+ * ```
+ */
+export interface ReaderPage {
+  /** 0-based position in reading order. */
+  index: number;
+  /** Accessible name, usually the archive entry name. */
+  name: string;
+  /** Direct image URL; when omitted, {@link ReaderSource.resolvePageUrl} is used. */
+  url?: string;
+  /** Intrinsic width in pixels, when known. */
+  width?: number;
+  /** Intrinsic height in pixels, when known. */
+  height?: number;
+  /** Explicit landscape override; otherwise inferred from width/height (D5). */
+  landscape?: boolean;
+}
+
+/**
+ * Lightweight reference to a chapter, used for navigation.
+ *
+ * @example
+ * ```ts
+ * const chapter: ChapterRef = { id: "c2", number: 2, name: "Chapter 2" };
+ * ```
+ */
+export interface ChapterRef {
+  id: string;
+  number?: string | number;
+  name?: string;
+  url?: string;
+}
+
+/**
+ * Progress of a chapter that is still being transferred by the host.
+ *
+ * @example
+ * ```ts
+ * const transfer: TransferStatus = { state: "downloading", progress: 0.5, speedBps: 2048 };
+ * ```
+ */
+export interface TransferStatus {
+  /** Source-defined state, e.g. `"downloading"`. */
+  state: string;
+  /** Completed fraction, 0..1. */
+  progress: number;
+  speedBps?: number;
+  peers?: number;
+  seeders?: number;
+  message?: string;
+}
+
+/**
+ * A loaded chapter and its pages.
+ *
+ * @example
+ * ```ts
+ * const chapter: ReaderChapter = { id: "c1", pages: [{ index: 0, name: "001.jpg" }] };
+ * ```
+ */
+export interface ReaderChapter {
+  id: string;
+  number?: string | number;
+  name?: string;
+  volume?: string;
+  pages: ReaderPage[];
+  baseUrl?: string;
+  url?: string;
+  prev?: ChapterRef | null;
+  next?: ChapterRef | null;
+  /** `false` puts the reader into placeholder/transfer mode. */
+  ready?: boolean;
+  transfer?: TransferStatus;
+}
+
+/**
+ * Data-source adapter the reader delegates all chapter and page access to.
+ *
+ * @example
+ * ```ts
+ * const source: ReaderSource = {
+ *   loadChapter: async ({ chapterId }) => ({ id: chapterId ?? "c1", pages: [] }),
+ *   resolvePageUrl: (page) => `/pages/${page.name}`,
+ * };
+ * ```
+ */
+export interface ReaderSource {
+  loadChapter(req: { chapterId?: string; signal: AbortSignal }): Promise<ReaderChapter>;
+  resolvePageUrl(page: ReaderPage, chapter: ReaderChapter): string;
+  refreshChapter?(req: { chapterId?: string; signal: AbortSignal }): Promise<ReaderChapter>;
+  fetchPage?(url: string, init: { signal: AbortSignal }): Promise<Blob>;
+  loadChapterList?(signal: AbortSignal): Promise<ChapterRef[]>;
+}
+
+/**
+ * Error reported through {@link ReaderProps.onError}.
+ *
+ * @example
+ * ```ts
+ * const error: ReaderError = { kind: "page", message: "Not found", page: 3 };
+ * ```
+ */
+export interface ReaderError {
+  kind: "chapter" | "page";
+  message: string;
+  page?: number;
+  cause?: unknown;
+}
+
+/**
+ * Minimal synchronous storage contract, compatible with `localStorage`.
+ *
+ * @example
+ * ```ts
+ * const storage: ReaderStorage = {
+ *   getItem: (key) => localStorage.getItem(key),
+ *   setItem: (key, value) => localStorage.setItem(key, value),
+ * };
+ * ```
+ */
+export interface ReaderStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/**
+ * Props accepted by the `<Reader>` component.
+ *
+ * @example
+ * ```tsx
+ * function handlePageChange(page: number, chapter: ReaderChapter) {
+ *   setProgress({ chapterId: chapter.id, page });
+ * }
+ *
+ * <Reader
+ *   source={source}
+ *   initialChapterId="c1"
+ *   theme="dark"
+ *   onPageChange={handlePageChange}
+ * />
+ * ```
+ */
+export interface ReaderProps {
+  source: ReaderSource;
+  /** Controlled chapter id. */
+  chapterId?: string;
+  initialChapterId?: string;
+  /** Controlled page, 0-based. */
+  page?: number;
+  initialPage?: number;
+  /**
+   * Controlled settings; supplying them disables persistence. `onPageChange`
+   * emits the reading-order first page of the current spread.
+   */
+  settings?: Partial<ReaderSettings>;
+  defaultSettings?: Partial<ReaderSettings>;
+  onSettingsChange?: (next: ReaderSettings) => void;
+  /** Storage for persisted settings; pass `null` to disable persistence. */
+  storage?: ReaderStorage | null;
+  storageKey?: string;
+  onPageChange?: (page: number, chapter: ReaderChapter) => void;
+  onChapterRequest?: (chapter: ChapterRef, direction: "prev" | "next") => void;
+  onError?: (error: ReaderError) => void;
+  onNotify?: (message: string, level: "info" | "success" | "error") => void;
+  /** Colour theme; defaults to `"dark"`. */
+  theme?: "dark" | "light";
+  messages?: Partial<ReaderMessages>;
+  slots?: ReaderSlots;
+  className?: string;
+  style?: CSSProperties;
+  /** Placeholder polling interval in milliseconds; defaults to 2500. */
+  pollIntervalMs?: number;
+  /** Page-load watchdog in milliseconds; defaults to 10000. */
+  watchdogMs?: number;
+  /** Number of spreads mounted on each side of the current one; defaults to 2 (D6). */
+  mountWindow?: number;
+}
+
+/**
+ * Host-rendered extension points around the reader chrome.
+ *
+ * @example
+ * ```tsx
+ * const slots: ReaderSlots = {
+ *   header: <h1>My Manga</h1>,
+ *   empty: <p>No pages yet.</p>,
+ * };
+ * ```
+ */
+export interface ReaderSlots {
+  header?: ReactNode;
+  toolbarExtra?: ReactNode;
+  comments?: ReactNode;
+  endCard?: (ctx: { chapter: ReaderChapter }) => ReactNode;
+  empty?: ReactNode;
+}
