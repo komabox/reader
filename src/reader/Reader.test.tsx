@@ -718,8 +718,12 @@ describe("Reader", () => {
     await screen.findByAltText("page-1.jpg");
 
     fireEvent.keyDown(window, { key: "c" });
-    const dialog = await screen.findByRole("dialog", { name: "Chapters" });
+    await screen.findByRole("dialog", { name: "Chapters" });
     expect(loadChapterList).toHaveBeenCalledTimes(1);
+    // The panel body is lazily imported; wait for its first row before
+    // querying inside the dialog element, which is replaced when it loads.
+    await screen.findByRole("button", { name: "Chapter 2" });
+    const dialog = screen.getByRole("dialog", { name: "Chapters" });
     expect(within(dialog).getByRole("button", { name: "Chapter 2" })).toHaveAttribute(
       "aria-current",
       "true",

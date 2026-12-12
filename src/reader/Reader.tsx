@@ -1,17 +1,13 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { stepSize } from "../auto/autoAdvance";
 import { useAutoAdvance } from "../auto/useAutoAdvance";
 import { Chrome } from "../chrome/Chrome";
 import { TransferBanner } from "../chrome/TransferBanner";
-import { ChapterPanel } from "../controls/ChapterPanel";
-import { EndCard } from "../controls/EndCard";
 import { CloseIcon } from "../controls/Icons";
 import { ProgressBar } from "../controls/ProgressBar";
-import { SettingsPanel } from "../controls/SettingsPanel";
-import { ShortcutsSheet } from "../controls/ShortcutsSheet";
 import { ToolbarRail } from "../controls/ToolbarRail";
 import { readerCssVars } from "../layout/cssVars";
 import { buildProgressSegments } from "../layout/progress";
@@ -46,6 +42,48 @@ function isReaderFullscreen(root: HTMLElement | null): boolean {
   const element = document.fullscreenElement;
   if (element === null || element === undefined) return false;
   return element === root || root.contains(element);
+}
+
+// Optional panels and the end card are code-split so the entry only pays for
+// them when a panel opens or the final page is reached. The chunk keeps its
+// dialog role in a stable fallback shell, so focus trapping and modal
+// semantics exist from the first frame while the panel loads.
+const LazySettingsPanel = lazy(async () => {
+  const module = await import("../controls/SettingsPanel");
+  return { default: module.SettingsPanel };
+});
+const LazyChapterPanel = lazy(async () => {
+  const module = await import("../controls/ChapterPanel");
+  return { default: module.ChapterPanel };
+});
+const LazyShortcutsSheet = lazy(async () => {
+  const module = await import("../controls/ShortcutsSheet");
+  return { default: module.ShortcutsSheet };
+});
+const LazyEndCard = lazy(async () => {
+  const module = await import("../controls/EndCard");
+  return { default: module.EndCard };
+});
+
+function PanelFallback({
+  label,
+  closeLabel,
+  onClose,
+}: {
+  label: string;
+  closeLabel: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className="kx-panel" role="dialog" aria-modal="true" aria-label={label}>
+      <div className="kx-panel__header">
+        <h2 className="kx-panel__title">{label}</h2>
+        <button type="button" className="kx-icon-button" aria-label={closeLabel} onClick={onClose}>
+          <CloseIcon />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -605,24 +643,44 @@ export function Reader(props: ReaderProps) {
 
   const panelContent =
     panel === "settings" ? (
-      <SettingsPanel
-        settings={settings}
-        device={device}
-        caps={caps}
-        messages={messages}
-        onChange={updateSettings}
-        onClose={closePanel}
-        rotationError={rotationError}
-      />
+      <Suspense
+        fallback={
+          <PanelFallback
+            label={messages.settings}
+            closeLabel={messages.close}
+            onClose={closePanel}
+          />
+        }
+      >
+        <LazySettingsPanel
+          settings={settings}
+          device={device}
+          caps={caps}
+          messages={messages}
+          onChange={updateSettings}
+          onClose={closePanel}
+          rotationError={rotationError}
+        />
+      </Suspense>
     ) : panel === "chapters" ? (
-      <ChapterPanel
-        refs={chapterList}
-        currentId={activeChapterId}
-        loading={chapterListLoading}
-        messages={messages}
-        onSelect={handleChapterSelect}
-        onClose={closePanel}
-      />
+      <Suspense
+        fallback={
+          <PanelFallback
+            label={messages.chapters}
+            closeLabel={messages.close}
+            onClose={closePanel}
+          />
+        }
+      >
+        <LazyChapterPanel
+          refs={chapterList}
+          currentId={activeChapterId}
+          loading={chapterListLoading}
+          messages={messages}
+          onSelect={handleChapterSelect}
+          onClose={closePanel}
+        />
+      </Suspense>
     ) : panel === "comments" ? (
       <div className="kx-panel" role="dialog" aria-modal="true" aria-label={messages.comments}>
         <div className="kx-panel__header">
@@ -639,7 +697,21 @@ export function Reader(props: ReaderProps) {
         <div className="kx-panel__body">{props.slots?.comments ?? null}</div>
       </div>
     ) : panel === "shortcuts" ? (
-      <ShortcutsSheet messages={messages} labels={props.labels?.shortcuts} onClose={closePanel} />
+      <Suspense
+        fallback={
+          <PanelFallback
+            label={messages.shortcuts}
+            closeLabel={messages.close}
+            onClose={closePanel}
+          />
+        }
+      >
+        <LazyShortcutsSheet
+          messages={messages}
+          labels={props.labels?.shortcuts}
+          onClose={closePanel}
+        />
+      </Suspense>
     ) : null;
 
   return (
@@ -727,15 +799,17 @@ export function Reader(props: ReaderProps) {
         chapter !== null &&
         atLastPage &&
         !endCardDismissed ? (
-          <EndCard
-            chapter={chapter}
-            currentPage={currentSpreadLastPage}
-            pageCount={pageCount}
-            messages={messages}
-            onPrev={handleEndCardPrev}
-            onNext={handleEndCardNext}
-            onDismiss={() => setEndCardDismissed(true)}
-          />
+          <Suspense fallback={null}>
+            <LazyEndCard
+              chapter={chapter}
+              currentPage={currentSpreadLastPage}
+              pageCount={pageCount}
+              messages={messages}
+              onPrev={handleEndCardPrev}
+              onNext={handleEndCardNext}
+              onDismiss={() => setEndCardDismissed(true)}
+            />
+          </Suspense>
         ) : null}
       </div>
 
