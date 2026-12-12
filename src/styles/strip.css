@@ -17,6 +17,12 @@
   scroll-behavior: auto;
 }
 
+/* Programmatic strip scrolling stays instant when the reader reports reduced
+   motion, even if the reader's scroll style is smooth. */
+.kx-reader[data-reduced-motion="true"] .kx-strip {
+  scroll-behavior: auto;
+}
+
 .kx-reader .kx-strip-page {
   position: relative;
   flex: 0 0 auto;

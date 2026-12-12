@@ -19,12 +19,15 @@ import type { KeyContext, ReaderAction } from "../navigation/keys";
 import { useKeyboard } from "../navigation/useKeyboard";
 import { useSwipe } from "../navigation/useSwipe";
 import { PagedView } from "../pages/PagedView";
+import type { PageLoadState } from "../pages/pageState";
 import { StripView } from "../pages/StripView";
 import type { ReaderMessages, SettingsCaps } from "../settings/types";
 import type { ChapterRef, ReaderPage, ReaderProps } from "../types";
+import { useAnnouncer } from "../util/a11y";
 import { useFocusTrap } from "../util/focusTrap";
 import { exitFullscreen, requestFullscreen } from "../util/fullscreen";
-import { DEFAULT_MESSAGES } from "../util/i18n";
+import { DEFAULT_MESSAGES, formatMessage } from "../util/i18n";
+import { usePrefersReducedMotion } from "../util/reducedMotion";
 import { requestRotationLock, unlockRotation } from "../util/rotationLock";
 import { usePlaceholderPoll } from "./usePlaceholderPoll";
 import { useReaderState } from "./useReaderState";
@@ -81,6 +84,7 @@ export function Reader(props: ReaderProps) {
     device,
     settings,
     updateSettings,
+    page,
     spreadIndex,
     spreads,
     pageStates,
@@ -100,6 +104,9 @@ export function Reader(props: ReaderProps) {
     onPageStart,
     onVisiblePage,
   } = state;
+
+  const [announce, announcer] = useAnnouncer();
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const [caps, setCaps] = useState<SettingsCaps>({
     rotationLock: false,
@@ -245,6 +252,42 @@ export function Reader(props: ReaderProps) {
   const atLastPage = pageCount > 0 && currentSpreadLastPage === pageCount - 1;
   const activeChapterId = chapter?.id ?? chapterId;
 
+  // One live region announces page position and page failures. The first page
+  // of a chapter is the baseline: turns, controlled page updates and strip
+  // scrolls after it are the changes worth announcing.
+  const announcedPositionRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (chapter === null || pageCount === 0) {
+      announcedPositionRef.current = null;
+      return;
+    }
+    const position = `${chapter.id}:${spreadIndex}:${page}`;
+    if (announcedPositionRef.current === position) return;
+    const initial = announcedPositionRef.current === null;
+    announcedPositionRef.current = position;
+    if (initial) return;
+    announce(formatMessage(messages.pageOf, { page: page + 1, total: pageCount }));
+  }, [announce, chapter, messages.pageOf, page, pageCount, spreadIndex]);
+
+  // Compare against the previous snapshot so a page that stays failed (or a
+  // chapter transfer rerender) is not announced twice.
+  const previousPageStatesRef = useRef<Map<number, PageLoadState>>(new Map());
+  useEffect(() => {
+    const previous = previousPageStatesRef.current;
+    const next = new Map(pageStates);
+    previousPageStatesRef.current = next;
+    const updates: string[] = [];
+    for (const [index, pageState] of next) {
+      if (previous.get(index) === pageState) continue;
+      if (pageState === "error") {
+        updates.push(formatMessage(messages.pageFailed, { page: index + 1 }));
+      } else if (pageState === "stalled") {
+        updates.push(formatMessage(messages.pageStalled, { page: index + 1 }));
+      }
+    }
+    if (updates.length > 0) announce(updates.join(" "));
+  }, [announce, messages.pageFailed, messages.pageStalled, pageStates]);
+
   // A new chapter or leaving the final page re-arms the end-of-chapter card.
   const chapterKey = chapter?.id ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: chapterKey intentionally re-arms the dismissed card when the chapter changes.
@@ -372,9 +415,10 @@ export function Reader(props: ReaderProps) {
       if (container === null) return;
       const amount = stepSize(settings, { height: container.clientHeight });
       // A held key should track the scrollbar immediately; a single press can
-      // animate according to the reader's scroll style.
+      // animate according to the reader's scroll style, unless motion is
+      // reduced.
       const behavior: ScrollBehavior =
-        repeat || settings.scrollStyle === "instant" ? "auto" : "smooth";
+        repeat || prefersReducedMotion || settings.scrollStyle === "instant" ? "auto" : "smooth";
       const top = container.scrollTop + (direction === "down" ? amount : -amount);
       if (typeof container.scrollTo === "function") {
         container.scrollTo({ top, behavior });
@@ -382,14 +426,15 @@ export function Reader(props: ReaderProps) {
       }
       container.scrollTop = top;
     },
-    [settings, settings.scrollStyle],
+    [prefersReducedMotion, settings, settings.scrollStyle],
   );
 
   const jumpStripTo = useCallback(
     (to: "start" | "end") => {
       const container = scrollRef.current;
       if (container === null) return;
-      const behavior: ScrollBehavior = settings.scrollStyle === "smooth" ? "smooth" : "auto";
+      const behavior: ScrollBehavior =
+        settings.scrollStyle === "smooth" && !prefersReducedMotion ? "smooth" : "auto";
       const top = to === "start" ? 0 : container.scrollHeight;
       if (typeof container.scrollTo === "function") {
         container.scrollTo({ top, behavior });
@@ -397,7 +442,7 @@ export function Reader(props: ReaderProps) {
       }
       container.scrollTop = top;
     },
-    [settings.scrollStyle],
+    [prefersReducedMotion, settings.scrollStyle],
   );
   const progressPageStarts = useMemo(
     () => buildProgressSegments(spreads).map((segment) => segment.pageStart),
@@ -414,7 +459,8 @@ export function Reader(props: ReaderProps) {
         `.kx-strip-page[data-page="${pageIndex + 1}"]`,
       );
       if (pageElement === null) return;
-      const behavior: ScrollBehavior = settings.scrollStyle === "smooth" ? "smooth" : "auto";
+      const behavior: ScrollBehavior =
+        settings.scrollStyle === "smooth" && !prefersReducedMotion ? "smooth" : "auto";
       if (typeof pageElement.scrollIntoView === "function") {
         pageElement.scrollIntoView({ behavior, block: "start" });
         return;
@@ -427,7 +473,7 @@ export function Reader(props: ReaderProps) {
         container.scrollTo({ top, behavior });
       }
     },
-    [jumpToSpread, progressPageStarts, settings.mode, settings.scrollStyle],
+    [jumpToSpread, prefersReducedMotion, progressPageStarts, settings.mode, settings.scrollStyle],
   );
 
   const handleToggleFullscreen = useCallback(() => {
@@ -572,10 +618,12 @@ export function Reader(props: ReaderProps) {
       data-chrome={chromeVisible ? "visible" : "hidden"}
       data-panel={panel ?? undefined}
       data-fullscreen={fullscreen ? "true" : undefined}
+      data-reduced-motion={prefersReducedMotion ? "true" : undefined}
       role="region"
       aria-label={messages.readerRegion}
       aria-busy={loading}
     >
+      {announcer}
       <div className="kx-stage">
         {chapterError === null ? null : (
           <div className="kx-error" role="alert">

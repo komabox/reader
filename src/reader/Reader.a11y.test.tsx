@@ -1,0 +1,236 @@
+// Copyright 2026 The Komabox Authors
+// SPDX-License-Identifier: MIT
+
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReaderChapter, ReaderSource } from "../types";
+import { Reader } from "./Reader";
+
+function makeChapter(overrides: Partial<ReaderChapter> = {}): ReaderChapter {
+  return {
+    id: "c1",
+    name: "Chapter 1",
+    pages: Array.from({ length: 4 }, (_, index) => ({
+      index,
+      name: `page-${index + 1}.jpg`,
+    })),
+    ...overrides,
+  };
+}
+
+function makeSource(overrides: Partial<ReaderSource> = {}): ReaderSource {
+  return {
+    loadChapter: vi.fn<ReaderSource["loadChapter"]>(async ({ chapterId }) =>
+      makeChapter(chapterId === undefined ? {} : { id: chapterId }),
+    ),
+    resolvePageUrl: (page) => `/pages/${page.name}`,
+    fetchPage: async () => new Blob(["page"], { type: "image/jpeg" }),
+    ...overrides,
+  };
+}
+
+function readerRoot(container: HTMLElement): HTMLElement {
+  const root = container.querySelector<HTMLElement>(".kx-reader");
+  if (root === null) throw new Error("reader root not rendered");
+  return root;
+}
+
+function announcer(container: HTMLElement): HTMLElement {
+  const region = container.querySelector<HTMLElement>('[data-kx-announcer="true"]');
+  if (region === null) throw new Error("announcer region not rendered");
+  return region;
+}
+
+function accessibleName(element: Element): string {
+  const label = element.getAttribute("aria-label");
+  if (label !== null && label.trim().length > 0) return label.trim();
+  return (element.textContent ?? "").trim();
+}
+
+function expectsNamedControls(scope: ParentNode): void {
+  const controls = Array.from(scope.querySelectorAll("button"));
+  expect(controls.length).toBeGreaterThan(0);
+  for (const control of controls) {
+    expect(accessibleName(control).length).toBeGreaterThan(0);
+  }
+}
+
+/** Replace the shared matchMedia stub with one that reports a fixed match. */
+function stubReducedMotion(matches: boolean): void {
+  const media = {
+    matches,
+    media: "(prefers-reduced-motion: reduce)",
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  };
+  vi.stubGlobal("matchMedia", (query: string) => ({ ...media, media: query }));
+}
+
+/** Flush pending promise chains while fake timers are installed. */
+async function flushPromises(): Promise<void> {
+  await act(async () => {
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
+  });
+}
+
+async function advance(ms: number): Promise<void> {
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
+  });
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("Reader accessibility", () => {
+  it("labels the reader region from messages", async () => {
+    render(
+      <Reader source={makeSource()} storage={null} messages={{ readerRegion: "Bande dessinée" }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+
+    const root = screen.getByRole("region", { name: "Bande dessinée" });
+    expect(root).toHaveClass("kx-reader");
+  });
+
+  it("announces the current page from a visually hidden polite live region", async () => {
+    const { container } = render(
+      <Reader source={makeSource()} storage={null} settings={{ mode: "single" }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+
+    const region = announcer(container);
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toHaveAttribute("aria-atomic", "true");
+    expect(region).toHaveClass("kx-sr-only");
+    expect(region).toHaveTextContent("");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(region.textContent).toContain("Page 2 of 4");
+  });
+
+  it("announces a controlled page change", async () => {
+    const source = makeSource();
+    const { container, rerender } = render(
+      <Reader source={source} storage={null} page={0} settings={{ mode: "single" }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+
+    expect(announcer(container)).toHaveTextContent("");
+
+    rerender(<Reader source={source} storage={null} page={2} settings={{ mode: "single" }} />);
+
+    // The announcement is derived from the same page prop that drives the view.
+    await waitFor(() => expect(announcer(container).textContent).toContain("Page 3 of 4"));
+  });
+
+  it("gives every toolbar and panel control a non-empty accessible name", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "s" });
+    const settings = await screen.findByRole("dialog", { name: "Settings" });
+    expectsNamedControls(settings);
+
+    const rail = container.querySelector<HTMLElement>(".kx-toolbar-rail");
+    if (rail === null) throw new Error("toolbar rail not rendered");
+    expectsNamedControls(rail);
+
+    // Every progress segment is reachable by name too.
+    expectsNamedControls(container.querySelector<HTMLElement>(".kx-progress") ?? container);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    for (const [key, name] of [
+      ["c", "Chapters"],
+      ["m", "Comments"],
+      ["?", "Keyboard shortcuts"],
+    ] as const) {
+      fireEvent.keyDown(window, { key });
+      const dialog = await screen.findByRole("dialog", { name });
+      expectsNamedControls(dialog);
+      if (within(dialog).queryByRole("button", { name: "Close" }) === null) {
+        throw new Error(`${name} panel is missing a labelled close control`);
+      }
+      const railInPanel = container.querySelector<HTMLElement>(".kx-toolbar-rail");
+      if (railInPanel !== null) expectsNamedControls(railInPanel);
+      fireEvent.keyDown(window, { key: "Escape" });
+    }
+  });
+
+  it("marks the root when reduced motion is preferred", async () => {
+    stubReducedMotion(true);
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    expect(readerRoot(container)).toHaveAttribute("data-reduced-motion", "true");
+  });
+
+  it("omits data-reduced-motion when motion is allowed", async () => {
+    stubReducedMotion(false);
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    expect(readerRoot(container)).not.toHaveAttribute("data-reduced-motion");
+  });
+
+  it("makes strip progress jumps instant when reduced motion is preferred", async () => {
+    stubReducedMotion(true);
+    const { container } = render(
+      <Reader source={makeSource()} storage={null} settings={{ mode: "strip" }} />,
+    );
+
+    await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+    const target = container.querySelector<HTMLElement>('.kx-strip-page[data-page="3"]');
+    if (target === null) throw new Error("target strip page not rendered");
+    const scrollIntoView = vi.fn();
+    target.scrollIntoView = scrollIntoView;
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+  });
+
+  it("announces a page entering the error state", async () => {
+    const source = makeSource({
+      fetchPage: vi.fn<NonNullable<ReaderSource["fetchPage"]>>(async () => {
+        throw new Error("gone");
+      }),
+    });
+    const { container } = render(
+      <Reader source={source} storage={null} settings={{ mode: "single" }} />,
+    );
+
+    await waitFor(() => expect(announcer(container).textContent).toContain("Page 1 couldn't load"));
+  });
+
+  it("announces a page entering the stalled state", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchPage = vi.fn<NonNullable<ReaderSource["fetchPage"]>>(
+        () => new Promise<Blob>(() => {}),
+      );
+      const source = makeSource({ fetchPage });
+      const { container } = render(
+        <Reader source={source} storage={null} settings={{ mode: "single" }} watchdogMs={50} />,
+      );
+      await flushPromises();
+
+      expect(announcer(container).textContent).not.toContain("taking too long");
+
+      await advance(1000);
+
+      expect(announcer(container).textContent).toContain("Page 1 is taking too long");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
