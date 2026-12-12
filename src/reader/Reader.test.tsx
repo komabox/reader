@@ -421,6 +421,38 @@ describe("Reader", () => {
     expect(root.style.getPropertyValue("--kx-gap")).toBe("8px");
   });
 
+  it("opens the settings panel from the rail and persists a mode change", async () => {
+    const storage = createMemoryStorage();
+    const source = makeSource();
+    const { container } = render(<Reader source={source} storage={storage} />);
+
+    await screen.findByAltText("page-1.jpg");
+    const stage = container.querySelector<HTMLElement>(".kx-paged");
+    if (stage === null) throw new Error("paged stage not rendered");
+    mockRect(stage, 900, 600);
+
+    fireEvent.click(stage, { clientX: 450, detail: 1 });
+    fireEvent.click(stage, { clientX: 450, detail: 2 });
+
+    const root = readerRoot(container);
+    expect(root).toHaveAttribute("data-panel", "rail");
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(root).toHaveAttribute("data-panel", "settings");
+    expect(screen.getByRole("heading", { name: "Layout" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Reading mode")).toHaveValue("double");
+
+    fireEvent.change(screen.getByLabelText("Reading mode"), { target: { value: "single" } });
+
+    expect(root).toHaveAttribute("data-mode", "single");
+    await waitFor(() => {
+      const stored = storage.getItem(SETTINGS_KEY);
+      expect(stored).not.toBeNull();
+      expect(JSON.parse(stored ?? "{}")).toMatchObject({ mode: "single" });
+    });
+  });
+
   it("aborts the chapter request on unmount", () => {
     let signal: AbortSignal | undefined;
     const loadChapter = vi.fn<ReaderSource["loadChapter"]>(({ signal: nextSignal }) => {

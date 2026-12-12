@@ -438,6 +438,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     chapterId,
     chapterError,
     loading,
+    device,
     settings,
     updateSettings,
     page: clampedPage,

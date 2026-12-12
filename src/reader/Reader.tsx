@@ -1,10 +1,11 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chrome } from "../chrome/Chrome";
 import { TransferBanner } from "../chrome/TransferBanner";
 import { ProgressBar } from "../controls/ProgressBar";
+import { SettingsPanel } from "../controls/SettingsPanel";
 import { ToolbarRail } from "../controls/ToolbarRail";
 import { readerCssVars } from "../layout/cssVars";
 import { buildProgressSegments } from "../layout/progress";
@@ -13,7 +14,7 @@ import { useKeyboard } from "../navigation/useKeyboard";
 import { useSwipe } from "../navigation/useSwipe";
 import { PagedView } from "../pages/PagedView";
 import { StripView } from "../pages/StripView";
-import type { ReaderMessages } from "../settings/types";
+import type { ReaderMessages, SettingsCaps } from "../settings/types";
 import type { ReaderPage, ReaderProps } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import { usePlaceholderPoll } from "./usePlaceholderPoll";
@@ -59,6 +60,7 @@ export function Reader(props: ReaderProps) {
     chapterId,
     chapterError,
     loading,
+    device,
     settings,
     updateSettings,
     spreadIndex,
@@ -80,6 +82,25 @@ export function Reader(props: ReaderProps) {
     onPageStart,
     onVisiblePage,
   } = state;
+
+  const [caps, setCaps] = useState<SettingsCaps>({
+    rotationLock: false,
+    coarsePointer: false,
+  });
+
+  // Capability detection lives in an effect so SSR never touches browser
+  // globals; the panel appears with conservative defaults on the first paint.
+  useEffect(() => {
+    const orientation = typeof screen === "undefined" ? undefined : screen.orientation;
+    const rotationLock =
+      typeof (orientation as { lock?: unknown } | undefined)?.lock === "function";
+    const coarsePointer =
+      device === "phone" ||
+      (typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(pointer: coarse)").matches);
+    setCaps({ rotationLock, coarsePointer });
+  }, [device]);
 
   usePlaceholderPoll({
     chapter,
@@ -386,7 +407,17 @@ export function Reader(props: ReaderProps) {
             />
           ) : undefined
         }
-      />
+      >
+        {panel === "settings" ? (
+          <SettingsPanel
+            settings={settings}
+            device={device}
+            caps={caps}
+            onChange={updateSettings}
+            onClose={closePanel}
+          />
+        ) : null}
+      </Chrome>
     </div>
   );
 }

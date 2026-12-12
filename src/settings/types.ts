@@ -22,6 +22,21 @@ export const SETTINGS_VERSION = 1 as const;
 export type DeviceClass = "desktop" | "phone";
 
 /**
+ * Platform capabilities that gate optional settings controls.
+ *
+ * @example
+ * ```ts
+ * const caps: SettingsCaps = { rotationLock: true, coarsePointer: false };
+ * ```
+ */
+export interface SettingsCaps {
+  /** Whether the browser exposes `screen.orientation.lock()`. */
+  rotationLock: boolean;
+  /** Whether the primary pointer is coarse (touch-first devices). */
+  coarsePointer: boolean;
+}
+
+/**
  * Reading layout: one page, a two-page spread, or a continuous strip.
  *
  * @example

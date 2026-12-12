@@ -243,6 +243,66 @@
   border-top: 1px solid var(--kx-border);
 }
 
+/* Settings form rows inside the settings panel. */
+.kx-reader .kx-settings-group + .kx-settings-group {
+  margin-top: 20px;
+}
+
+.kx-reader .kx-settings-group__title {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kx-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.kx-reader .kx-settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  min-height: 36px;
+}
+
+.kx-reader .kx-settings-row label {
+  font-size: 0.875rem;
+}
+
+.kx-reader .kx-settings-control {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.kx-reader .kx-settings-range {
+  width: 132px;
+  accent-color: var(--kx-accent);
+}
+
+.kx-reader .kx-settings-value {
+  min-width: 3.25em;
+  font-size: 0.8125rem;
+  color: var(--kx-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.kx-reader .kx-settings-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--kx-accent);
+}
+
+.kx-reader .kx-settings-select {
+  min-width: 120px;
+  padding: 4px 6px;
+  color: var(--kx-fg);
+  background: var(--kx-bg);
+  border: 1px solid var(--kx-border);
+  border-radius: calc(var(--kx-radius) / 2);
+}
+
 /* Banners and transient notices. */
 .kx-reader .kx-banner {
   position: absolute;
