@@ -71,6 +71,10 @@ const LazyProgressBar = lazy(async () => {
   const module = await import("../controls/ProgressBar");
   return { default: module.ProgressBar };
 });
+const LazyChapterSelector = lazy(async () => {
+  const module = await import("../controls/ChapterSelector");
+  return { default: module.ChapterSelector };
+});
 
 /**
  * Top-level reader shell: loads the chapter, derives spreads, tracks page
@@ -428,8 +432,17 @@ export function Reader(props: ReaderProps) {
   );
 
   const theme = props.theme ?? "dark";
+  const hasHeader = props.slots?.header !== undefined && props.slots?.header !== null;
   const prevChapter = chapter?.prev ?? null;
   const nextChapter = chapter?.next ?? null;
+  const chapterLabel =
+    chapter === null
+      ? ""
+      : chapter.name !== undefined && chapter.name.length > 0
+        ? chapter.name
+        : chapter.number !== undefined
+          ? String(chapter.number)
+          : chapter.id;
   const requestChapter = useCallback(
     (ref: ChapterRef, direction: "prev" | "next") => {
       props.onChapterRequest?.(ref, direction);
@@ -853,18 +866,13 @@ export function Reader(props: ReaderProps) {
             <ChunkErrorBoundary fallback={null}>
               <Suspense fallback={null}>
                 <LazyToolbarRail
+                  className={hasHeader ? "kx-toolbar-rail--below-header" : undefined}
                   messages={messages}
                   onOpen={openPanel}
-                  onPrevChapter={handlePrevChapter}
-                  onNextChapter={handleNextChapter}
                   onFullscreen={handleToggleFullscreen}
                   fullscreen={fullscreen}
                   playing={autoPlaying}
                   onTogglePlay={toggleAuto}
-                  disabled={{
-                    prevChapter: prevChapter === null,
-                    nextChapter: nextChapter === null,
-                  }}
                   extra={props.slots?.toolbarExtra}
                 />
               </Suspense>
@@ -872,6 +880,20 @@ export function Reader(props: ReaderProps) {
           ) : undefined
         }
       >
+        {chapter === null ? null : (
+          <ChunkErrorBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <LazyChapterSelector
+                label={chapterLabel}
+                onPrev={prevChapter === null ? undefined : handlePrevChapter}
+                onNext={nextChapter === null ? undefined : handleNextChapter}
+                onOpenChapters={() => openPanel("chapters")}
+                belowHeader={hasHeader}
+                messages={messages}
+              />
+            </Suspense>
+          </ChunkErrorBoundary>
+        )}
         {panelOpen ? (
           <div className="kx-panel-layer" ref={panelLayerRef} tabIndex={-1}>
             <div className="kx-scrim" role="presentation" aria-hidden="true" onClick={closePanel} />

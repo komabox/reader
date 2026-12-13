@@ -42,23 +42,6 @@
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.7), transparent);
 }
 
-/* Toolbar rail floats above the progress bar. */
-.kx-reader .kx-toolbar-rail {
-  position: absolute;
-  bottom: calc(var(--kx-chrome-size) + 8px);
-  left: 50%;
-  z-index: 2;
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  padding: 6px;
-  background: var(--kx-panel);
-  border: 1px solid var(--kx-border);
-  border-radius: calc(var(--kx-radius) + 6px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  transform: translateX(-50%);
-}
-
 .kx-reader .kx-icon-button {
   display: inline-flex;
   align-items: center;
@@ -85,6 +68,110 @@
 .kx-reader .kx-icon-button[disabled] {
   opacity: 0.4;
   cursor: default;
+}
+
+/* Chapter selector: top-docked previous/next chevrons around the chapter label.
+   It sits directly above the rail, right-aligned so their edges line up. */
+.kx-reader .kx-chapter-selector {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  max-width: calc(100% - 16px);
+  height: 40px;
+  padding: 4px;
+  background: var(--kx-panel);
+  border: 1px solid var(--kx-border);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.kx-reader .kx-chapter-selector--below-header {
+  top: calc(var(--kx-chrome-size) + 8px);
+}
+
+.kx-reader .kx-chapter-selector__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 32px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kx-reader .kx-chapter-selector__label--button {
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.kx-reader .kx-chapter-selector__label--button:hover {
+  background: var(--kx-border);
+}
+
+.kx-reader .kx-chapter-selector__label--button:focus-visible {
+  outline-offset: -2px;
+}
+
+.kx-reader .kx-chapter-selector .kx-icon-button {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+}
+
+.kx-reader .kx-chapter-selector .kx-icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Toolbar rail docks to the top-right, under the header, as a vertical strip. */
+.kx-reader .kx-toolbar-rail {
+  position: absolute;
+  top: calc(var(--kx-chrome-size) + 8px);
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  width: 40px;
+  max-height: calc(100% - var(--kx-chrome-size) - 16px);
+  padding: 4px 0;
+  overflow-y: auto;
+  background: var(--kx-panel);
+  border: 1px solid var(--kx-border);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Below a host header the selector also drops down, so the rail follows it. */
+.kx-reader .kx-toolbar-rail--below-header {
+  top: calc(var(--kx-chrome-size) + 56px);
+  max-height: calc(100% - var(--kx-chrome-size) - 64px);
+}
+
+.kx-reader .kx-toolbar-rail .kx-icon-button {
+  width: 100%;
+  height: 34px;
+  border-radius: 0;
+}
+
+.kx-reader .kx-toolbar-rail .kx-icon-button:focus-visible {
+  outline-offset: -2px;
+}
+
+.kx-reader .kx-toolbar-rail .kx-icon-button svg {
+  width: 18px;
+  height: 18px;
 }
 
 .kx-reader .kx-button {

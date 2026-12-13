@@ -6,17 +6,16 @@ import { describe, expect, it, vi } from "vitest";
 import { ToolbarRail } from "./ToolbarRail";
 
 describe("ToolbarRail", () => {
+  it("exposes a vertical orientation for the docked rail", () => {
+    render(<ToolbarRail />);
+
+    expect(screen.getByRole("toolbar")).toHaveAttribute("aria-orientation", "vertical");
+  });
+
   it("gives every built-in button an accessible name", () => {
     render(<ToolbarRail />);
 
-    for (const name of [
-      "Settings",
-      "Chapters",
-      "Previous chapter",
-      "Next chapter",
-      "Comments",
-      "Enter fullscreen",
-    ]) {
+    for (const name of ["Settings", "Chapters", "Comments", "Enter fullscreen"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
   });
@@ -32,35 +31,6 @@ describe("ToolbarRail", () => {
     expect(onOpen).toHaveBeenNthCalledWith(1, "settings");
     expect(onOpen).toHaveBeenNthCalledWith(2, "chapters");
     expect(onOpen).toHaveBeenNthCalledWith(3, "comments");
-  });
-
-  it("disables missing chapter navigation and calls the handlers otherwise", () => {
-    const onPrevChapter = vi.fn();
-    const onNextChapter = vi.fn();
-    const { rerender } = render(
-      <ToolbarRail
-        onPrevChapter={onPrevChapter}
-        onNextChapter={onNextChapter}
-        disabled={{ prevChapter: true, nextChapter: true }}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: "Previous chapter" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Next chapter" })).toBeDisabled();
-
-    rerender(
-      <ToolbarRail
-        onPrevChapter={onPrevChapter}
-        onNextChapter={onNextChapter}
-        disabled={{ prevChapter: false, nextChapter: false }}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Previous chapter" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next chapter" }));
-
-    expect(onPrevChapter).toHaveBeenCalledTimes(1);
-    expect(onNextChapter).toHaveBeenCalledTimes(1);
   });
 
   it("renders an optional play/pause control", () => {

@@ -1000,6 +1000,34 @@ describe("Reader", () => {
     expect(screen.queryByRole("dialog", { name: "Chapters" })).not.toBeInTheDocument();
   });
 
+  it("shows a top chapter selector and requests previous or next chapters", async () => {
+    const chapter = makeChapter({
+      name: "Chapter 2",
+      prev: { id: "c1", name: "Chapter 1" },
+      next: { id: "c3", name: "Chapter 3" },
+    });
+    const onChapterRequest = vi.fn();
+    const source = makeSource({ loadChapter: vi.fn(async () => chapter) });
+
+    render(<Reader source={source} storage={null} onChapterRequest={onChapterRequest} />);
+    await screen.findByAltText("page-1.jpg");
+
+    const prev = await screen.findByRole("button", { name: "Previous chapter" });
+    const selector = prev.closest(".kx-chapter-selector");
+    if (selector === null) throw new Error("chapter selector not rendered");
+    expect(within(selector as HTMLElement).getByText("Chapter 2")).toBeInTheDocument();
+    expect(prev.closest(".kx-toolbar-rail")).toBeNull();
+
+    fireEvent.click(prev);
+    fireEvent.click(screen.getByRole("button", { name: "Next chapter" }));
+
+    expect(onChapterRequest).toHaveBeenNthCalledWith(1, chapter.prev, "prev");
+    expect(onChapterRequest).toHaveBeenNthCalledWith(2, chapter.next, "next");
+
+    fireEvent.click(within(selector as HTMLElement).getByRole("button", { name: "Chapter 2" }));
+    expect(await screen.findByRole("dialog", { name: "Chapters" })).toBeInTheDocument();
+  });
+
   it("keeps the last spread visible and shows the end-of-chapter card after advancing past it", async () => {
     const chapter = makeChapter({
       prev: { id: "c0", name: "Prologue" },

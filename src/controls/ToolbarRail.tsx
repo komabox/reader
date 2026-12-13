@@ -5,8 +5,6 @@ import type { ReactNode } from "react";
 import type { ReaderMessages } from "../settings/types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
   ExpandIcon,
   GearIcon,
   ListIcon,
@@ -23,10 +21,6 @@ export type ToolbarPanel = "settings" | "chapters" | "comments";
 export interface ToolbarRailProps {
   /** Open a panel in the reader's shared panel layer. */
   onOpen?: ((panel: ToolbarPanel) => void) | undefined;
-  /** Request the previous chapter; omitted callbacks are inert. */
-  onPrevChapter?: (() => void) | undefined;
-  /** Request the next chapter; omitted callbacks are inert. */
-  onNextChapter?: (() => void) | undefined;
   /** Toggle fullscreen; omitted callbacks are inert. */
   onFullscreen?: (() => void) | undefined;
   /** Whether the reader is currently fullscreen; swaps the icon and label. */
@@ -38,8 +32,6 @@ export interface ToolbarRailProps {
   /** Disable unavailable actions. */
   disabled?:
     | {
-        prevChapter?: boolean | undefined;
-        nextChapter?: boolean | undefined;
         fullscreen?: boolean | undefined;
       }
     | undefined;
@@ -52,23 +44,20 @@ export interface ToolbarRailProps {
 }
 
 /**
- * Floating toolbar rail with settings, chapter, comments, fullscreen and
- * chapter-navigation controls.
+ * Docked toolbar rail with settings, chapter list, comments, fullscreen and
+ * auto-advance controls. Chapter navigation lives in the top chapter selector.
  *
  * @example
  * ```tsx
  * <ToolbarRail
  *   onOpen={openPanel}
- *   onPrevChapter={prev}
- *   onNextChapter={next}
- *   disabled={{ prevChapter: prev === null, nextChapter: next === null }}
+ *   onFullscreen={toggleFullscreen}
+ *   disabled={{ fullscreen: false }}
  * />
  * ```
  */
 export function ToolbarRail({
   onOpen,
-  onPrevChapter,
-  onNextChapter,
   onFullscreen,
   fullscreen = false,
   playing = false,
@@ -78,14 +67,11 @@ export function ToolbarRail({
   messages = DEFAULT_MESSAGES,
   className,
 }: ToolbarRailProps) {
-  const prevDisabled = disabled?.prevChapter ?? false;
-  const nextDisabled = disabled?.nextChapter ?? false;
-
   return (
     <div
       className={["kx-toolbar-rail", className].filter(Boolean).join(" ")}
       role="toolbar"
-      aria-orientation="horizontal"
+      aria-orientation="vertical"
     >
       <button
         type="button"
@@ -103,15 +89,6 @@ export function ToolbarRail({
       >
         <ListIcon />
       </button>
-      <button
-        type="button"
-        className="kx-icon-button"
-        aria-label={messages.prevChapter}
-        disabled={prevDisabled}
-        onClick={onPrevChapter}
-      >
-        <ChevronLeftIcon />
-      </button>
       {onTogglePlay === undefined ? null : (
         <button
           type="button"
@@ -123,15 +100,6 @@ export function ToolbarRail({
           {playing ? <PauseIcon /> : <PlayIcon />}
         </button>
       )}
-      <button
-        type="button"
-        className="kx-icon-button"
-        aria-label={messages.nextChapter}
-        disabled={nextDisabled}
-        onClick={onNextChapter}
-      >
-        <ChevronRightIcon />
-      </button>
       <button
         type="button"
         className="kx-icon-button"
