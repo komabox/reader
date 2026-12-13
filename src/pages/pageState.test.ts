@@ -16,7 +16,7 @@ describe("PageLoadTracker", () => {
     const onChange = vi.fn();
     const t = new PageLoadTracker({ watchdogMs: 10_000, onChange });
     t.start(0, 0);
-    t.tick(9_000);
+    t.tick(9000);
     expect(t.state(0)).toBe("loading");
     t.tick(10_001);
     expect(t.state(0)).toBe("stalled");
@@ -26,7 +26,7 @@ describe("PageLoadTracker", () => {
   it("shifts the deadline while paused", () => {
     const t = new PageLoadTracker({ watchdogMs: 10_000 });
     t.start(0, 0);
-    t.pause(5_000);
+    t.pause(5000);
     t.tick(60_000);
     expect(t.state(0)).toBe("loading");
     t.resume(60_000);

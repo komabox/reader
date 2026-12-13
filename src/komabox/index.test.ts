@@ -84,7 +84,7 @@ const placeholderPayload = {
   provider: "torbox",
   state: "downloading",
   progress: 1.4,
-  speedBps: 1048576,
+  speedBps: 1_048_576,
   peers: 3,
   seeders: 5,
   message: "warming up",
@@ -148,7 +148,7 @@ describe("createKomaboxSource", () => {
     expect(chapter.transfer).toEqual({
       state: "downloading",
       progress: 1,
-      speedBps: 1048576,
+      speedBps: 1_048_576,
       peers: 3,
       seeders: 5,
       message: "warming up",
