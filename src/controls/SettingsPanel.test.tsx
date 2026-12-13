@@ -11,6 +11,8 @@ import type { SettingsPanelLabels } from "./SettingsPanel";
 
 const DESKTOP: SettingsCaps = { rotationLock: true, coarsePointer: false };
 
+const noop = () => {};
+
 type SettingsOverrides = Partial<Omit<ReaderSettings, "autoScroll" | "scrollStep">> & {
   autoScroll?: Partial<ReaderSettings["autoScroll"]>;
   scrollStep?: Partial<ReaderSettings["scrollStep"]>;
@@ -232,7 +234,6 @@ describe("SettingsPanel", () => {
 
   it("uses unique control ids for multiple panels on one page", () => {
     const settings = makeSettings({ mode: "double" });
-    const noop = () => {};
 
     render(
       <>

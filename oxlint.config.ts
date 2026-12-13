@@ -21,6 +21,5 @@ export default defineConfig({
     "typescript/array-type": "off",
     "typescript/no-unsafe-type-assertion": "off",
     "typescript/unbound-method": "off",
-    "unicorn/consistent-function-scoping": "off",
   },
 });

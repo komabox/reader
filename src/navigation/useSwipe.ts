@@ -13,6 +13,9 @@ const TAP_MAX_DISTANCE = 8;
 /** Maximum gesture length for a tap; longer presses do not toggle. */
 const TAP_MAX_DURATION_MS = 250;
 
+/** Movement is measured on pointer release, so this handler is intentionally inert. */
+const noopPointerMove = () => {};
+
 interface PointerSession {
   pointerId: number;
   x: number;
@@ -138,9 +141,6 @@ export function useSwipe({
     };
   };
 
-  // Movement is measured on release; no drag preview state is tracked here.
-  const onPointerMove = () => {};
-
   const onPointerUp = (event: React.PointerEvent<Element>) => {
     const start = sessionRef.current;
     sessionRef.current = null;
@@ -201,5 +201,5 @@ export function useSwipe({
     onTapZoneRef.current(zone, event.detail);
   };
 
-  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClick };
+  return { onPointerDown, onPointerMove: noopPointerMove, onPointerUp, onPointerCancel, onClick };
 }
