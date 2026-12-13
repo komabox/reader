@@ -5,8 +5,11 @@ import type { ReactNode } from "react";
 import type { ReaderMessages } from "../settings/types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import {
+  BookIcon,
   ExpandIcon,
   GearIcon,
+  HelpIcon,
+  HomeIcon,
   ListIcon,
   MessageIcon,
   PauseIcon,
@@ -15,10 +18,14 @@ import {
 } from "./Icons";
 
 /** Panels the rail can open. */
-export type ToolbarPanel = "settings" | "chapters" | "comments";
+export type ToolbarPanel = "settings" | "chapters" | "comments" | "shortcuts";
 
 /** Props for {@link ToolbarRail}. */
 export interface ToolbarRailProps {
+  /** Open the host's home surface; omitted hides the button. */
+  onHome?: (() => void) | undefined;
+  /** Open the host's book details; omitted hides the button. */
+  onBook?: (() => void) | undefined;
   /** Open a panel in the reader's shared panel layer. */
   onOpen?: ((panel: ToolbarPanel) => void) | undefined;
   /** Toggle fullscreen; omitted callbacks are inert. */
@@ -44,8 +51,8 @@ export interface ToolbarRailProps {
 }
 
 /**
- * Docked toolbar rail with settings, chapter list, comments, fullscreen and
- * auto-advance controls. Chapter navigation lives in the top chapter selector.
+ * Docked toolbar rail, top to bottom: host home and book actions, chapter list,
+ * comments, fullscreen, auto-advance, settings, and the keyboard shortcut sheet.
  *
  * @example
  * ```tsx
@@ -57,6 +64,8 @@ export interface ToolbarRailProps {
  * ```
  */
 export function ToolbarRail({
+  onHome,
+  onBook,
   onOpen,
   onFullscreen,
   fullscreen = false,
@@ -73,14 +82,26 @@ export function ToolbarRail({
       role="toolbar"
       aria-orientation="vertical"
     >
-      <button
-        type="button"
-        className="kx-icon-button"
-        aria-label={messages.settings}
-        onClick={() => onOpen?.("settings")}
-      >
-        <GearIcon />
-      </button>
+      {onHome === undefined ? null : (
+        <button
+          type="button"
+          className="kx-icon-button"
+          aria-label={messages.home}
+          onClick={onHome}
+        >
+          <HomeIcon />
+        </button>
+      )}
+      {onBook === undefined ? null : (
+        <button
+          type="button"
+          className="kx-icon-button"
+          aria-label={messages.book}
+          onClick={onBook}
+        >
+          <BookIcon />
+        </button>
+      )}
       <button
         type="button"
         className="kx-icon-button"
@@ -89,17 +110,6 @@ export function ToolbarRail({
       >
         <ListIcon />
       </button>
-      {onTogglePlay === undefined ? null : (
-        <button
-          type="button"
-          className="kx-icon-button"
-          aria-label={playing ? messages.pause : messages.play}
-          aria-pressed={playing}
-          onClick={onTogglePlay}
-        >
-          {playing ? <PauseIcon /> : <PlayIcon />}
-        </button>
-      )}
       <button
         type="button"
         className="kx-icon-button"
@@ -116,6 +126,33 @@ export function ToolbarRail({
         onClick={onFullscreen}
       >
         {fullscreen ? <ShrinkIcon /> : <ExpandIcon />}
+      </button>
+      {onTogglePlay === undefined ? null : (
+        <button
+          type="button"
+          className="kx-icon-button"
+          aria-label={playing ? messages.pause : messages.play}
+          aria-pressed={playing}
+          onClick={onTogglePlay}
+        >
+          {playing ? <PauseIcon /> : <PlayIcon />}
+        </button>
+      )}
+      <button
+        type="button"
+        className="kx-icon-button"
+        aria-label={messages.settings}
+        onClick={() => onOpen?.("settings")}
+      >
+        <GearIcon />
+      </button>
+      <button
+        type="button"
+        className="kx-icon-button"
+        aria-label={messages.shortcuts}
+        onClick={() => onOpen?.("shortcuts")}
+      >
+        <HelpIcon />
       </button>
       {extra}
     </div>

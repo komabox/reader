@@ -235,6 +235,10 @@ export interface ReaderMessages {
   settings: string;
   chapters: string;
   comments: string;
+  /** Toolbar home button; only rendered when `onHome` is supplied. */
+  home: string;
+  /** Toolbar book-details button; only rendered when `onBook` is supplied. */
+  book: string;
   fullscreen: string;
   exitFullscreen: string;
   close: string;

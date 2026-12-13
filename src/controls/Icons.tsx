@@ -45,6 +45,37 @@ export function ListIcon(props: IconProps) {
   );
 }
 
+/** Home / host landing surface. */
+export function HomeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+    </Icon>
+  );
+}
+
+/** Book details / series page. */
+export function BookIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13A2.5 2.5 0 0 1 6.5 3Z" />
+    </Icon>
+  );
+}
+
+/** Help: opens the keyboard shortcut sheet. */
+export function HelpIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.25a2.5 2.5 0 1 1 3.4 2.35c-.6.25-.9.75-.9 1.4v.25" />
+      <path d="M12 17h.01" />
+    </Icon>
+  );
+}
+
 /** Comments / speech bubble. */
 export function MessageIcon(props: IconProps) {
   return (

@@ -998,6 +998,8 @@ export function Reader(props: ReaderProps) {
               <LazyToolbarRail
                 className={hasHeader ? "kx-toolbar-rail--below-header" : undefined}
                 messages={messages}
+                onHome={props.onHome}
+                onBook={props.onBook}
                 onOpen={openPanel}
                 onFullscreen={handleToggleFullscreen}
                 fullscreen={fullscreen}

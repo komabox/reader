@@ -28,6 +28,8 @@ export const DEFAULT_MESSAGES: ReaderMessages = {
   settings: "Settings",
   chapters: "Chapters",
   comments: "Comments",
+  home: "Home",
+  book: "Book details",
   fullscreen: "Enter fullscreen",
   exitFullscreen: "Exit fullscreen",
   close: "Close",

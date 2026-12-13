@@ -41,6 +41,8 @@ import "@erid3/komabox-reader/styles.css";
 | `storageKey`       | `string`                                                           | `"komabox.reader.settings.v1"` | Key used for persisted settings.                                                                                                                                                 |
 | `onPageChange`     | `(page: number, chapter: ReaderChapter) => void`                   | —                              | Fires when the reading page changes. Paged: the reading-order first page of the spread. Strip: the topmost visible page. Not called for the initial page.                        |
 | `onChapterRequest` | `(chapter: ChapterRef, direction: "prev" \| "next") => void`       | —                              | The reader asks the host to load another chapter; the host updates `chapterId`.                                                                                                  |
+| `onHome`           | `() => void`                                                       | —                              | Adds a home button at the top of the toolbar rail; omitted hides it.                                                                                                             |
+| `onBook`           | `() => void`                                                       | —                              | Adds a book-details button to the toolbar rail; omitted hides it.                                                                                                                |
 | `onError`          | `(error: ReaderError) => void`                                     | —                              | Chapter load failures and page failures. Offline page failures are reported as stalled with the connection message and retried automatically when the browser comes back online. |
 | `onNotify`         | `(message: string, level: "info" \| "success" \| "error") => void` | —                              | Declared in the public type; v0.1 does not emit notifications yet.                                                                                                               |
 | `theme`            | `"dark" \| "light"`                                                | `"dark"`                       | Sets `data-theme` on the root.                                                                                                                                                   |
@@ -194,6 +196,7 @@ Every string is host-overridable via `messages`. Templates use `{page}` and `{to
 | `prevPage` / `nextPage`              | `"Previous page"` / `"Next page"`          |
 | `prevChapter` / `nextChapter`        | `"Previous chapter"` / `"Next chapter"`    |
 | `settings` / `chapters` / `comments` | `"Settings"` / `"Chapters"` / `"Comments"` |
+| `home` / `book`                      | `"Home"` / `"Book details"`                |
 | `fullscreen` / `exitFullscreen`      | `"Enter fullscreen"` / `"Exit fullscreen"` |
 | `close`                              | `"Close"`                                  |
 | `endOfChapter`                       | `"End of chapter"`                         |

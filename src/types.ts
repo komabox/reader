@@ -195,6 +195,10 @@ export interface ReaderProps {
    */
   onPageChange?: (page: number, chapter: ReaderChapter) => void;
   onChapterRequest?: (chapter: ChapterRef, direction: "prev" | "next") => void;
+  /** Adds a home button to the toolbar rail; omitted hides it. */
+  onHome?: () => void;
+  /** Adds a book-details button to the toolbar rail; omitted hides it. */
+  onBook?: () => void;
   onError?: (error: ReaderError) => void;
   onNotify?: (message: string, level: "info" | "success" | "error") => void;
   /** Colour theme; defaults to `"dark"`. */
