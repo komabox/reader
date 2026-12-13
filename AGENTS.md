@@ -35,11 +35,14 @@ pnpm exec attw --pack .          # published types check
 pnpm check:release               # release-command guard
 ```
 
-The example consumer builds against the built package via `workspace:*`:
+The example consumer builds against the built package via `workspace:*`.
+`pnpm dev` at the repo root serves it from `src/` with hot reload through
+`vite.dev.config.ts`; the example's own dev/build/test resolve the built package:
 
 ```bash
+pnpm dev                         # example + library source, hot reload
 pnpm build
-pnpm --dir examples/basic dev
+pnpm --dir examples/basic dev    # example served from dist/
 pnpm --dir examples/basic build
 pnpm --dir examples/basic test
 ```
@@ -85,6 +88,7 @@ do not start dev servers without checking whether a port is already in use.
 | `src/komabox/` | Komabox streaming adapter exposed as `@erid3/komabox-reader/komabox`. |
 | `src/styles/` | Scoped CSS, imported through `src/styles.css`. |
 | `examples/basic/` | Runnable third-party consumer and its tests. |
+| `vite.dev.config.ts` | Root `pnpm dev`: serves `examples/basic` against `src/` with aliases and the version define. |
 | `docs/` | API, adapters, theming, keyboard, recipes. |
 
 `docs/api.md` is the reference for the full prop/type/settings surface and the

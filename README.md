@@ -65,7 +65,7 @@ interface ReaderSource {
 | [Keyboard](docs/keyboard.md) | Appendix A keymap and how to override the shortcut sheet copy |
 | [Recipes](docs/recipes.md) | Routers, server-persisted settings, placeholders, Next.js `use client` |
 
-A runnable third-party consumer lives in [`examples/basic`](examples/basic); run `pnpm --dir examples/basic dev` after `pnpm build`.
+A runnable third-party consumer lives in [`examples/basic`](examples/basic). Run `pnpm dev` from the repo root to view it with hot reload for both the example and the library source.
 
 Copy that lives outside `ReaderMessages` is overridable through `labels`: the shortcut sheet (`labels.shortcuts`) and the settings panel's schema labels (`labels.settings`). See [the API reference](docs/api.md#copy-labels-and-slots).
 

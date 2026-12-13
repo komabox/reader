@@ -37,7 +37,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --config vite.dev.config.ts",
     "build": "rm -rf dist && vite build && tsc -p tsconfig.build.json && node scripts/fix-dts-imports.mjs && node scripts/check-version.mjs && node scripts/check-closure.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
