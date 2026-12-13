@@ -1,0 +1,171 @@
+# AGENTS.md
+
+Guidance for agents working in **@erid3/komabox-reader**, a headless-friendly
+React 19 manga reader. It ships paged and long-strip layouts, RTL progression,
+auto-scroll, gestures, keyboard navigation, settings, progress, chapter
+navigation, and accessible load/error states behind a small `ReaderSource`
+interface. The package is an ESM-only library with no runtime dependencies
+beyond React; the host supplies chapters and page bytes.
+
+## Toolchain
+
+- **pnpm only**, pinned to `pnpm@10.15.0` (`packageManager`). Never use npm/yarn,
+  and never produce a `package-lock.json`.
+- **Node >= 22.12** (see `engines`).
+- TypeScript strict mode with `noUncheckedIndexedAccess`,
+  `exactOptionalPropertyTypes`, `verbatimModuleSyntax` (use `import type` for
+  type-only imports).
+- Biome for linting and formatting: 2-space indent, double quotes, semicolons,
+  100-column lines.
+
+## Commands
+
+```bash
+pnpm install --frozen-lockfile   # install
+pnpm typecheck                   # tsc --noEmit
+pnpm lint                        # biome check .
+pnpm format                      # biome format --write .
+pnpm test                        # vitest run
+pnpm test --coverage             # what CI runs
+pnpm test:watch                  # watch mode
+pnpm build                       # vite build + d.ts emit + guards
+pnpm pack:check                  # build + npm pack --dry-run
+pnpm exec publint                # package export check
+pnpm exec attw --pack .          # published types check
+pnpm check:release               # release-command guard
+```
+
+The example consumer builds against the built package via `workspace:*`:
+
+```bash
+pnpm build
+pnpm --dir examples/basic dev
+pnpm --dir examples/basic build
+pnpm --dir examples/basic test
+```
+
+## Verification before claiming done
+
+Run the CI-equivalent sequence, in this order, and report actual output:
+
+```bash
+pnpm check:release
+pnpm lint
+pnpm typecheck
+pnpm test --coverage
+pnpm build
+pnpm exec publint
+pnpm exec attw --pack .
+pnpm --dir examples/basic build
+pnpm --dir examples/basic test
+```
+
+`pnpm build` also runs `scripts/check-version.mjs` and
+`scripts/check-closure.mjs`, so it can fail on version drift or the bundle
+budget even when compilation succeeds. Lint must have no errors; pre-existing
+Biome informational notices are not regressions.
+
+Do not run build/test commands unless the task requires verifying changes, and
+do not start dev servers without checking whether a port is already in use.
+
+## Architecture map
+
+| Path | Responsibility |
+| --- | --- |
+| `src/index.ts` | Public entry; exports `Reader`, types, `version`. |
+| `src/types.ts`, `src/settings/types.ts` | Frozen public types and settings model. |
+| `src/reader/` | Reader shell: chapter loading, abortable load state, placeholder polling, lazy panels, focus/trap orchestration. |
+| `src/pages/` | `PagedView`, `StripView`, `PageImage` states, blob cache, cache busting. |
+| `src/layout/` | Pure math: spreads, progress, CSS vars. Prefer pure, unit-tested functions here. |
+| `src/navigation/` | Keyboard/tap/swipe resolution and hooks. |
+| `src/settings/` | Defaults, normalization, device detection, storage precedence, schema version. |
+| `src/chrome/`, `src/controls/` | Chrome, progress bar, toolbar rail, settings/chapter/shortcuts panels, end card, icons. |
+| `src/auto/` | Auto-scroll and auto page-turn logic and hooks. |
+| `src/util/` | Accessibility, focus trap, fullscreen, orientation lock, reduced motion, i18n. |
+| `src/komabox/` | Komabox streaming adapter exposed as `@erid3/komabox-reader/komabox`. |
+| `src/styles/` | Scoped CSS, imported through `src/styles.css`. |
+| `examples/basic/` | Runnable third-party consumer and its tests. |
+| `docs/` | API, adapters, theming, keyboard, recipes. |
+
+`docs/api.md` is the reference for the full prop/type/settings surface and the
+DOM contract. `README.md` covers install, quickstart, the `ReaderSource`
+contract, and releasing.
+
+## Non-negotiable invariants
+
+- **Bundle budget:** the entry plus all statically imported chunks must stay
+  under **45,000 B** (`scripts/check-closure.mjs`). Optional UI (`ProgressBar`,
+  `SettingsPanel`, `ChapterPanel`, `ShortcutsSheet`, `ToolbarRail`, `EndCard`)
+  must stay behind `lazy(() => import(...))` in `src/reader/Reader.tsx`. The
+  comments panel is the inline slot-driven exception. Adding a static import
+  from the entry can break the budget.
+- **ESM-only:** no CommonJS output. Do not add `require`-based entrypoints.
+  Source-relative imports stay extensionless; `scripts/fix-dts-imports.mjs`
+  adds `.js` to emitted declarations.
+- **Banners:** every JS output starts with `"use client";` followed by the
+  SPDX/license banner. This is configured in `vite.config.ts`; do not reorder or
+  strip it.
+- **Version:** `version` is injected from `package.json` through the Vite
+  `__KOMABOX_VERSION__` define (mirrored in `vitest.config.ts`). Never hardcode
+  a version; update `package.json` via changesets.
+- **Dependencies:** React and React DOM are peer dependencies and build
+  externals. Do not add runtime dependencies; new dev dependencies need a
+  clear justification.
+- **Styling:** use `kx-` class names and `--kx-*` custom properties. All CSS
+  lives under `src/styles/` and is imported by `src/styles.css` (single scoped
+  stylesheet). Avoid global selectors and unscoped resets. Keep selectors and
+  `data-*` hooks aligned with the DOM contract in `docs/api.md`.
+- **Indexing contract:** `Spread.pages` are 0-based; `data-page` and displayed
+  page numbers are 1-based. Keep this distinction explicit in tests.
+- **Settings precedence:** controlled `settings` > persisted storage >
+  `defaultSettings` > device defaults. Supplying `settings` disables
+  persistence. Bump `SETTINGS_VERSION` when the stored shape changes, and treat
+  a missing version as partial input.
+- **Accessibility:** preserve focus trapping in panels, live-region
+  announcements, reduced-motion behavior, and screen-reader labels. Existing
+  `*.a11y.test.tsx` and focus-trap tests guard this.
+- **Public API:** changes to exports, props, `ReaderSource`, settings, or the
+  DOM contract are breaking unless additive. Update `docs/` and add a
+  changeset for behavior changes.
+
+## Testing conventions
+
+- Tests are colocated as `*.test.ts` / `*.test.tsx` next to the code and use
+  Vitest + Testing Library in jsdom (`globals: true`).
+- `src/test/setup.ts` mocks `IntersectionObserver`, `ResizeObserver`,
+  `matchMedia`, and object URLs. Reuse those mocks rather than inventing global
+  shims.
+- Favor pure-function tests for `layout/`, `navigation/`, and `settings/`;
+  use component tests for rendering, panels, and navigation integration.
+- Use TDD for new behavior: write the failing test, implement, then verify.
+- For bugs or flakes, reproduce first and use a systematic debugging pass
+  before changing code.
+
+## Generated and local-only files
+
+- **Do not edit** `dist/`, `coverage/`, `examples/basic/dist/`, or
+  `node_modules/`; they are build outputs.
+- `PLAN.md` and `.superpowers/` are gitignored local working notes. Never commit
+  them. Tracked documentation is `README.md` and `docs/`.
+- If a local plan or ledger exists, it records implementation rulings, but
+  the code, tests, and tracked docs are the durable source of truth.
+
+## Git and release
+
+- Follow the existing Conventional Commit style (`feat:`, `fix:`, `docs:`,
+  `chore:`, `test:`).
+- Do not commit or push unless the user asks. Never commit ignored files.
+- This project uses Changesets. Add a changeset for any user-visible change:
+
+  ```bash
+  pnpm changeset
+  ```
+
+  Commit the generated `.changeset/*.md` file with the change.
+- The release workflow runs on pushes to `main` and invokes `changesets/action`.
+  Its `publish` input must remain a **single shell-free command**
+  (`pnpm run release`), because the action does not use a shell. `pnpm release`
+  performs `pnpm build && changeset publish`; `pnpm check:release` enforces
+  this shape. Do not inline `&&` into the workflow.
+- Publishing requires the `NPM_TOKEN` repository secret and should only happen
+  from merged `main`, never from a feature branch.
