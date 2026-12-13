@@ -56,4 +56,44 @@ describe("progress bar styles", () => {
     expect(css).toContain(".kx-reader .kx-progress:has(.kx-progress__segment:focus-visible)");
     expect(css).not.toContain(".kx-reader .kx-progress:focus-within");
   });
+
+  it("fades dividers in the track gaps without covering segment backgrounds", () => {
+    const segment = bodyOf(/\.kx-reader \.kx-progress__segment \{([^}]*)\}/);
+    expect(segment).toContain("position: relative;");
+
+    const divider = bodyOf(
+      /\.kx-reader \.kx-progress__segment \+ \.kx-progress__segment::before \{([^}]*)\}/,
+    );
+    expect(divider).toContain('content: "";');
+    expect(divider).toContain("position: absolute;");
+    expect(divider).toContain("background: rgba(0, 0, 0, 0.75);");
+    expect(divider).toContain("opacity: 0;");
+    expect(divider).toContain("pointer-events: none;");
+    expect(divider).toContain("transition: opacity 120ms ease;");
+
+    const reveal = bodyOf(
+      /\.kx-reader \.kx-progress:hover \.kx-progress__segment \+ \.kx-progress__segment::before,[\s\S]*?\{([^}]*)\}/,
+    );
+    expect(reveal).toContain("opacity: 1;");
+
+    const vertical = bodyOf(
+      /\.kx-reader\s+\.kx-progress\[data-position="left"\]\s+\.kx-progress__segment\s+\+ \.kx-progress__segment::before,\s*\.kx-reader\s+\.kx-progress\[data-position="right"\]\s+\.kx-progress__segment\s+\+ \.kx-progress__segment::before \{([^}]*)\}/,
+    );
+    expect(vertical).toContain("top: -1px;");
+    expect(vertical).toContain("left: 0;");
+    expect(vertical).toContain("right: 0;");
+    expect(vertical).toContain("height: 1px;");
+
+    const horizontalLtr = bodyOf(
+      /\.kx-reader\s+\.kx-progress\[data-position="top"\]\[data-direction="ltr"\]\s+\.kx-progress__segment\s+\+ \.kx-progress__segment::before,[\s\S]*?\{([^}]*)\}/,
+    );
+    expect(horizontalLtr).toContain("left: -1px;");
+    expect(horizontalLtr).toContain("width: 1px;");
+
+    const horizontalRtl = bodyOf(
+      /\.kx-reader\s+\.kx-progress\[data-position="top"\]\[data-direction="rtl"\]\s+\.kx-progress__segment\s+\+ \.kx-progress__segment::before,[\s\S]*?\{([^}]*)\}/,
+    );
+    expect(horizontalRtl).toContain("right: -1px;");
+    expect(horizontalRtl).toContain("width: 1px;");
+  });
 });

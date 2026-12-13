@@ -308,6 +308,7 @@
 }
 
 .kx-reader .kx-progress__segment {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -315,6 +316,70 @@
   background: var(--kx-border);
   border: 0;
   cursor: pointer;
+}
+
+/* Dividers are painted in the 1px track gap between segments, not on the
+   segments themselves, so an active or hovered background still fills its
+   whole segment. Vertical tracks stack, and horizontal RTL tracks are
+   row-reversed, so each orientation takes its gap from the matching edge. */
+.kx-reader .kx-progress__segment + .kx-progress__segment::before {
+  content: "";
+  position: absolute;
+  background: rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.kx-reader .kx-progress:hover .kx-progress__segment + .kx-progress__segment::before,
+.kx-reader
+  .kx-progress:has(.kx-progress__segment:focus-visible)
+  .kx-progress__segment
+  + .kx-progress__segment::before,
+.kx-reader
+  .kx-progress[data-previewing="true"]
+  .kx-progress__segment
+  + .kx-progress__segment::before {
+  opacity: 1;
+}
+
+.kx-reader .kx-progress[data-position="left"] .kx-progress__segment + .kx-progress__segment::before,
+.kx-reader
+  .kx-progress[data-position="right"]
+  .kx-progress__segment
+  + .kx-progress__segment::before {
+  top: -1px;
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.kx-reader
+  .kx-progress[data-position="top"][data-direction="ltr"]
+  .kx-progress__segment
+  + .kx-progress__segment::before,
+.kx-reader
+  .kx-progress[data-position="bottom"][data-direction="ltr"]
+  .kx-progress__segment
+  + .kx-progress__segment::before {
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 1px;
+}
+
+.kx-reader
+  .kx-progress[data-position="top"][data-direction="rtl"]
+  .kx-progress__segment
+  + .kx-progress__segment::before,
+.kx-reader
+  .kx-progress[data-position="bottom"][data-direction="rtl"]
+  .kx-progress__segment
+  + .kx-progress__segment::before {
+  top: 0;
+  right: -1px;
+  bottom: 0;
+  width: 1px;
 }
 
 /* Earlier spreads keep a dim accent trail so the read position is visible at a
