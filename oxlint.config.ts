@@ -19,6 +19,8 @@ export default defineConfig({
     // enabled with fixes or documented as off in a follow-up commit.
     "@nkzw/no-instanceof": "off",
     curly: "off",
+    // Test doubles deliberately cast through structural fakes; production
+    // code builds typed records instead of chaining assertions.
     "quality/no-chained-type-assertions": "off",
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",

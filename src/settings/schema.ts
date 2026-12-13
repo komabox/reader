@@ -347,6 +347,9 @@ export function visibleFields(
 
 type MutableRecord = Record<string, unknown>;
 
+const isRecord = (value: unknown): value is MutableRecord =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 /**
  * Apply one setting by dot path, then normalize the result. Nested objects are
  * copied so sibling values survive and the input settings are never mutated.
@@ -372,16 +375,14 @@ export function setSetting(
   const parts = key.split(".").filter((part) => part.length > 0);
   if (parts.length === 0) return normalizeSettings(draft, device);
 
-  let cursor = draft as unknown as MutableRecord;
+  let cursor: MutableRecord = { ...draft };
+  const root = cursor;
   for (let index = 0; index < parts.length - 1; index += 1) {
     const part = parts[index];
     if (part === undefined) break;
 
     const current = cursor[part];
-    const next: MutableRecord =
-      typeof current === "object" && current !== null && !Array.isArray(current)
-        ? { ...(current as MutableRecord) }
-        : {};
+    const next: MutableRecord = isRecord(current) ? { ...current } : {};
     cursor[part] = next;
     cursor = next;
   }
@@ -389,5 +390,5 @@ export function setSetting(
   const last = parts.at(-1);
   if (last !== undefined) cursor[last] = value;
 
-  return normalizeSettings(draft, device);
+  return normalizeSettings(root, device);
 }
