@@ -26,6 +26,15 @@ function Icon({ children, ...props }: IconProps & { children: ReactNode }) {
   );
 }
 
+/** Checkmark for selected toggles. */
+export function CheckIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m20 6-11 11-5-5" />
+    </Icon>
+  );
+}
+
 /** Settings cog. */
 export function GearIcon(props: IconProps) {
   return (

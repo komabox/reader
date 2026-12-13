@@ -93,7 +93,9 @@ describe("Reader accessibility", () => {
   });
 
   it("gives every toolbar and panel control a non-empty accessible name", async () => {
-    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    const { container } = render(
+      <Reader source={makeSource()} storage={null} slots={{ comments: <p>Reader comments</p> }} />,
+    );
     await screen.findByAltText("page-1.jpg");
 
     fireEvent.keyDown(window, { key: "s" });

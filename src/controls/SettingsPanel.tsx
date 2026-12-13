@@ -8,7 +8,7 @@ import type { SettingField, SettingGroup, SettingOptionIcon } from "../settings/
 import type { DeviceClass, ReaderMessages, ReaderSettings, SettingsCaps } from "../settings/types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import { CloseIcon } from "./CloseIcon";
-import { ProgressBarIcon } from "./Icons";
+import { CheckIcon, ProgressBarIcon } from "./Icons";
 
 /**
  * Host overrides for the settings panel's English schema copy. Keys are the
@@ -132,13 +132,16 @@ export function SettingsPanel({
       return (
         <div className="kx-settings-row" key={field.key}>
           <label htmlFor={id}>{fieldLabel(field)}</label>
-          <input
-            id={id}
-            className="kx-settings-checkbox"
-            type="checkbox"
-            checked={value === true}
-            onChange={(event) => emit(field.key, event.target.checked)}
-          />
+          <span className="kx-settings-check">
+            <input
+              id={id}
+              className="kx-settings-checkbox"
+              type="checkbox"
+              checked={value === true}
+              onChange={(event) => emit(field.key, event.target.checked)}
+            />
+            <CheckIcon />
+          </span>
         </div>
       );
     }
@@ -184,20 +187,29 @@ export function SettingsPanel({
       );
     }
 
+    const numericValue = typeof value === "number" ? value : field.min;
+    const progress = Math.min(
+      100,
+      Math.max(0, ((numericValue - field.min) / (field.max - field.min)) * 100),
+    );
+
     return (
       <div className="kx-settings-row" key={field.key}>
         <label htmlFor={id}>{fieldLabel(field)}</label>
         <span className="kx-settings-control">
-          <input
-            id={id}
-            className="kx-settings-range"
-            type="range"
-            min={field.min}
-            max={field.max}
-            step={field.step}
-            value={typeof value === "number" ? value : field.min}
-            onChange={(event) => emit(field.key, event.target.valueAsNumber)}
-          />
+          <span className="kx-settings-range-wrap">
+            <span className="kx-settings-range-fill" style={{ width: `${progress}%` }} />
+            <input
+              id={id}
+              className="kx-settings-range"
+              type="range"
+              min={field.min}
+              max={field.max}
+              step={field.step}
+              value={numericValue}
+              onChange={(event) => emit(field.key, event.target.valueAsNumber)}
+            />
+          </span>
           <output className="kx-settings-value" htmlFor={id}>
             {formatRangeValue(value, field.unit)}
           </output>

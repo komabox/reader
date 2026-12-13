@@ -590,9 +590,78 @@
   align-items: center;
 }
 
-.kx-reader .kx-settings-range {
+.kx-reader .kx-settings-range-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
   width: 132px;
-  accent-color: var(--kx-accent);
+  height: 20px;
+}
+
+.kx-reader .kx-settings-range-wrap::before {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 4px;
+  content: "";
+  background: var(--kx-border);
+  border-radius: 999px;
+  transform: translateY(-50%);
+}
+
+.kx-reader .kx-settings-range-fill {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  height: 4px;
+  background: var(--kx-accent);
+  border-radius: 999px;
+  transform: translateY(-50%);
+}
+
+.kx-reader .kx-settings-range {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.kx-reader .kx-settings-range::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
+}
+
+.kx-reader .kx-settings-range::-moz-range-track {
+  height: 4px;
+  background: transparent;
+}
+
+.kx-reader .kx-settings-range::-moz-range-progress {
+  background: transparent;
+}
+
+.kx-reader .kx-settings-range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  appearance: none;
+  background: var(--kx-fg);
+  border: 2px solid var(--kx-bg);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.kx-reader .kx-settings-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--kx-fg);
+  border: 2px solid var(--kx-bg);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .kx-reader .kx-settings-value {
@@ -603,10 +672,61 @@
   text-align: end;
 }
 
+/* The input keeps its native checkbox semantics and keyboard handling; the
+   wrapper supplies the visible box, checkmark and fade. */
+.kx-reader .kx-settings-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: #ffffff;
+  background: var(--kx-bg);
+  border: 1.5px solid var(--kx-border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.kx-reader .kx-settings-check:hover {
+  border-color: var(--kx-muted);
+}
+
+.kx-reader .kx-settings-check:has(input:checked) {
+  background: var(--kx-accent);
+  border-color: var(--kx-accent);
+}
+
+.kx-reader .kx-settings-check:has(input:focus-visible) {
+  outline: 2px solid var(--kx-accent);
+  outline-offset: 2px;
+}
+
 .kx-reader .kx-settings-checkbox {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--kx-accent);
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kx-reader .kx-settings-check svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.7);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.kx-reader .kx-settings-check:has(input:checked) svg {
+  opacity: 1;
+  transform: scale(1);
 }
 
 /* Segmented choice control: a native radio group styled as one full-width
