@@ -47,7 +47,7 @@ export interface ShortcutsRowLabels {
  *
  * Defaults:
  * - Headings: `Context`, `Keys`, `Action`.
- * - Row contexts: `Long strip`, `Paged`, `Paged (double)`, `Everywhere`.
+ * - Row contexts: `Paged`, `Paged (double)`, `Long strip`, `All`.
  * - Row descriptions: one per keymap action, such as `Scroll one step` or
  *   `Previous or next page`.
  *
@@ -87,6 +87,14 @@ interface ShortcutRow {
 
 /** The Appendix A keymap, grouped by reading mode. */
 const SHORTCUTS: readonly ShortcutRow[] = [
+  { id: "paged-turn", context: "Paged", keys: ["←", "→"], action: "Previous or next page" },
+  { id: "paged-space", context: "Paged", keys: ["Space"], action: "Next page" },
+  {
+    id: "paged-toggle-offset",
+    context: "Paged (double)",
+    keys: ["G"],
+    action: "Toggle offset pages",
+  },
   {
     id: "strip-scroll-keys",
     context: "Long strip",
@@ -100,28 +108,20 @@ const SHORTCUTS: readonly ShortcutRow[] = [
     keys: ["Home", "End"],
     action: "Jump to the top or bottom",
   },
-  { id: "paged-turn", context: "Paged", keys: ["←", "→"], action: "Previous or next page" },
-  { id: "paged-space", context: "Paged", keys: ["Space"], action: "Next page" },
-  {
-    id: "paged-toggle-offset",
-    context: "Paged (double)",
-    keys: ["G"],
-    action: "Toggle offset pages",
-  },
   {
     id: "chapter-prev-next",
-    context: "Everywhere",
+    context: "All",
     keys: ["[", "]"],
     action: "Previous or next chapter",
   },
-  { id: "auto-play", context: "Everywhere", keys: ["P"], action: "Play or pause auto scroll" },
-  { id: "open-chapters", context: "Everywhere", keys: ["C"], action: "Chapter list" },
-  { id: "open-comments", context: "Everywhere", keys: ["M"], action: "Comments" },
-  { id: "open-settings", context: "Everywhere", keys: ["S"], action: "Settings" },
-  { id: "toggle-fullscreen", context: "Everywhere", keys: ["F"], action: "Fullscreen" },
-  { id: "toggle-chrome", context: "Everywhere", keys: ["X"], action: "Hide or show controls" },
-  { id: "open-shortcuts", context: "Everywhere", keys: ["?", "H"], action: "Keyboard shortcuts" },
-  { id: "close-panel", context: "Everywhere", keys: ["Esc"], action: "Close a panel" },
+  { id: "auto-play", context: "All", keys: ["P"], action: "Play or pause auto scroll" },
+  { id: "open-chapters", context: "All", keys: ["C"], action: "Chapter list" },
+  { id: "open-comments", context: "All", keys: ["M"], action: "Comments" },
+  { id: "open-settings", context: "All", keys: ["S"], action: "Settings" },
+  { id: "toggle-fullscreen", context: "All", keys: ["F"], action: "Fullscreen" },
+  { id: "toggle-chrome", context: "All", keys: ["X"], action: "Hide or show controls" },
+  { id: "open-shortcuts", context: "All", keys: ["?", "H"], action: "Keyboard shortcuts" },
+  { id: "close-panel", context: "All", keys: ["Esc"], action: "Close a panel" },
 ];
 
 /**

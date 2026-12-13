@@ -4,22 +4,22 @@ The reader listens for shortcuts on the window while it is mounted. The table be
 
 | Context | Keys | Action |
 | --- | --- | --- |
+| Paged | <kbd>←</kbd> <kbd>→</kbd> | Previous or next page; the mapping swaps in RTL. |
+| Paged | <kbd>Space</kbd> | Next page. |
+| Paged (double) | <kbd>G</kbd> | Toggle offset double pages. |
 | Long strip | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd> | Scroll one step. |
 | Long strip | <kbd>Space</kbd> | Scroll one step down. |
 | Long strip | <kbd>Home</kbd> <kbd>End</kbd> | Jump to the top or bottom of the chapter. |
 | Long strip | <kbd>←</kbd> <kbd>→</kbd> | Previous or next chapter. |
-| Paged | <kbd>←</kbd> <kbd>→</kbd> | Previous or next page; the mapping swaps in RTL. |
-| Paged | <kbd>Space</kbd> | Next page. |
-| Paged (double) | <kbd>G</kbd> | Toggle offset double pages. |
-| Everywhere | <kbd>[</kbd> <kbd>]</kbd> | Previous or next chapter. |
-| Everywhere | <kbd>P</kbd> | Play or pause auto scroll / auto page turn. |
-| Everywhere | <kbd>C</kbd> | Open the chapter list. |
-| Everywhere | <kbd>M</kbd> | Open comments. |
-| Everywhere | <kbd>S</kbd> | Open reader settings. |
-| Everywhere | <kbd>F</kbd> | Enter or leave fullscreen. |
-| Everywhere | <kbd>X</kbd> | Hide or show the controls. |
-| Everywhere | <kbd>?</kbd> <kbd>H</kbd> | Open the keyboard shortcut sheet. |
-| Everywhere | <kbd>Esc</kbd> | Close a panel; exits this reader's fullscreen first. |
+| All | <kbd>[</kbd> <kbd>]</kbd> | Previous or next chapter. |
+| All | <kbd>P</kbd> | Play or pause auto scroll / auto page turn. |
+| All | <kbd>C</kbd> | Open the chapter list. |
+| All | <kbd>M</kbd> | Open comments. |
+| All | <kbd>S</kbd> | Open reader settings. |
+| All | <kbd>F</kbd> | Enter or leave fullscreen. |
+| All | <kbd>X</kbd> | Hide or show the controls. |
+| All | <kbd>?</kbd> <kbd>H</kbd> | Open the keyboard shortcut sheet. |
+| All | <kbd>Esc</kbd> | Close a panel; exits this reader's fullscreen first. |
 
 ## Resolution rules
 

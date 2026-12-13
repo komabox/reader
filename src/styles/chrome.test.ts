@@ -24,3 +24,31 @@ describe("toolbar rail styles", () => {
     expect(rail).toContain("overflow-y: auto;");
   });
 });
+
+describe("shortcuts sheet styles", () => {
+  it("wraps long shortcut content instead of overflowing the narrow panel", () => {
+    const cells = bodyOf(
+      /\.kx-reader \.kx-shortcuts th,\s*\.kx-reader \.kx-shortcuts td \{([^}]*)\}/,
+    );
+    const keys = bodyOf(/\.kx-reader \.kx-shortcuts__keys \{([^}]*)\}/);
+
+    expect(cells).toContain("overflow-wrap: anywhere");
+    expect(keys).toContain("white-space: normal");
+  });
+});
+
+describe("progress bar styles", () => {
+  it("anchors the left-edge track flush to the viewport edge", () => {
+    const left = bodyOf(/\.kx-reader \.kx-progress\[data-position="left"\] \{([^}]*)\}/);
+
+    expect(left).toContain("left: 0;");
+    expect(left).toContain("align-items: flex-start;");
+    expect(left).not.toContain("padding-left");
+  });
+
+  it("keeps the track square at both ends", () => {
+    const track = bodyOf(/\.kx-reader \.kx-progress__track \{([^}]*)\}/);
+
+    expect(track).not.toContain("border-radius");
+  });
+});

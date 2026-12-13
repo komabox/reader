@@ -244,9 +244,8 @@
 
 .kx-reader .kx-progress[data-position="left"] {
   left: 0;
-  /* Anchor the track to its idle offset and grow inward, away from the edge. */
+  /* Keep the track flush with the edge and grow it inward on hover. */
   align-items: flex-start;
-  padding-left: 8px;
 }
 
 .kx-reader .kx-progress[data-position="right"] {
@@ -284,7 +283,6 @@
   flex: 1;
   gap: 1px;
   overflow: hidden;
-  border-radius: var(--kx-radius);
   transition:
     width 120ms ease,
     height 120ms ease;
@@ -665,6 +663,7 @@
   padding: 6px 8px;
   text-align: start;
   vertical-align: top;
+  overflow-wrap: anywhere;
   border-bottom: 1px solid var(--kx-border);
 }
 
@@ -679,11 +678,11 @@
 .kx-reader .kx-shortcuts tbody th {
   font-weight: 500;
   color: var(--kx-muted);
-  white-space: nowrap;
 }
 
+/* Key chords wrap between keys instead of widening the table past the panel. */
 .kx-reader .kx-shortcuts__keys {
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .kx-reader .kx-shortcuts kbd {

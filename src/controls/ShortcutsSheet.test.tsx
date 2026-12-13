@@ -13,8 +13,23 @@ describe("ShortcutsSheet", () => {
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("table")).toBeInTheDocument();
     expect(screen.getAllByText("Space").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("rowheader", { name: "All" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("rowheader", { name: "Everywhere" })).toBeNull();
     expect(screen.getByText("Fullscreen")).toBeInTheDocument();
     expect(screen.getByText("Close a panel")).toBeInTheDocument();
+  });
+
+  it("orders contexts paged, long strip, then all", () => {
+    render(<ShortcutsSheet onClose={() => {}} />);
+
+    const contexts = screen.getAllByRole("rowheader").map((cell) => cell.textContent?.trim() ?? "");
+
+    expect(contexts[0]).toBe("Paged");
+    expect(contexts.indexOf("Long strip")).toBeGreaterThan(contexts.lastIndexOf("Paged"));
+    expect(contexts.indexOf("All")).toBeGreaterThan(contexts.lastIndexOf("Long strip"));
+    expect(contexts.slice(contexts.indexOf("All")).every((context) => context === "All")).toBe(
+      true,
+    );
   });
 
   it("uses host messages for the title and close button", () => {
