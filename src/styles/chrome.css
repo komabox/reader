@@ -94,32 +94,6 @@
   border: 1px solid var(--kx-border);
   border-radius: 999px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 160ms ease,
-    visibility 0s linear 160ms;
-}
-
-.kx-reader .kx-chapter-selector[data-visible="true"] {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity 160ms ease,
-    visibility 0s linear 0s;
-}
-
-.kx-reader .kx-chapter-selector[data-visible="false"] {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* First mount has no previous style to transition from; start it transparent. */
-@starting-style {
-  .kx-reader .kx-chapter-selector[data-visible="true"] {
-    opacity: 0;
-  }
 }
 
 .kx-reader .kx-chapter-selector--below-header {
@@ -184,32 +158,6 @@
   border: 1px solid var(--kx-border);
   border-radius: 999px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 160ms ease,
-    visibility 0s linear 160ms;
-}
-
-.kx-reader .kx-toolbar-rail[data-visible="true"] {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity 160ms ease,
-    visibility 0s linear 0s;
-}
-
-.kx-reader .kx-toolbar-rail[data-visible="false"] {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* First mount has no previous style to transition from; start it transparent. */
-@starting-style {
-  .kx-reader .kx-toolbar-rail[data-visible="true"] {
-    opacity: 0;
-  }
 }
 
 /* A right-hand progress track owns the right edge, so shift both pills inward

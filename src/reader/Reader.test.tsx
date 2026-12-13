@@ -1084,15 +1084,9 @@ describe("Reader", () => {
     );
     await screen.findByAltText("page-1.jpg");
 
-    // The selector only appears with the rail, never floating on its own.
-    expect(screen.queryByRole("button", { name: "Previous chapter" })).not.toBeInTheDocument();
-
-    const stage = container.querySelector<HTMLElement>(".kx-paged");
-    if (stage === null) throw new Error("paged stage not rendered");
-    mockRect(stage, 900, 600);
-    fireEvent.click(stage, { clientX: 450, detail: 1 });
-    fireEvent.click(stage, { clientX: 450, detail: 2 });
-
+    // The selector and rail are persistent chrome, visible without a double tap.
+    expect(readerRoot(container)).toHaveAttribute("data-chrome", "visible");
+    expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
     const prev = await screen.findByRole("button", { name: "Previous chapter" });
     const selector = prev.closest(".kx-chapter-selector");
     if (selector === null) throw new Error("chapter selector not rendered");
@@ -1108,17 +1102,8 @@ describe("Reader", () => {
     fireEvent.click(within(selector as HTMLElement).getByRole("button", { name: "Chapter 2" }));
     expect(await screen.findByRole("dialog", { name: "Chapters" })).toBeInTheDocument();
 
-    // Closing the panel returns to the rail, then a second double tap hides
-    // both controls. They stay mounted so the CSS opacity fade can finish.
+    // Closing the panel leaves both controls in place; only the chrome hides them.
     fireEvent.keyDown(window, { key: "Escape" });
-    const rail = container.querySelector(".kx-toolbar-rail");
-    expect(selector).toHaveAttribute("data-visible", "true");
-    expect(rail).toHaveAttribute("data-visible", "true");
-
-    fireEvent.click(stage, { clientX: 450, detail: 1 });
-    fireEvent.click(stage, { clientX: 450, detail: 2 });
-    expect(selector).toHaveAttribute("data-visible", "false");
-    expect(rail).toHaveAttribute("data-visible", "false");
     expect(container.querySelector(".kx-chapter-selector")).not.toBeNull();
     expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
   });

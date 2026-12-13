@@ -17,8 +17,6 @@ export interface ChapterSelectorProps {
   onOpenChapters?: (() => void) | undefined;
   /** Sit below a host-provided header instead of the reader's top edge. */
   belowHeader?: boolean | undefined;
-  /** Whether the selector is revealed; hidden selectors fade out but stay mounted. */
-  visible?: boolean | undefined;
   /** User-visible copy; defaults to {@link DEFAULT_MESSAGES}. */
   messages?: Pick<ReaderMessages, "prevChapter" | "nextChapter"> | undefined;
   /** Extra classes appended to the selector. */
@@ -40,7 +38,6 @@ export function ChapterSelector({
   onNext,
   onOpenChapters,
   belowHeader = false,
-  visible = true,
   messages = DEFAULT_MESSAGES,
   className,
 }: ChapterSelectorProps) {
@@ -53,7 +50,6 @@ export function ChapterSelector({
       ]
         .filter(Boolean)
         .join(" ")}
-      data-visible={visible ? "true" : "false"}
     >
       <button
         type="button"

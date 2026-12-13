@@ -37,8 +37,6 @@ export interface ToolbarRailProps {
     | undefined;
   /** Host-rendered controls appended after the built-ins. */
   extra?: ReactNode;
-  /** Whether the rail is revealed; hidden rails fade out but stay mounted. */
-  visible?: boolean | undefined;
   /** User-visible copy; defaults to {@link DEFAULT_MESSAGES}. */
   messages?: ReaderMessages | undefined;
   /** Extra classes appended to the rail. */
@@ -66,14 +64,12 @@ export function ToolbarRail({
   onTogglePlay,
   disabled,
   extra,
-  visible = true,
   messages = DEFAULT_MESSAGES,
   className,
 }: ToolbarRailProps) {
   return (
     <div
       className={["kx-toolbar-rail", className].filter(Boolean).join(" ")}
-      data-visible={visible ? "true" : "false"}
       role="toolbar"
       aria-orientation="vertical"
     >
