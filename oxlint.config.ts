@@ -34,6 +34,8 @@ export default defineConfig({
     // Latest-value refs are synced during render to keep gesture and
     // navigation handlers stable across renders.
     "react/refs": "off",
+    // Async loading and chapter resets intentionally update state from effects;
+    // these flows are covered by the reader integration tests.
     "react/set-state-in-effect": "off",
     // Public types and tests consistently use `T[]` / `readonly T[]`.
     "typescript/array-type": "off",
