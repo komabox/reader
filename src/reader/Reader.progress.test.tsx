@@ -148,7 +148,7 @@ describe("Reader progress", () => {
     expect(onPageChange).not.toHaveBeenCalled();
 
     const load = findObserver("2500px 0px");
-    const viewport = findObserver("0px");
+    const viewport = findObserver("-1px 0px 0px 0px");
     const first = container.querySelector('.kx-strip-page[data-page="1"]');
     const third = container.querySelector('.kx-strip-page[data-page="3"]');
     if (first === null || third === null) throw new Error("strip pages not rendered");

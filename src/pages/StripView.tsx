@@ -331,9 +331,12 @@ export function StripView({
       { root, rootMargin: "2500px 0px" },
     );
 
-    // Visibility tracking uses the real viewport (plus a small reading band),
-    // not the prefetch margin: a page 2000px above the viewport is mounted but
-    // must never be reported as the current page.
+    // Visibility tracking uses the real viewport (minus a 1px top band), not
+    // the prefetch margin: a page 2000px above the viewport is mounted but must
+    // never be reported as the current page. The inset ignores the sub-pixel
+    // sliver of the previous page left by scroll-position rounding when a jump
+    // aligns the target page with the top edge; otherwise that sliver wins the
+    // topmost-page check and overwrites the page the reader just jumped to.
     const visibleObserver = new IntersectionObserver(
       (entries) => {
         let changed = false;
@@ -355,7 +358,7 @@ export function StripView({
         lastVisible = topmost;
         onVisiblePageRef.current(topmost);
       },
-      { root, rootMargin: "0px" },
+      { root, rootMargin: "-1px 0px 0px 0px" },
     );
 
     // The retain observer only unmounts pages that leave 6000px; hysteresis

@@ -251,7 +251,7 @@ describe("StripView", () => {
   it("reports the topmost page actually in view, not one in the prefetch band", () => {
     const onVisiblePage = vi.fn();
     const { container } = renderStrip({ onVisiblePage });
-    const viewport = observerWithMargin("0px");
+    const viewport = observerWithMargin("-1px 0px 0px 0px");
     const load = observerWithMargin("2500px 0px");
 
     emitIntersections(viewport, container, [3, 4]);

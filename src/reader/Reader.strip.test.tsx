@@ -106,7 +106,7 @@ describe("Reader strip", () => {
       expect(scrolled[0]?.scrollBehavior).toBe("auto");
 
       // An observer reporting the same page must not trigger another scroll.
-      const viewport = findObserver("0px");
+      const viewport = findObserver("-1px 0px 0px 0px");
       const target = container.querySelector('.kx-strip-page[data-page="3"]');
       if (target === null) throw new Error("strip observer missing");
       act(() => {
