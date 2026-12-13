@@ -33,6 +33,7 @@ export default defineConfig({
     "quality/no-unsafe-dictionary-type": "off",
     "react/refs": "off",
     "react/set-state-in-effect": "off",
+    // Public types and tests consistently use `T[]` / `readonly T[]`.
     "typescript/array-type": "off",
     "typescript/no-unsafe-type-assertion": "off",
   },
