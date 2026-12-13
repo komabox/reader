@@ -580,7 +580,7 @@
   min-height: 36px;
 }
 
-.kx-reader .kx-settings-row label {
+.kx-reader .kx-settings-row > label {
   font-size: 0.875rem;
 }
 
@@ -609,13 +609,81 @@
   accent-color: var(--kx-accent);
 }
 
-.kx-reader .kx-settings-select {
-  min-width: 120px;
-  padding: 4px 6px;
-  color: var(--kx-fg);
+/* Segmented choice control: a native radio group styled as one full-width
+   track. The radios stay focusable and keep their arrow-key behaviour; only
+   their visible chrome is replaced by the label surface. */
+.kx-reader .kx-settings-row--segmented {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-block: 4px;
+}
+
+.kx-reader .kx-settings-label {
+  font-size: 0.875rem;
+}
+
+.kx-reader .kx-settings-segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
   background: var(--kx-bg);
   border: 1px solid var(--kx-border);
-  border-radius: calc(var(--kx-radius) / 2);
+  border-radius: calc(var(--kx-radius) * 0.8);
+}
+
+.kx-reader .kx-settings-segment {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 9px 8px;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: var(--kx-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: calc(var(--kx-radius) * 0.6);
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.kx-reader .kx-settings-segment:hover {
+  color: var(--kx-fg);
+  background: var(--kx-border);
+}
+
+.kx-reader .kx-settings-segment:has(input:checked) {
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--kx-accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.kx-reader .kx-settings-segment:has(input:focus-visible) {
+  outline: 2px solid var(--kx-accent);
+  outline-offset: 2px;
+}
+
+.kx-reader .kx-settings-segment input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kx-reader .kx-settings-segment__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kx-reader .kx-settings-segment__label svg {
+  display: block;
 }
 
 .kx-reader .kx-settings-error {

@@ -15,7 +15,18 @@ import type { DeviceClass, ReaderSettings, SettingsCaps } from "./types";
 export type SettingGroup = "Layout" | "Auto scroll" | "Controls";
 
 /**
- * One option in a select-backed setting.
+ * Icon identifiers available to choice options. The label stays the option's
+ * accessible name; the icon replaces it visually.
+ */
+export type SettingOptionIcon =
+  | "progress-left"
+  | "progress-top"
+  | "progress-right"
+  | "progress-bottom"
+  | "progress-off";
+
+/**
+ * One option in a choice-backed setting.
  *
  * @example
  * ```ts
@@ -26,6 +37,8 @@ export interface SettingOption {
   value: string;
   /** English default label; hosts override it through `SettingsPanel` labels. */
   label: string;
+  /** Renders an icon-only segment while `label` remains the accessible name. */
+  icon?: SettingOptionIcon | undefined;
 }
 
 interface SettingFieldBase {
@@ -38,7 +51,7 @@ interface SettingFieldBase {
   when?: ((settings: ReaderSettings) => boolean) | undefined;
 }
 
-/** A setting rendered as a `<select>`. */
+/** A setting rendered as a segmented radio group. */
 export interface SelectSettingField extends SettingFieldBase {
   type: "select";
   options: readonly SettingOption[];
@@ -111,11 +124,11 @@ const STEP_UNIT_OPTIONS: readonly SettingOption[] = [
 ];
 
 const PROGRESS_OPTIONS: readonly SettingOption[] = [
-  { value: "left", label: "Left" },
-  { value: "top", label: "Top" },
-  { value: "right", label: "Right" },
-  { value: "bottom", label: "Bottom" },
-  { value: "off", label: "Off" },
+  { value: "left", label: "Left", icon: "progress-left" },
+  { value: "top", label: "Top", icon: "progress-top" },
+  { value: "right", label: "Right", icon: "progress-right" },
+  { value: "bottom", label: "Bottom", icon: "progress-bottom" },
+  { value: "off", label: "Off", icon: "progress-off" },
 ];
 
 const SCROLL_STEP_OPTIONS: readonly SettingOption[] = [

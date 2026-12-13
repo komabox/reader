@@ -213,7 +213,7 @@ Every string is host-overridable via `messages`. Templates use `{page}` and `{to
 
 ### `ReaderLabels`
 
-`labels.shortcuts` covers the shortcut sheet, with `headings` (`context`, `keys`, `action`) and `rows` keyed by the stable row ids listed in [keyboard.md](keyboard.md). `labels.settings` covers the settings panel through three structural maps: `groups` keyed by `SettingGroup` (`"Layout"`, `"Auto scroll"`, `"Controls"`), `fields` keyed by the setting dot path (such as `"mode"` or `"autoScroll.speed"`), and `options` keyed by select-option value (such as `"double"`). Omitted entries keep the English defaults.
+`labels.shortcuts` covers the shortcut sheet, with `headings` (`context`, `keys`, `action`) and `rows` keyed by the stable row ids listed in [keyboard.md](keyboard.md). `labels.settings` covers the settings panel through three structural maps: `groups` keyed by `SettingGroup` (`"Layout"`, `"Auto scroll"`, `"Controls"`), `fields` keyed by the setting dot path (such as `"mode"` or `"autoScroll.speed"`), and `options` keyed by choice value (such as `"double"`). Omitted entries keep the English defaults.
 
 ```tsx
 <Reader

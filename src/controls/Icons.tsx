@@ -130,6 +130,35 @@ export function PlayIcon(props: IconProps) {
   );
 }
 
+/** Progress-bar placement: a page frame with one highlighted edge. */
+export function ProgressBarIcon({
+  edge,
+  ...props
+}: IconProps & { edge: "left" | "top" | "right" | "bottom" | "off" }) {
+  if (edge === "off") {
+    return (
+      <Icon {...props}>
+        <rect x="3" y="4" width="18" height="16" rx="2" opacity="0.45" strokeWidth={1.5} />
+        <path d="m5 19 14-14" />
+      </Icon>
+    );
+  }
+
+  const bar = {
+    left: { x: 4.5, y: 5.5, width: 3.5, height: 13 },
+    top: { x: 5.5, y: 5.5, width: 13, height: 3.5 },
+    right: { x: 16, y: 5.5, width: 3.5, height: 13 },
+    bottom: { x: 5.5, y: 15, width: 13, height: 3.5 },
+  }[edge];
+
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" opacity="0.45" strokeWidth={1.5} />
+      <rect {...bar} rx="1.25" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
+
 /** Stop auto-advance. */
 export function PauseIcon(props: IconProps) {
   return (

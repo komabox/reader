@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { defaultSettingsFor, SETTINGS_KEY } from "../settings/defaults";
 import { createMemoryStorage, saveSettings } from "../settings/storage";
@@ -74,9 +74,10 @@ describe("Reader settings", () => {
 
     expect(root).toHaveAttribute("data-panel", "settings");
     expect(await screen.findByRole("heading", { name: "Layout" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Reading mode")).toHaveValue("double");
+    const mode = screen.getByRole("radiogroup", { name: "Reading mode" });
+    expect(within(mode).getByRole("radio", { name: "Double page" })).toBeChecked();
 
-    fireEvent.change(screen.getByLabelText("Reading mode"), { target: { value: "single" } });
+    fireEvent.click(within(mode).getByRole("radio", { name: "Single page" }));
 
     expect(root).toHaveAttribute("data-mode", "single");
     await waitFor(() => {
@@ -123,7 +124,8 @@ describe("Reader settings", () => {
     fireEvent.keyDown(window, { key: "s" });
 
     expect(await screen.findByRole("heading", { name: "Disposition" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Mode de lecture")).toHaveValue("double");
+    const mode = screen.getByRole("radiogroup", { name: "Mode de lecture" });
+    expect(within(mode).getByRole("radio", { name: "Double page" })).toBeChecked();
     expect(screen.queryByRole("heading", { name: "Layout" })).not.toBeInTheDocument();
   });
 });

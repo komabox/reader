@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 import { useId } from "react";
+import type { ReactNode } from "react";
 import { setSetting, visibleFields } from "../settings/schema";
-import type { SettingField, SettingGroup } from "../settings/schema";
+import type { SettingField, SettingGroup, SettingOptionIcon } from "../settings/schema";
 import type { DeviceClass, ReaderMessages, ReaderSettings, SettingsCaps } from "../settings/types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import { CloseIcon } from "./CloseIcon";
+import { ProgressBarIcon } from "./Icons";
 
 /**
  * Host overrides for the settings panel's English schema copy. Keys are the
@@ -26,7 +28,7 @@ export interface SettingsPanelLabels {
   groups?: Partial<Record<SettingGroup, string>>;
   /** Field labels keyed by the setting's dot path, such as `"autoScroll.speed"`. */
   fields?: Partial<Record<string, string>>;
-  /** Select option labels keyed by the option value, such as `"double"`. */
+  /** Choice option labels keyed by the option value, such as `"double"`. */
   options?: Partial<Record<string, string>>;
 }
 
@@ -40,7 +42,7 @@ export interface SettingsPanelProps {
    * the Reader passes its merged host messages through this prop.
    */
   messages?: Pick<ReaderMessages, "settings" | "close">;
-  /** Optional copy overrides for groups, fields and select options. */
+  /** Optional copy overrides for groups, fields and choice options. */
   labels?: SettingsPanelLabels | undefined;
   /** Receives the complete, normalized settings object after a change. */
   onChange: (next: ReaderSettings) => void;
@@ -53,6 +55,14 @@ export interface SettingsPanelProps {
 }
 
 const GROUP_ORDER: readonly SettingGroup[] = ["Layout", "Auto scroll", "Controls"];
+
+const OPTION_ICONS: Record<SettingOptionIcon, ReactNode> = {
+  "progress-left": <ProgressBarIcon edge="left" />,
+  "progress-top": <ProgressBarIcon edge="top" />,
+  "progress-right": <ProgressBarIcon edge="right" />,
+  "progress-bottom": <ProgressBarIcon edge="bottom" />,
+  "progress-off": <ProgressBarIcon edge="off" />,
+};
 
 function readValue(settings: ReaderSettings, key: string): unknown {
   let cursor: unknown = settings;
@@ -70,11 +80,11 @@ function formatRangeValue(value: unknown, unit: string | undefined): string {
 
 /**
  * Schema-driven settings panel. Only fields whose visibility rules pass are
- * rendered, grouped under Layout, Auto scroll and Controls. Every control is
- * labelled through `htmlFor`, toggles are real checkboxes, and ranges show their
- * current value with its unit.
+ * rendered, grouped under Layout, Auto scroll and Controls. Toggles are real
+ * checkboxes, choice fields are native radio groups styled as segmented
+ * controls, and ranges show their current value with its unit.
  *
- * The schema ships English labels; hosts can override groups, fields and select
+ * The schema ships English labels; hosts can override groups, fields and choice
  * options through {@link SettingsPanelProps.labels} without touching the
  * frozen {@link ReaderMessages} contract.
  *
@@ -134,21 +144,42 @@ export function SettingsPanel({
     }
 
     if (field.type === "select") {
+      const labelId = `${id}-label`;
       return (
-        <div className="kx-settings-row" key={field.key}>
-          <label htmlFor={id}>{fieldLabel(field)}</label>
-          <select
+        <div className="kx-settings-row kx-settings-row--segmented" key={field.key}>
+          <span id={labelId} className="kx-settings-label">
+            {fieldLabel(field)}
+          </span>
+          <div
             id={id}
-            className="kx-settings-select"
-            value={typeof value === "string" ? value : ""}
-            onChange={(event) => emit(field.key, event.target.value)}
+            className="kx-settings-segmented"
+            role="radiogroup"
+            aria-labelledby={labelId}
           >
-            {field.options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {optionLabel(option.value, option.label)}
-              </option>
-            ))}
-          </select>
+            {field.options.map((option, index) => {
+              const optionId = `${id}-option-${index}`;
+              const label = optionLabel(option.value, option.label);
+              const icon = option.icon === undefined ? undefined : OPTION_ICONS[option.icon];
+              return (
+                <label
+                  className="kx-settings-segment"
+                  key={option.value}
+                  title={icon === undefined ? undefined : label}
+                >
+                  <input
+                    id={optionId}
+                    type="radio"
+                    name={id}
+                    value={option.value}
+                    checked={value === option.value}
+                    onChange={() => emit(field.key, option.value)}
+                  />
+                  <span className="kx-settings-segment__label">{icon ?? label}</span>
+                  {icon === undefined ? null : <span className="kx-sr-only">{label}</span>}
+                </label>
+              );
+            })}
+          </div>
         </div>
       );
     }

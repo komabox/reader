@@ -94,9 +94,9 @@ describe("Reader panels", () => {
     });
     fireEvent.keyDown(window, { key: "s" });
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
-    const select = within(dialog).getByLabelText("Reading mode");
+    const control = within(dialog).getByRole("radio", { name: "Double page" });
     act(() => {
-      select.focus();
+      control.focus();
     });
 
     const escapeEvent = new KeyboardEvent("keydown", {
@@ -104,7 +104,7 @@ describe("Reader panels", () => {
       bubbles: true,
       cancelable: true,
     });
-    fireEvent(select, escapeEvent);
+    fireEvent(control, escapeEvent);
 
     expect(escapeEvent.defaultPrevented).toBe(true);
     expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();

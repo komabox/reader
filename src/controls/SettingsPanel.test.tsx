@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { defaultSettingsFor } from "../settings/defaults";
@@ -80,10 +80,28 @@ describe("SettingsPanel", () => {
     expect(screen.getByRole("heading", { name: "Auto scroll" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Controls" })).toBeInTheDocument();
 
-    expect(screen.getByLabelText("Reading mode")).toHaveValue("double");
-    expect(screen.getByLabelText("Page order")).toHaveValue("ltr");
+    const mode = screen.getByRole("radiogroup", { name: "Reading mode" });
+    expect(within(mode).getByRole("radio", { name: "Double page" })).toBeChecked();
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Page order" })).getByRole("radio", {
+        name: "Left to right",
+      }),
+    ).toBeChecked();
     expect(screen.getByLabelText("Speed")).toHaveValue("120");
-    expect(screen.getByLabelText("Progress bar position")).toHaveValue("left");
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Progress bar position" })).getByRole("radio", {
+        name: "Left",
+      }),
+    ).toBeChecked();
+  });
+
+  it("keeps icon-only progress bar choices labelled for assistive tech", () => {
+    renderPanel();
+
+    const group = screen.getByRole("radiogroup", { name: "Progress bar position" });
+    for (const name of ["Left", "Top", "Right", "Bottom", "Off"]) {
+      expect(within(group).getByRole("radio", { name })).toBeInTheDocument();
+    }
   });
 
   it("marks the dialog as modal", () => {
@@ -127,7 +145,11 @@ describe("SettingsPanel", () => {
 
     rerenderPanel(makeSettings({ mode: "strip", stripWidth: 70, gap: 4 }));
 
-    expect(screen.getByLabelText("Reading mode")).toHaveValue("strip");
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Reading mode" })).getByRole("radio", {
+        name: "Long strip",
+      }),
+    ).toBeChecked();
     expect(screen.getByLabelText<HTMLInputElement>("Gap between pages").value).toBe("4");
     expect(screen.getByText("4px")).toBeInTheDocument();
     expect(screen.getByLabelText<HTMLInputElement>("Strip width").value).toBe("70");
@@ -140,6 +162,11 @@ describe("SettingsPanel", () => {
 
     rerenderPanel(makeSettings({ mode: "double", offsetDoublePage: true }));
 
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Reading mode" })).getByRole("radio", {
+        name: "Double page",
+      }),
+    ).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Offset double pages" })).toBeChecked();
   });
 
@@ -155,11 +182,11 @@ describe("SettingsPanel", () => {
     );
   });
 
-  it("notifies select changes with normalized settings and preserves peers", async () => {
+  it("notifies choice changes with normalized settings and preserves peers", async () => {
     const user = userEvent.setup();
     const { onChange } = renderPanel();
 
-    await user.selectOptions(screen.getByLabelText("Reading mode"), "single");
+    await user.click(screen.getByRole("radio", { name: "Single page" }));
 
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -175,14 +202,16 @@ describe("SettingsPanel", () => {
 
     expect(screen.queryByLabelText("Gap between pages")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Strip width")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Image size (strip)")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("radiogroup", { name: "Image size (strip)" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Turn the page every")).toBeInTheDocument();
 
     rerenderPanel(makeSettings({ mode: "strip", stripImageSize: "fit-width" }));
 
     expect(screen.getByLabelText("Gap between pages")).toBeInTheDocument();
     expect(screen.getByLabelText("Strip width")).toBeInTheDocument();
-    expect(screen.getByLabelText("Image size (strip)")).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Image size (strip)" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Offset double pages")).not.toBeInTheDocument();
   });
 
@@ -216,10 +245,10 @@ describe("SettingsPanel", () => {
 
     expect(screen.getByRole("heading", { name: "Disposition" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Layout" })).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Mode de lecture")).toHaveValue("double");
+    const mode = screen.getByRole("radiogroup", { name: "Mode de lecture" });
+    expect(within(mode).getByRole("radio", { name: "Double page" })).toBeChecked();
+    expect(within(mode).getByRole("radio", { name: "Page simple" })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Décaler les doubles pages" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Double page" })).toHaveAttribute("value", "double");
-    expect(screen.getByRole("option", { name: "Page simple" })).toHaveAttribute("value", "single");
   });
 
   it("uses unique control ids for multiple panels on one page", () => {
@@ -244,13 +273,18 @@ describe("SettingsPanel", () => {
       </>,
     );
 
-    const modes = screen.getAllByLabelText<HTMLSelectElement>("Reading mode");
+    const modes = screen.getAllByRole("radiogroup", { name: "Reading mode" });
     const first = modes[0];
     const second = modes[1];
 
     expect(modes).toHaveLength(2);
-    expect(first?.id).toBeTruthy();
-    expect(second?.id).toBeTruthy();
-    expect(first?.id).not.toBe(second?.id);
+    if (!first || !second) throw new Error("expected two reading-mode groups");
+
+    const firstId = within(first).getByRole("radio", { name: "Double page" }).id;
+    const secondId = within(second).getByRole("radio", { name: "Double page" }).id;
+
+    expect(firstId).toBeTruthy();
+    expect(secondId).toBeTruthy();
+    expect(firstId).not.toBe(secondId);
   });
 });
