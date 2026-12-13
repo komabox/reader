@@ -241,7 +241,7 @@ The root is `.kx-reader` with `role="region"`, `aria-label={messages.readerRegio
 - `data-direction="ltr" | "rtl"`
 - `data-chrome="visible" | "hidden"`
 - `data-progress="left" | "top" | "right" | "bottom" | "off"`
-- `data-panel="rail" | "settings" | "chapters" | "comments" | "shortcuts"`
+- `data-panel="settings" | "chapters" | "comments" | "shortcuts"`
 - `data-fullscreen="true"` when this reader owns fullscreen
 - `data-reduced-motion="true"` when the OS asks for reduced motion
 

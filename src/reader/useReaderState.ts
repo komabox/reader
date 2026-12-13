@@ -29,10 +29,10 @@ const WATCHDOG_TICK_MS = 1000;
  *
  * @example
  * ```ts
- * const panel: ReaderPanel = "rail";
+ * const panel: ReaderPanel = "settings";
  * ```
  */
-export type ReaderPanel = "rail" | "settings" | "chapters" | "comments" | "shortcuts";
+export type ReaderPanel = "settings" | "chapters" | "comments" | "shortcuts";
 
 function resolveLocalStorage(): ReaderStorage | null {
   if (typeof window === "undefined") return null;
@@ -192,11 +192,6 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const [chromeVisible, setChromeVisible] = useState(true);
   const [panel, setPanel] = useState<ReaderPanel | null>(null);
   const [endCardOpen, setEndCardOpen] = useState(false);
-  const panelRef = useRef<ReaderPanel | null>(panel);
-  panelRef.current = panel;
-  // Remember when a panel replaced the rail so closing it can return to the
-  // still-mounted rail, keeping the triggering button available for focus.
-  const panelOriginRef = useRef<ReaderPanel | null>(null);
   const watchdogMs = props.watchdogMs ?? DEFAULT_WATCHDOG_MS;
   const chapterKey = chapter?.id ?? null;
 
@@ -271,17 +266,14 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   }, []);
 
   const openPanel = useCallback((next: ReaderPanel) => {
-    panelOriginRef.current = next === "rail" ? null : panelRef.current;
     setPanel(next);
-    // Panels and the rail live inside the chrome overlay; opening one must not
-    // leave it visibility-hidden when a tap previously hid the chrome.
+    // Panels live inside the chrome overlay; opening one must not leave it
+    // visibility-hidden when the chrome was previously hidden.
     setChromeVisible(true);
   }, []);
 
   const closePanel = useCallback(() => {
-    const origin = panelOriginRef.current;
-    panelOriginRef.current = null;
-    setPanel(origin === "rail" ? "rail" : null);
+    setPanel(null);
   }, []);
 
   const jumpToSpread = useCallback(

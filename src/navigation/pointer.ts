@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef } from "react";
  *
  * @example
  * ```tsx
- * usePointerTap({ onSingleTap: toggleChrome, onDoubleTap: openRail });
+ * usePointerTap({ onSingleTap: undefined, onDoubleTap: toggleChrome });
  * ```
  */
 export interface PointerTapOptions {
@@ -57,8 +57,7 @@ export interface PointerTapHandlers {
  * @example
  * ```tsx
  * const { onClick } = usePointerTap({
- *   onSingleTap: () => toggleChrome(),
- *   onDoubleTap: () => openPanel("rail"),
+ *   onDoubleTap: () => toggleChrome(),
  * });
  * ```
  */

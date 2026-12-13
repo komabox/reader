@@ -150,7 +150,7 @@ export function Reader(props: ReaderProps) {
   // shortcuts.
   const rootRef = useRef<HTMLDivElement | null>(null);
   const panelLayerRef = useRef<HTMLDivElement | null>(null);
-  const panelOpen = panel !== null && panel !== "rail";
+  const panelOpen = panel !== null;
   const rotationMessageRef = useRef(messages.rotationLockFailed);
   rotationMessageRef.current = messages.rotationLockFailed;
   const rotationEnabled = settings.lockRotation && caps.rotationLock;
@@ -415,12 +415,7 @@ export function Reader(props: ReaderProps) {
   const handleTapZone = useCallback(
     (zone: "left" | "middle" | "right", detail: number) => {
       if (zone === "middle") {
-        if (detail >= 2) {
-          if (panel === "rail") closePanel();
-          else openPanel("rail");
-        } else {
-          toggleChrome();
-        }
+        if (detail >= 2) toggleChrome();
         return;
       }
       // Strip mode has no page-turn tap zones; edges scroll naturally instead.
@@ -428,7 +423,7 @@ export function Reader(props: ReaderProps) {
       const forward = settings.direction === "rtl" ? zone === "left" : zone === "right";
       turn(forward ? "next" : "prev");
     },
-    [closePanel, openPanel, panel, settings.direction, settings.mode, toggleChrome, turn],
+    [settings.direction, settings.mode, toggleChrome, turn],
   );
 
   const theme = props.theme ?? "dark";
@@ -670,13 +665,13 @@ export function Reader(props: ReaderProps) {
   const keyContext: KeyContext = {
     mode: settings.mode,
     direction: settings.direction,
-    // The rail is a non-modal toolbar, so shortcuts stay live while it is open.
+    // Docked chrome is not modal: shortcuts stay live while it is visible.
     panelOpen,
   };
   useKeyboard({
     context: keyContext,
     onAction: handleAction,
-    escapeEnabled: fullscreen || panel === "rail",
+    escapeEnabled: fullscreen,
   });
   const pointerHandlers = useSwipe({
     enabled: settings.mode !== "strip" && settings.swipeToTurnPages,

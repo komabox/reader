@@ -187,9 +187,7 @@ describe("Reader keyboard navigation", () => {
   it("does not swallow Escape without a panel but closes an open panel", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
-    const stage = getStage(container);
     const root = readerRoot(container);
-    mockRect(stage, 900, 600);
 
     const idle = new KeyboardEvent("keydown", {
       key: "Escape",
@@ -200,9 +198,9 @@ describe("Reader keyboard navigation", () => {
     expect(idle.defaultPrevented).toBe(false);
     expect(root).not.toHaveAttribute("data-panel");
 
-    tap(stage, 450, 1);
-    tap(stage, 450, 2);
-    expect(root).toHaveAttribute("data-panel", "rail");
+    fireEvent.keyDown(window, { key: "s" });
+    await screen.findByRole("dialog", { name: "Settings" });
+    expect(root).toHaveAttribute("data-panel", "settings");
 
     const open = new KeyboardEvent("keydown", {
       key: "Escape",
@@ -229,7 +227,7 @@ describe("Reader pointer navigation", () => {
     expect(activeSpread(container)).toBe("0");
   });
 
-  it("toggles chrome on a single middle tap after the double-tap delay", async () => {
+  it("ignores a single middle tap", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
     const stage = getStage(container);
@@ -239,26 +237,18 @@ describe("Reader pointer navigation", () => {
     vi.useFakeTimers();
     try {
       fireEvent.click(stage, { clientX: 450, detail: 1 });
-      expect(root).toHaveAttribute("data-chrome", "visible");
 
       act(() => {
         vi.advanceTimersByTime(300);
       });
 
-      expect(root).toHaveAttribute("data-chrome", "hidden");
-
-      // The progress track is not part of the auto-hiding chrome: it stays in
-      // the DOM outside `.kx-chrome`, so it is visible and interactive.
-      const progress = container.querySelector(".kx-progress");
-      expect(progress).not.toBeNull();
-      expect(progress?.closest(".kx-chrome")).toBeNull();
-      expect(screen.getByRole("button", { name: "Jump to page 1" })).toBeInTheDocument();
+      expect(root).toHaveAttribute("data-chrome", "visible");
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("opens the toolbar rail on a double middle tap without a duplicate single action", async () => {
+  it("toggles the chrome on a double middle tap without a duplicate single action", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
     const stage = getStage(container);
@@ -270,7 +260,7 @@ describe("Reader pointer navigation", () => {
       tap(stage, 450, 1);
       tap(stage, 450, 2);
 
-      expect(root).toHaveAttribute("data-panel", "rail");
+      expect(root).toHaveAttribute("data-chrome", "hidden");
       // The rail is a lazy chunk, so let its module promise settle.
       await act(async () => {});
       expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
@@ -281,14 +271,13 @@ describe("Reader pointer navigation", () => {
         vi.advanceTimersByTime(300);
       });
 
-      expect(root).toHaveAttribute("data-panel", "rail");
-      expect(root).toHaveAttribute("data-chrome", "visible");
+      expect(root).toHaveAttribute("data-chrome", "hidden");
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("keeps shortcuts live with the rail open and closes it with a second double tap", async () => {
+  it("keeps shortcuts live while the chrome is hidden and restores it with a second double tap", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
     const stage = getStage(container);
@@ -297,45 +286,21 @@ describe("Reader pointer navigation", () => {
 
     tap(stage, 450, 1);
     tap(stage, 450, 2);
-    expect(root).toHaveAttribute("data-panel", "rail");
+    expect(root).toHaveAttribute("data-chrome", "hidden");
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(activeSpread(container)).toBe("1");
-    expect(root).toHaveAttribute("data-panel", "rail");
+    expect(root).toHaveAttribute("data-chrome", "hidden");
+
+    // The progress track stays outside the chrome and remains interactive.
+    const progress = container.querySelector(".kx-progress");
+    expect(progress).not.toBeNull();
+    expect(progress?.closest(".kx-chrome")).toBeNull();
+    expect(screen.getByRole("button", { name: "Jump to page 3" })).toBeInTheDocument();
 
     tap(stage, 450, 1);
     tap(stage, 450, 2);
-    expect(root).not.toHaveAttribute("data-panel");
-  });
-
-  it("shows the chrome again when the rail opens from a hidden state", async () => {
-    const { container } = render(<Reader source={makeSource()} storage={null} />);
-    await screen.findByAltText("page-1.jpg");
-    const stage = getStage(container);
-    const root = readerRoot(container);
-    mockRect(stage, 900, 600);
-
-    vi.useFakeTimers();
-    try {
-      fireEvent.click(stage, { clientX: 450, detail: 1 });
-      act(() => {
-        vi.advanceTimersByTime(300);
-      });
-      expect(root).toHaveAttribute("data-chrome", "hidden");
-
-      tap(stage, 450, 1);
-      tap(stage, 450, 2);
-
-      expect(root).toHaveAttribute("data-panel", "rail");
-      expect(root).toHaveAttribute("data-chrome", "visible");
-
-      act(() => {
-        vi.advanceTimersByTime(300);
-      });
-      expect(root).toHaveAttribute("data-chrome", "visible");
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(root).toHaveAttribute("data-chrome", "visible");
   });
 
   it("cancels a pending middle tap when a swipe begins", async () => {

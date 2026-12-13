@@ -56,7 +56,7 @@ export interface UseSwipeOptions {
  * Pointer handlers for a paged stage. Tracks pointer down/up, resolves swipes
  * through {@link resolveSwipe}, maps taps through {@link tapZone}, suppresses
  * the browser's synthesized click after a swipe, and defers middle-zone taps so
- * a double tap can open the rail instead of toggling chrome twice.
+ * a double tap can toggle the chrome without also firing the single action.
  *
  * @example
  * ```tsx

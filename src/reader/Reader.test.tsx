@@ -607,15 +607,7 @@ describe("Reader", () => {
     const { container } = render(<Reader source={source} storage={storage} />);
 
     await screen.findByAltText("page-1.jpg");
-    const stage = container.querySelector<HTMLElement>(".kx-paged");
-    if (stage === null) throw new Error("paged stage not rendered");
-    mockRect(stage, 900, 600);
-
-    fireEvent.click(stage, { clientX: 450, detail: 1 });
-    fireEvent.click(stage, { clientX: 450, detail: 2 });
-
     const root = readerRoot(container);
-    expect(root).toHaveAttribute("data-panel", "rail");
 
     fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
 
@@ -635,7 +627,7 @@ describe("Reader", () => {
 
   it("passes host messages into the settings panel", async () => {
     const source = makeSource();
-    const { container } = render(
+    render(
       <Reader
         source={source}
         storage={null}
@@ -644,12 +636,6 @@ describe("Reader", () => {
     );
 
     await screen.findByAltText("page-1.jpg");
-    const stage = container.querySelector<HTMLElement>(".kx-paged");
-    if (stage === null) throw new Error("paged stage not rendered");
-    mockRect(stage, 900, 600);
-
-    fireEvent.click(stage, { clientX: 450, detail: 1 });
-    fireEvent.click(stage, { clientX: 450, detail: 2 });
 
     fireEvent.click(await screen.findByRole("button", { name: "Réglages" }));
 
@@ -728,7 +714,7 @@ describe("Reader", () => {
     expect(container.querySelectorAll(".kx-strip-page")).toHaveLength(4);
   });
 
-  it("opens the toolbar rail on a double middle tap in strip mode", async () => {
+  it("toggles the chrome on a double middle tap in strip mode", async () => {
     TestIntersectionObserver.instances = [];
     vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
     const { container } = render(
@@ -743,7 +729,7 @@ describe("Reader", () => {
     tap(strip, 450, 1);
     tap(strip, 450, 2);
 
-    expect(readerRoot(container)).toHaveAttribute("data-panel", "rail");
+    expect(readerRoot(container)).toHaveAttribute("data-chrome", "hidden");
   });
 
   it("does not turn pages from strip edge taps", async () => {

@@ -36,20 +36,6 @@ function readerRoot(container: HTMLElement): HTMLElement {
   return root;
 }
 
-function mockRect(element: Element, width: number, height: number): void {
-  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
-    x: 0,
-    y: 0,
-    top: 0,
-    left: 0,
-    right: width,
-    bottom: height,
-    width,
-    height,
-    toJSON: () => ({}),
-  } as DOMRect);
-}
-
 let fullscreenElement: Element | null = null;
 let exitFullscreenMock: ReturnType<typeof vi.fn>;
 const fullscreenElementDescriptor = Object.getOwnPropertyDescriptor(document, "fullscreenElement");
@@ -165,12 +151,7 @@ describe("Reader panels", () => {
   it("restores focus to the rail trigger after closing settings", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
-    const stage = container.querySelector<HTMLElement>(".kx-paged");
-    if (stage === null) throw new Error("paged stage not rendered");
-    mockRect(stage, 900, 600);
 
-    fireEvent.click(stage, { clientX: 450, detail: 1 });
-    fireEvent.click(stage, { clientX: 450, detail: 2 });
     const gear = await screen.findByRole("button", { name: "Settings" });
     gear.focus();
     fireEvent.click(gear);
@@ -261,11 +242,6 @@ describe("Reader panels", () => {
   it("wires the rail fullscreen button to the fullscreen helpers", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
-    const stage = container.querySelector<HTMLElement>(".kx-paged");
-    if (stage === null) throw new Error("paged stage not rendered");
-    mockRect(stage, 900, 600);
-    fireEvent.click(stage, { clientX: 450, detail: 1 });
-    fireEvent.click(stage, { clientX: 450, detail: 2 });
 
     const request = mockRequestFullscreen(readerRoot(container));
     const button = await screen.findByRole("button", { name: "Enter fullscreen" });
