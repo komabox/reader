@@ -77,34 +77,36 @@ The package entry stays under the 45 kB entry/initial-closure budget enforced by
 
 ## Releasing
 
-This repository uses [Changesets](https://github.com/changesets/changesets) and two GitHub Actions workflows.
+Releases are manual; there is no automated versioning or publish workflow.
 
-1. Add a changeset to the pull request that changes behaviour:
+1. Bump `version` in `package.json` by hand (semver).
+2. From a clean `main` checkout, run the full verification sequence:
 
    ```bash
-   pnpm changeset
+   pnpm install --frozen-lockfile
+   pnpm lint
+   pnpm typecheck
+   pnpm test --coverage
+   pnpm build
+   pnpm exec publint
+   pnpm exec attw --pack .
+   pnpm --dir examples/basic build
+   pnpm --dir examples/basic test
    ```
 
-   Choose the bump (`patch`, `minor` or `major`) and write a one-line summary, then commit the generated file under `.changeset/` with the change.
+3. Publish:
 
-2. `CI` runs on every push and pull request: install, lint, typecheck, tests with coverage, build, `publint`, `attw`, and the example consumer's build and tests.
+   ```bash
+   pnpm release
+   ```
 
-3. `Release` runs on every push to `main`. When a push contains changesets, `changesets/action` opens or updates a **chore: version packages** pull request with bumped versions and a generated `CHANGELOG.md`. Merging that pull request runs `pnpm run release` (`pnpm build && changeset publish`), so the bundle is rebuilt with the bumped version before publishing to npm with a provenance attestation and creating the GitHub release. The workflow passes `pnpm run release` as a single command because `changesets/action` executes its `publish` input without a shell; the `&&` lives inside the `release` script instead. `pnpm check:release` asserts that shape in CI and in the release workflow.
+   `pnpm release` builds the package and runs `pnpm publish`, which picks up `publishConfig.access: "public"` from `package.json`.
 
-### Secrets and permissions
+`CI` runs on every push and pull request: install, lint, typecheck, tests with coverage, build, `publint`, `attw`, and the example consumer's build and tests.
 
-The `Release` workflow requires the repository secret `NPM_TOKEN`: an npm automation or granular token with publish rights for the `@erid3` scope. The workflow exposes that secret to the publish step as the `NODE_AUTH_TOKEN` environment variable; `actions/setup-node` with `registry-url: https://registry.npmjs.org` writes the `.npmrc` entry that reads that variable for authentication. The workflow requests `id-token: write` so npm can attach the provenance attestation (also enabled by `publishConfig.provenance` in `package.json`), plus `contents: write` and `pull-requests: write` so the action can push the version commit and open the release pull request.
+### Authentication
 
-Add the token under **Settings → Secrets and variables → Actions → New repository secret**. Never commit it. The repository must also allow GitHub Actions to create pull requests (**Settings → Actions → General**).
-
-To publish manually from a clean `main` checkout:
-
-```bash
-pnpm install --frozen-lockfile
-pnpm release
-```
-
-`pnpm release` builds the package first, then publishes with `changeset publish`.
+Publishing requires npm credentials with rights for the `@erid3` scope, for example through `npm login` or an `NPM_TOKEN` in your local `.npmrc`. Never commit tokens or credentials.
 
 ## License
 

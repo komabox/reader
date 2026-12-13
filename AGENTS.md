@@ -32,7 +32,6 @@ pnpm build                       # vite build + d.ts emit + guards
 pnpm pack:check                  # build + npm pack --dry-run
 pnpm exec publint                # package export check
 pnpm exec attw --pack .          # published types check
-pnpm check:release               # release-command guard
 ```
 
 The example consumer builds against the built package via `workspace:*`.
@@ -52,7 +51,6 @@ pnpm --dir examples/basic test
 Run the CI-equivalent sequence, in this order, and report actual output:
 
 ```bash
-pnpm check:release
 pnpm lint
 pnpm typecheck
 pnpm test --coverage
@@ -111,7 +109,7 @@ contract, and releasing.
   strip it.
 - **Version:** `version` is injected from `package.json` through the Vite
   `__KOMABOX_VERSION__` define (mirrored in `vitest.config.ts`). Never hardcode
-  a version; update `package.json` via changesets.
+  a version; bump `package.json` by hand before publishing.
 - **Dependencies:** React and React DOM are peer dependencies and build
   externals. Do not add runtime dependencies; new dev dependencies need a
   clear justification.
@@ -129,8 +127,8 @@ contract, and releasing.
   announcements, reduced-motion behavior, and screen-reader labels. Existing
   `*.a11y.test.tsx` and focus-trap tests guard this.
 - **Public API:** changes to exports, props, `ReaderSource`, settings, or the
-  DOM contract are breaking unless additive. Update `docs/` and add a
-  changeset for behavior changes.
+  DOM contract are breaking unless additive. Update `docs/` for behavior
+  changes.
 
 ## Testing conventions
 
@@ -159,17 +157,10 @@ contract, and releasing.
 - Follow the existing Conventional Commit style (`feat:`, `fix:`, `docs:`,
   `chore:`, `test:`).
 - Do not commit or push unless the user asks. Never commit ignored files.
-- This project uses Changesets. Add a changeset for any user-visible change:
-
-  ```bash
-  pnpm changeset
-  ```
-
-  Commit the generated `.changeset/*.md` file with the change.
-- The release workflow runs on pushes to `main` and invokes `changesets/action`.
-  Its `publish` input must remain a **single shell-free command**
-  (`pnpm run release`), because the action does not use a shell. `pnpm release`
-  performs `pnpm build && changeset publish`; `pnpm check:release` enforces
-  this shape. Do not inline `&&` into the workflow.
-- Publishing requires the `NPM_TOKEN` repository secret and should only happen
-  from merged `main`, never from a feature branch.
+- Versioning is manual: bump `version` in `package.json`, then run
+  `pnpm release` (`pnpm build && pnpm publish`) from a clean `main` checkout.
+  The build injects that version into the bundle and
+  `scripts/check-version.mjs` verifies it.
+- Publishing requires npm credentials for the `@erid3` scope and should only
+  happen from merged `main`, never from a feature branch.
+- CI runs on every push and pull request; there is no release workflow.
