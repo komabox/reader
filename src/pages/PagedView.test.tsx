@@ -9,7 +9,8 @@ import { defaultSettingsFor } from "../settings/defaults";
 import type { ReaderSettings } from "../settings/types";
 import type { ReaderChapter } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
-import { PagedView, type PagedViewProps } from "./PagedView";
+import { PagedView } from "./PagedView";
+import type { PagedViewProps } from "./PagedView";
 import type { PageLoadState } from "./pageState";
 
 function makeChapter(pageCount: number): ReaderChapter {

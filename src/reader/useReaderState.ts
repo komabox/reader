@@ -6,10 +6,11 @@ import {
   buildSpreads,
   isLandscapePage,
   readingPageForSpread,
-  type Spread,
   spreadIndexForPage,
 } from "../layout/spreads";
-import { type PageLoadState, PageLoadTracker } from "../pages/pageState";
+import type { Spread } from "../layout/spreads";
+import { PageLoadTracker } from "../pages/pageState";
+import type { PageLoadState } from "../pages/pageState";
 import { defaultSettingsFor, SETTINGS_KEY } from "../settings/defaults";
 import { detectDeviceClass } from "../settings/device";
 import { normalizeSettings } from "../settings/normalize";

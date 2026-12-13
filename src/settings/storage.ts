@@ -4,7 +4,8 @@
 import type { ReaderStorage } from "../types";
 import { defaultSettingsFor } from "./defaults";
 import { normalizeSettings } from "./normalize";
-import { type DeviceClass, type ReaderSettings, SETTINGS_VERSION } from "./types";
+import { SETTINGS_VERSION } from "./types";
+import type { DeviceClass, ReaderSettings } from "./types";
 
 type SettingsRecord = Record<string, unknown>;
 

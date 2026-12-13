@@ -1,7 +1,8 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { type DeviceClass, type ReaderSettings, SETTINGS_VERSION } from "./types";
+import { SETTINGS_VERSION } from "./types";
+import type { DeviceClass, ReaderSettings } from "./types";
 
 export const SETTINGS_KEY = "komabox.reader.settings.v1";
 

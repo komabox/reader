@@ -11,7 +11,8 @@ import type { ReaderChapter, ReaderPage } from "../types";
 import { cacheBustUrl } from "./cacheBust";
 import { PageImage } from "./PageImage";
 import type { PageLoadState } from "./pageState";
-import { type BlobCache, useBlobCache } from "./useBlobCache";
+import { useBlobCache } from "./useBlobCache";
+import type { BlobCache } from "./useBlobCache";
 
 /**
  * Props for {@link PagedView}.

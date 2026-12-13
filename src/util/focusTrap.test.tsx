@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { type ReactElement, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { useFocusTrap } from "./focusTrap";
 

@@ -9,7 +9,8 @@ import type { ReaderSettings } from "../settings/types";
 import type { ReaderChapter } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import type { PageLoadState } from "./pageState";
-import { StripView, type StripViewProps } from "./StripView";
+import { StripView } from "./StripView";
+import type { StripViewProps } from "./StripView";
 
 interface FakeEntryInit {
   target: Element;

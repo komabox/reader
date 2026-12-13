@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 import { defaultSettingsFor } from "./defaults";
-import { type DeviceClass, type ReaderSettings, SETTINGS_VERSION } from "./types";
+import { SETTINGS_VERSION } from "./types";
+import type { DeviceClass, ReaderSettings } from "./types";
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);

@@ -1,7 +1,8 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { type RefObject, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { RefObject } from "react";
 
 /**
  * Elements that can receive keyboard focus inside a trapped panel. Elements

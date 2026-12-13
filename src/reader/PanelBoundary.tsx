@@ -1,7 +1,8 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { Component, type ReactNode, type RefObject, Suspense, useEffect } from "react";
+import { Component, Suspense, useEffect } from "react";
+import type { ReactNode, RefObject } from "react";
 import { CloseIcon } from "../controls/CloseIcon";
 import { focusFirstWithin } from "../util/focusTrap";
 

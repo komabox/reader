@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 import { useEffect, useRef } from "react";
-import { type KeyContext, type KeyInput, type ReaderAction, resolveKeyAction } from "./keys";
+import { resolveKeyAction } from "./keys";
+import type { KeyContext, KeyInput, ReaderAction } from "./keys";
 
 /** Elements whose own keyboard behaviour must win over reader shortcuts. */
 const INTERACTIVE_SELECTOR = [

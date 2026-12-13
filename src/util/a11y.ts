@@ -1,7 +1,8 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { createElement, type ReactNode, useCallback, useState } from "react";
+import { createElement, useCallback, useState } from "react";
+import type { ReactNode } from "react";
 
 /**
  * Replace the text currently held by an announcer's live region.

@@ -2,12 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 import { useId } from "react";
-import {
-  type SettingField,
-  type SettingGroup,
-  setSetting,
-  visibleFields,
-} from "../settings/schema";
+import { setSetting, visibleFields } from "../settings/schema";
+import type { SettingField, SettingGroup } from "../settings/schema";
 import type { DeviceClass, ReaderMessages, ReaderSettings, SettingsCaps } from "../settings/types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import { CloseIcon } from "./CloseIcon";

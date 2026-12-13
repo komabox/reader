@@ -1,7 +1,8 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import type { ReaderSettings } from "../settings/types";
 import { advanceContinuous, autoIntervalMs, pageTurnIntervalMs } from "./autoAdvance";
 

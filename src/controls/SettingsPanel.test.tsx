@@ -6,7 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { defaultSettingsFor } from "../settings/defaults";
 import type { ReaderMessages, ReaderSettings, SettingsCaps } from "../settings/types";
-import { SettingsPanel, type SettingsPanelLabels } from "./SettingsPanel";
+import { SettingsPanel } from "./SettingsPanel";
+import type { SettingsPanelLabels } from "./SettingsPanel";
 
 const DESKTOP: SettingsCaps = { rotationLock: true, coarsePointer: false };
 
