@@ -44,8 +44,11 @@ export interface PageImageProps {
   messages: ReaderMessages;
   /** Request another load attempt for a failed page. */
   onRetry: () => void;
-  /** The browser finished decoding the page image. */
-  onLoad: () => void;
+  /**
+   * The browser finished decoding the page image, with its intrinsic size so
+   * callers without metadata (Komabox) can correct a placeholder aspect box.
+   */
+  onLoad: (size: { width: number; height: number }) => void;
   /** The browser failed to fetch or decode the page image. */
   onError: () => void;
   /**
@@ -109,7 +112,17 @@ export function PageImage({
       data-page={pageNumber}
       style={style}
     >
-      {showImage ? <img src={src} alt={alt} onLoad={onLoad} onError={onError} /> : null}
+      {showImage ? (
+        <img
+          src={src}
+          alt={alt}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            onLoad({ width: naturalWidth, height: naturalHeight });
+          }}
+          onError={onError}
+        />
+      ) : null}
       <p className="kx-page__status" aria-live={announce ? "polite" : undefined}>
         {state === "loading" ? formatMessage(messages.loadingPage, { page }) : ""}
       </p>

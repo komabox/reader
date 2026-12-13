@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import type * as React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { readerCssVars } from "../layout/cssVars";
 import type { ReaderMessages, ReaderSettings } from "../settings/types";
 import type { ReaderChapter, ReaderPage } from "../types";
@@ -90,8 +90,12 @@ function reservedAspect(page: ReaderPage): string {
  * their known intrinsic width so a small image does not sit in a wide blank box;
  * fit-width/fit-height let CSS derive the box from the strip width or viewport.
  */
-function pageStyle(page: ReaderPage, fit: ReaderSettings["stripImageSize"]): React.CSSProperties {
-  const style: React.CSSProperties = { aspectRatio: reservedAspect(page) };
+function pageStyle(
+  page: ReaderPage,
+  fit: ReaderSettings["stripImageSize"],
+  measuredAspect: string | undefined,
+): React.CSSProperties {
+  const style: React.CSSProperties = { aspectRatio: measuredAspect ?? reservedAspect(page) };
   if (fit === "original") {
     // Known intrinsic width caps the reserved box; dimension-less pages keep the
     // strip-width fallback so they still reserve space inside the strip.
@@ -116,6 +120,8 @@ interface MountedPageProps {
   onFailed: (page: number) => void;
   onRetry: (page: number) => void;
   onStart: ((page: number) => void) | undefined;
+  /** Reports the decoded image's intrinsic size for aspect correction. */
+  onIntrinsicSize: (page: number, size: { width: number; height: number }) => void;
 }
 
 /**
@@ -135,6 +141,7 @@ function MountedPage({
   onFailed,
   onRetry,
   onStart,
+  onIntrinsicSize,
 }: MountedPageProps) {
   const [src, setSrc] = useState<string | null>(() => peek(url) ?? null);
   const callbacksRef = useRef({ onLoaded, onFailed });
@@ -192,7 +199,10 @@ function MountedPage({
       messages={messages}
       announce={false}
       onRetry={() => onRetry(page.index)}
-      onLoad={() => callbacksRef.current.onLoaded(page.index)}
+      onLoad={(size) => {
+        callbacksRef.current.onLoaded(page.index);
+        onIntrinsicSize(page.index, size);
+      }}
       onError={() => callbacksRef.current.onFailed(page.index)}
     />
   );
@@ -223,9 +233,23 @@ export function StripView({
 }: StripViewProps) {
   const { getOrLoad, peek } = useBlobCache();
   const [mounted, setMounted] = useState<Set<number>>(() => new Set());
+  // Decoded sizes correct the 2:3 placeholder for sources without metadata.
+  const [measuredAspects, setMeasuredAspects] = useState<Map<string, string>>(() => new Map());
   const onVisiblePageRef = useRef(onVisiblePage);
   onVisiblePageRef.current = onVisiblePage;
   const chapterIdRef = useRef(chapter.id);
+
+  const handleIntrinsicSize = useCallback(
+    (pageIndex: number, size: { width: number; height: number }) => {
+      if (!(size.width > 0) || !(size.height > 0)) return;
+      const key = `${chapter.id}:${pageIndex}`;
+      const aspect = `${size.width} / ${size.height}`;
+      setMeasuredAspects((previous) =>
+        previous.get(key) === aspect ? previous : new Map(previous).set(key, aspect),
+      );
+    },
+    [chapter.id],
+  );
 
   const pageCount = pages.length;
   // While a chapter swap is awaiting its effect, hide the previous chapter's
@@ -254,6 +278,7 @@ export function StripView({
       // A real chapter change invalidates every previously mounted page.
       chapterIdRef.current = chapter.id;
       setMounted(new Set());
+      setMeasuredAspects(new Map());
     } else {
       // Same chapter with a changed page count: keep mounted pages, drop only
       // indexes that no longer exist instead of remounting the whole strip.
@@ -372,7 +397,11 @@ export function StripView({
           data-page={page.index + 1}
           data-fit={settings.stripImageSize}
           data-stretch={settings.stretchSmallImages}
-          style={pageStyle(page, settings.stripImageSize)}
+          style={pageStyle(
+            page,
+            settings.stripImageSize,
+            measuredAspects.get(`${chapter.id}:${page.index}`),
+          )}
         >
           {visibleMounted.has(page.index) ? (
             <MountedPage
@@ -388,6 +417,7 @@ export function StripView({
               onFailed={onPageError}
               onRetry={onPageRetry}
               onStart={onPageStart}
+              onIntrinsicSize={handleIntrinsicSize}
             />
           ) : null}
         </div>

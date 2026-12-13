@@ -185,6 +185,28 @@ describe("StripView", () => {
     expect(container.querySelectorAll(".kx-strip-page .kx-page")).toHaveLength(0);
   });
 
+  it("re-reserves a mounted page with its real aspect once the image loads", async () => {
+    const fetchPage = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+      async () => new Blob(["page"], { type: "image/png" }),
+    );
+    const { container } = renderStrip({ fetchPage });
+
+    expect(stripPage(container, 0)).toHaveStyle({ aspectRatio: "2 / 3" });
+
+    emitIntersections(observerWithMargin("2500px 0px"), container, [0]);
+    const img = await screen.findByAltText("page-1.jpg");
+    Object.defineProperty(img, "naturalWidth", { configurable: true, value: 3450 });
+    Object.defineProperty(img, "naturalHeight", { configurable: true, value: 4913 });
+
+    fireEvent.load(img);
+
+    // The Komabox API has no intrinsic dimensions, so the 2:3 box is only a
+    // placeholder; the loaded image's real aspect must replace it.
+    await waitFor(() =>
+      expect(stripPage(container, 0)).toHaveStyle({ aspectRatio: "3450 / 4913" }),
+    );
+  });
+
   it("requests blobs only for pages inside the 2500px load margin", async () => {
     const fetchPage = pendingFetch();
     const { container } = renderStrip({ fetchPage });
