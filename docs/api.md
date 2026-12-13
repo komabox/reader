@@ -27,31 +27,31 @@ import "@erid3/komabox-reader/styles.css";
 
 ## `<Reader>` props
 
-| Prop | Type | Default | Notes |
-| --- | --- | --- | --- |
-| `source` | `ReaderSource` | required | All chapter and page access. |
-| `chapterId` | `string` | — | Controlled chapter. Takes precedence over `initialChapterId`. |
-| `initialChapterId` | `string` | — | Uncontrolled starting chapter. |
-| `page` | `number` | — | Controlled page, 0-based. |
-| `initialPage` | `number` | `0` | Uncontrolled starting page, clamped to the chapter. |
-| `settings` | `Partial<ReaderSettings>` | — | Controlled settings; the reader stops writing persisted settings. |
-| `defaultSettings` | `Partial<ReaderSettings>` | — | Layered over device defaults before stored settings are applied. |
-| `onSettingsChange` | `(next: ReaderSettings) => void` | — | Fires with the complete normalized object after any settings-panel change. Echo it back into `settings` when controlled. |
-| `storage` | `ReaderStorage \| null` | `localStorage` | Synchronous storage. Pass `null` to disable persistence. Falls back safely when access throws. |
-| `storageKey` | `string` | `"komabox.reader.settings.v1"` | Key used for persisted settings. |
-| `onPageChange` | `(page: number, chapter: ReaderChapter) => void` | — | Fires when the reading page changes. Paged: the reading-order first page of the spread. Strip: the topmost visible page. Not called for the initial page. |
-| `onChapterRequest` | `(chapter: ChapterRef, direction: "prev" \| "next") => void` | — | The reader asks the host to load another chapter; the host updates `chapterId`. |
-| `onError` | `(error: ReaderError) => void` | — | Chapter load failures and page failures. Offline page failures are reported as stalled with the connection message and retried automatically when the browser comes back online. |
-| `onNotify` | `(message: string, level: "info" \| "success" \| "error") => void` | — | Declared in the public type; v0.1 does not emit notifications yet. |
-| `theme` | `"dark" \| "light"` | `"dark"` | Sets `data-theme` on the root. |
-| `messages` | `Partial<ReaderMessages>` | English defaults | User-visible copy, merged over the defaults. |
-| `labels` | `ReaderLabels` | — | Overrides for copy outside `ReaderMessages`: the shortcuts sheet and the settings panel schema labels. |
-| `slots` | `ReaderSlots` | — | Host-rendered extension points. |
-| `className` | `string` | — | Appended to `kx-reader`. |
-| `style` | `CSSProperties` | — | Merged last onto the root, so it wins over computed variables. |
-| `pollIntervalMs` | `number` | `2500` | How often `refreshChapter` is polled while `ready === false`. |
-| `watchdogMs` | `number` | `10000` | Page-load stall watchdog. |
-| `mountWindow` | `number` | `2` | Spreads mounted on each side of the current one. |
+| Prop               | Type                                                               | Default                        | Notes                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`           | `ReaderSource`                                                     | required                       | All chapter and page access.                                                                                                                                                     |
+| `chapterId`        | `string`                                                           | —                              | Controlled chapter. Takes precedence over `initialChapterId`.                                                                                                                    |
+| `initialChapterId` | `string`                                                           | —                              | Uncontrolled starting chapter.                                                                                                                                                   |
+| `page`             | `number`                                                           | —                              | Controlled page, 0-based.                                                                                                                                                        |
+| `initialPage`      | `number`                                                           | `0`                            | Uncontrolled starting page, clamped to the chapter.                                                                                                                              |
+| `settings`         | `Partial<ReaderSettings>`                                          | —                              | Controlled settings; the reader stops writing persisted settings.                                                                                                                |
+| `defaultSettings`  | `Partial<ReaderSettings>`                                          | —                              | Layered over device defaults before stored settings are applied.                                                                                                                 |
+| `onSettingsChange` | `(next: ReaderSettings) => void`                                   | —                              | Fires with the complete normalized object after any settings-panel change. Echo it back into `settings` when controlled.                                                         |
+| `storage`          | `ReaderStorage \| null`                                            | `localStorage`                 | Synchronous storage. Pass `null` to disable persistence. Falls back safely when access throws.                                                                                   |
+| `storageKey`       | `string`                                                           | `"komabox.reader.settings.v1"` | Key used for persisted settings.                                                                                                                                                 |
+| `onPageChange`     | `(page: number, chapter: ReaderChapter) => void`                   | —                              | Fires when the reading page changes. Paged: the reading-order first page of the spread. Strip: the topmost visible page. Not called for the initial page.                        |
+| `onChapterRequest` | `(chapter: ChapterRef, direction: "prev" \| "next") => void`       | —                              | The reader asks the host to load another chapter; the host updates `chapterId`.                                                                                                  |
+| `onError`          | `(error: ReaderError) => void`                                     | —                              | Chapter load failures and page failures. Offline page failures are reported as stalled with the connection message and retried automatically when the browser comes back online. |
+| `onNotify`         | `(message: string, level: "info" \| "success" \| "error") => void` | —                              | Declared in the public type; v0.1 does not emit notifications yet.                                                                                                               |
+| `theme`            | `"dark" \| "light"`                                                | `"dark"`                       | Sets `data-theme` on the root.                                                                                                                                                   |
+| `messages`         | `Partial<ReaderMessages>`                                          | English defaults               | User-visible copy, merged over the defaults.                                                                                                                                     |
+| `labels`           | `ReaderLabels`                                                     | —                              | Overrides for copy outside `ReaderMessages`: the shortcuts sheet and the settings panel schema labels.                                                                           |
+| `slots`            | `ReaderSlots`                                                      | —                              | Host-rendered extension points.                                                                                                                                                  |
+| `className`        | `string`                                                           | —                              | Appended to `kx-reader`.                                                                                                                                                         |
+| `style`            | `CSSProperties`                                                    | —                              | Merged last onto the root, so it wins over computed variables.                                                                                                                   |
+| `pollIntervalMs`   | `number`                                                           | `2500`                         | How often `refreshChapter` is polled while `ready === false`.                                                                                                                    |
+| `watchdogMs`       | `number`                                                           | `10000`                        | Page-load stall watchdog.                                                                                                                                                        |
+| `mountWindow`      | `number`                                                           | `2`                            | Spreads mounted on each side of the current one.                                                                                                                                 |
 
 ## Controlled vs uncontrolled
 
@@ -72,13 +72,13 @@ Corrupt JSON, blocked storage, and stale versions fall back silently to defaults
 
 ## `ReaderSource`
 
-| Member | Signature | Required | Behaviour |
-| --- | --- | --- | --- |
-| `loadChapter` | `({ chapterId?, signal }) => Promise<ReaderChapter>` | yes | Return pages in reading order. Reject to show the chapter error surface with retry. |
-| `resolvePageUrl` | `(page, chapter) => string` | yes | Used only when `page.url` is absent. |
-| `refreshChapter` | `({ chapterId?, signal }) => Promise<ReaderChapter>` | no | Polled every `pollIntervalMs` while the loaded chapter has `ready: false`. When `ready` flips, the reader switches to page 0 if `page` is uncontrolled. |
-| `fetchPage` | `(url, { signal }) => Promise<Blob>` | no | Fetch page bytes yourself, for auth headers or local decoding. Without it the reader calls `fetch(url, { signal })` and requires `response.ok`. Bytes are cached as object URLs, so credentials never appear in `<img src>`. |
-| `loadChapterList` | `(signal) => Promise<ChapterRef[]>` | no | Fills the chapter panel. Without it the panel shows an empty list. |
+| Member            | Signature                                            | Required | Behaviour                                                                                                                                                                                                                    |
+| ----------------- | ---------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loadChapter`     | `({ chapterId?, signal }) => Promise<ReaderChapter>` | yes      | Return pages in reading order. Reject to show the chapter error surface with retry.                                                                                                                                          |
+| `resolvePageUrl`  | `(page, chapter) => string`                          | yes      | Used only when `page.url` is absent.                                                                                                                                                                                         |
+| `refreshChapter`  | `({ chapterId?, signal }) => Promise<ReaderChapter>` | no       | Polled every `pollIntervalMs` while the loaded chapter has `ready: false`. When `ready` flips, the reader switches to page 0 if `page` is uncontrolled.                                                                      |
+| `fetchPage`       | `(url, { signal }) => Promise<Blob>`                 | no       | Fetch page bytes yourself, for auth headers or local decoding. Without it the reader calls `fetch(url, { signal })` and requires `response.ok`. Bytes are cached as object URLs, so credentials never appear in `<img src>`. |
+| `loadChapterList` | `(signal) => Promise<ChapterRef[]>`                  | no       | Fills the chapter panel. Without it the panel shows an empty list.                                                                                                                                                           |
 
 Honour the `AbortSignal` in every request. Page retries append `?retry=N` (or `&retry=N`) to the resolved URL, preserving existing query strings and hash fragments.
 
@@ -86,14 +86,14 @@ Honour the `AbortSignal` in every request. Page retries append `?retry=N` (or `&
 
 ### `ReaderPage`
 
-| Field | Type | Required | Notes |
-| --- | --- | --- | --- |
-| `index` | `number` | yes | 0-based position in reading order. Must match array position. |
-| `name` | `string` | yes | Accessible name, usually the archive entry name. Used as the image `alt`. |
-| `url` | `string` | no | Direct image URL. Takes precedence over `resolvePageUrl`. |
-| `width` | `number` | no | Intrinsic width, used to reserve layout and detect landscape pages. |
-| `height` | `number` | no | Intrinsic height, same purpose. |
-| `landscape` | `boolean` | no | Explicit landscape override; otherwise inferred when `width > height`. Landscape pages always get their own spread. |
+| Field       | Type      | Required | Notes                                                                                                               |
+| ----------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `index`     | `number`  | yes      | 0-based position in reading order. Must match array position.                                                       |
+| `name`      | `string`  | yes      | Accessible name, usually the archive entry name. Used as the image `alt`.                                           |
+| `url`       | `string`  | no       | Direct image URL. Takes precedence over `resolvePageUrl`.                                                           |
+| `width`     | `number`  | no       | Intrinsic width, used to reserve layout and detect landscape pages.                                                 |
+| `height`    | `number`  | no       | Intrinsic height, same purpose.                                                                                     |
+| `landscape` | `boolean` | no       | Explicit landscape override; otherwise inferred when `width > height`. Landscape pages always get their own spread. |
 
 ### `ChapterRef`
 
@@ -101,30 +101,30 @@ Honour the `AbortSignal` in every request. Page retries append `?retry=N` (or `&
 
 ### `TransferStatus`
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `state` | `string` | Source-defined, e.g. `"downloading"`. |
-| `progress` | `number` | 0..1; clamped by the reader. |
-| `speedBps` | `number` | Optional bytes per second. |
-| `peers` | `number` | Optional peer count. |
-| `seeders` | `number` | Optional seeder count. |
-| `message` | `string` | Optional host-provided status line. |
+| Field      | Type     | Notes                                 |
+| ---------- | -------- | ------------------------------------- |
+| `state`    | `string` | Source-defined, e.g. `"downloading"`. |
+| `progress` | `number` | 0..1; clamped by the reader.          |
+| `speedBps` | `number` | Optional bytes per second.            |
+| `peers`    | `number` | Optional peer count.                  |
+| `seeders`  | `number` | Optional seeder count.                |
+| `message`  | `string` | Optional host-provided status line.   |
 
 ### `ReaderChapter`
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `id` | `string` | Required. |
-| `pages` | `ReaderPage[]` | Required; may be empty, which renders the empty slot. |
-| `number` | `string \| number` | Display metadata. |
-| `name` | `string` | Display metadata. |
-| `volume` | `string` | Display metadata for end cards. |
-| `baseUrl` | `string` | Available to your source; not interpreted by the reader. |
-| `url` | `string` | Chapter URL metadata; not interpreted by the reader. |
-| `prev` | `ChapterRef \| null` | Enables previous-chapter controls when non-null. |
-| `next` | `ChapterRef \| null` | Enables next-chapter controls and end-card navigation when non-null. |
-| `ready` | `boolean` | `false` puts the reader into placeholder/transfer mode and starts polling. |
-| `transfer` | `TransferStatus` | Progress shown by the transfer banner while `ready` is false. |
+| Field      | Type                 | Notes                                                                      |
+| ---------- | -------------------- | -------------------------------------------------------------------------- |
+| `id`       | `string`             | Required.                                                                  |
+| `pages`    | `ReaderPage[]`       | Required; may be empty, which renders the empty slot.                      |
+| `number`   | `string \| number`   | Display metadata.                                                          |
+| `name`     | `string`             | Display metadata.                                                          |
+| `volume`   | `string`             | Display metadata for end cards.                                            |
+| `baseUrl`  | `string`             | Available to your source; not interpreted by the reader.                   |
+| `url`      | `string`             | Chapter URL metadata; not interpreted by the reader.                       |
+| `prev`     | `ChapterRef \| null` | Enables previous-chapter controls when non-null.                           |
+| `next`     | `ChapterRef \| null` | Enables next-chapter controls and end-card navigation when non-null.       |
+| `ready`    | `boolean`            | `false` puts the reader into placeholder/transfer mode and starts polling. |
+| `transfer` | `TransferStatus`     | Progress shown by the transfer banner while `ready` is false.              |
 
 ### `ReaderError`
 
@@ -145,31 +145,31 @@ Any synchronous `localStorage`-compatible object works. Reads and writes never t
 
 `ReaderSettings` is the complete normalized shape. All fields are required when you supply a full controlled object.
 
-| Field | Type | Desktop default | Phone default | Normalization |
-| --- | --- | --- | --- | --- |
-| `version` | `1` | `1` | `1` | An explicit wrong version resets normalization to device defaults. |
-| `mode` | `"single" \| "double" \| "strip"` | `"double"` | `"single"` | Unknown values fall back. |
-| `direction` | `"ltr" \| "rtl"` | `"ltr"` | `"ltr"` | Paged gestures and arrow keys swap. |
-| `gap` | `number` | `0` | `0` | Integer `0..32`; long strip only, paged spreads ignore it. |
-| `offsetDoublePage` | `boolean` | `false` | `false` | Double mode only; starts page 1 alone. |
-| `swipeToTurnPages` | `boolean` | `true` | `true` | Paged modes only. |
-| `pagedImageSize` | `"fit-screen" \| "fit-width" \| "original"` | `"fit-screen"` | `"fit-screen"` | |
-| `stripImageSize` | `"fit-width" \| "fit-height" \| "original"` | `"fit-width"` | `"fit-width"` | See below. |
-| `stripWidth` | `number` | `70` | `100` | `10..100`, snapped to 5% steps. |
-| `stretchSmallImages` | `boolean` | `false` | `false` | Offered on desktop when the image size is not `original`. |
-| `autoScroll.style` | `"continuous" \| "step"` | `"continuous"` | `"continuous"` | |
-| `autoScroll.speed` | `number` | `120` | `150` | `20..500` px/s, snapped to 10. |
-| `autoScroll.stepUnit` | `"scroll" \| "page"` | `"scroll"` | `"scroll"` | |
-| `autoScroll.scrollStepPercent` | `number` | `80` | `80` | `10..100`, snapped to 10. |
-| `autoScroll.interval` | `number` | `4` | `4` | Integer `1..30` seconds. |
-| `autoScroll.pageTurnInterval` | `number` | `10` | `8` | Integer `1..60` seconds. |
-| `lockRotation` | `boolean` | `false` | `false` | Only shown when the browser can lock orientation. |
-| `progressBar` | `"left" \| "top" \| "right" \| "bottom" \| "off"` | `"left"` | `"left"` | Segments map to spreads; earlier spreads keep a dim accent trail, and hovering or keyboard-focusing a segment shows its page number and thickens the track inward from the edge. Top/bottom mirror in RTL. The track stays visible when the chrome auto-hides. |
-| `scrollStep.unit` | `"percent" \| "pixels"` | `"percent"` | `"percent"` | |
-| `scrollStep.percent` | `number` | `80` | `80` | `10..100`, snapped to 10. |
-| `scrollStep.pixels` | `number` | `600` | `800` | `50..2000`, snapped to 50. |
-| `scrollStyle` | `"smooth" \| "instant"` | `"smooth"` | `"smooth"` | Long strip on desktop. Progress jumps and chapter changes are always instant; a held key always scrolls instantly. |
-| `zoom` | `number` | `1` | `1` | Reserved in v0.1; normalized to `1`. |
+| Field                          | Type                                              | Desktop default | Phone default  | Normalization                                                                                                                                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------- | --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                      | `1`                                               | `1`             | `1`            | An explicit wrong version resets normalization to device defaults.                                                                                                                                                                                             |
+| `mode`                         | `"single" \| "double" \| "strip"`                 | `"double"`      | `"single"`     | Unknown values fall back.                                                                                                                                                                                                                                      |
+| `direction`                    | `"ltr" \| "rtl"`                                  | `"ltr"`         | `"ltr"`        | Paged gestures and arrow keys swap.                                                                                                                                                                                                                            |
+| `gap`                          | `number`                                          | `0`             | `0`            | Integer `0..32`; long strip only, paged spreads ignore it.                                                                                                                                                                                                     |
+| `offsetDoublePage`             | `boolean`                                         | `false`         | `false`        | Double mode only; starts page 1 alone.                                                                                                                                                                                                                         |
+| `swipeToTurnPages`             | `boolean`                                         | `true`          | `true`         | Paged modes only.                                                                                                                                                                                                                                              |
+| `pagedImageSize`               | `"fit-screen" \| "fit-width" \| "original"`       | `"fit-screen"`  | `"fit-screen"` |                                                                                                                                                                                                                                                                |
+| `stripImageSize`               | `"fit-width" \| "fit-height" \| "original"`       | `"fit-width"`   | `"fit-width"`  | See below.                                                                                                                                                                                                                                                     |
+| `stripWidth`                   | `number`                                          | `70`            | `100`          | `10..100`, snapped to 5% steps.                                                                                                                                                                                                                                |
+| `stretchSmallImages`           | `boolean`                                         | `false`         | `false`        | Offered on desktop when the image size is not `original`.                                                                                                                                                                                                      |
+| `autoScroll.style`             | `"continuous" \| "step"`                          | `"continuous"`  | `"continuous"` |                                                                                                                                                                                                                                                                |
+| `autoScroll.speed`             | `number`                                          | `120`           | `150`          | `20..500` px/s, snapped to 10.                                                                                                                                                                                                                                 |
+| `autoScroll.stepUnit`          | `"scroll" \| "page"`                              | `"scroll"`      | `"scroll"`     |                                                                                                                                                                                                                                                                |
+| `autoScroll.scrollStepPercent` | `number`                                          | `80`            | `80`           | `10..100`, snapped to 10.                                                                                                                                                                                                                                      |
+| `autoScroll.interval`          | `number`                                          | `4`             | `4`            | Integer `1..30` seconds.                                                                                                                                                                                                                                       |
+| `autoScroll.pageTurnInterval`  | `number`                                          | `10`            | `8`            | Integer `1..60` seconds.                                                                                                                                                                                                                                       |
+| `lockRotation`                 | `boolean`                                         | `false`         | `false`        | Only shown when the browser can lock orientation.                                                                                                                                                                                                              |
+| `progressBar`                  | `"left" \| "top" \| "right" \| "bottom" \| "off"` | `"left"`        | `"left"`       | Segments map to spreads; earlier spreads keep a dim accent trail, and hovering or keyboard-focusing a segment shows its page number and thickens the track inward from the edge. Top/bottom mirror in RTL. The track stays visible when the chrome auto-hides. |
+| `scrollStep.unit`              | `"percent" \| "pixels"`                           | `"percent"`     | `"percent"`    |                                                                                                                                                                                                                                                                |
+| `scrollStep.percent`           | `number`                                          | `80`            | `80`           | `10..100`, snapped to 10.                                                                                                                                                                                                                                      |
+| `scrollStep.pixels`            | `number`                                          | `600`           | `800`          | `50..2000`, snapped to 50.                                                                                                                                                                                                                                     |
+| `scrollStyle`                  | `"smooth" \| "instant"`                           | `"smooth"`      | `"smooth"`     | Long strip on desktop. Progress jumps and chapter changes are always instant; a held key always scrolls instantly.                                                                                                                                             |
+| `zoom`                         | `number`                                          | `1`             | `1`            | Reserved in v0.1; normalized to `1`.                                                                                                                                                                                                                           |
 
 The exported aliases `ReadingMode`, `PageDirection`, `PagedImageSize`, `StripImageSize`, `AutoScrollStyle`, `StepUnit`, `ScrollStepUnit`, `ScrollStyle`, `ProgressBarPosition`, and `DeviceClass` describe the same unions.
 
@@ -183,27 +183,27 @@ Each page box becomes one full strip/stage height: the strip is absolutely inset
 
 Every string is host-overridable via `messages`. Templates use `{page}` and `{total}`.
 
-| Key | Default |
-| --- | --- |
-| `readerRegion` | `"Comic reader"` |
-| `pageOf` | `"Page {page} of {total}"` |
-| `loadingPage` | `"Loading page {page}"` |
-| `pageFailed` | `"Page {page} couldn't load"` |
-| `pageStalled` | `"Page {page} is taking too long"` |
-| `retry` | `"Retry"` |
-| `prevPage` / `nextPage` | `"Previous page"` / `"Next page"` |
-| `prevChapter` / `nextChapter` | `"Previous chapter"` / `"Next chapter"` |
+| Key                                  | Default                                    |
+| ------------------------------------ | ------------------------------------------ |
+| `readerRegion`                       | `"Comic reader"`                           |
+| `pageOf`                             | `"Page {page} of {total}"`                 |
+| `loadingPage`                        | `"Loading page {page}"`                    |
+| `pageFailed`                         | `"Page {page} couldn't load"`              |
+| `pageStalled`                        | `"Page {page} is taking too long"`         |
+| `retry`                              | `"Retry"`                                  |
+| `prevPage` / `nextPage`              | `"Previous page"` / `"Next page"`          |
+| `prevChapter` / `nextChapter`        | `"Previous chapter"` / `"Next chapter"`    |
 | `settings` / `chapters` / `comments` | `"Settings"` / `"Chapters"` / `"Comments"` |
-| `fullscreen` / `exitFullscreen` | `"Enter fullscreen"` / `"Exit fullscreen"` |
-| `close` | `"Close"` |
-| `endOfChapter` | `"End of chapter"` |
-| `transferInProgress` | `"Transfer in progress"` |
-| `play` / `pause` | `"Play"` / `"Pause"` |
-| `retryConnection` | `"Retry connection"` |
-| `rotationLockFailed` | `"Couldn't lock the screen orientation"` |
-| `shortcuts` | `"Keyboard shortcuts"` |
-| `jumpToPage` | `"Jump to page {page}"` |
-| `emptyChapter` | `"This chapter has no pages"` |
+| `fullscreen` / `exitFullscreen`      | `"Enter fullscreen"` / `"Exit fullscreen"` |
+| `close`                              | `"Close"`                                  |
+| `endOfChapter`                       | `"End of chapter"`                         |
+| `transferInProgress`                 | `"Transfer in progress"`                   |
+| `play` / `pause`                     | `"Play"` / `"Pause"`                       |
+| `retryConnection`                    | `"Retry connection"`                       |
+| `rotationLockFailed`                 | `"Couldn't lock the screen orientation"`   |
+| `shortcuts`                          | `"Keyboard shortcuts"`                     |
+| `jumpToPage`                         | `"Jump to page {page}"`                    |
+| `emptyChapter`                       | `"This chapter has no pages"`              |
 
 ### `ReaderLabels`
 
@@ -224,13 +224,13 @@ Every string is host-overridable via `messages`. Templates use `{page}` and `{to
 
 ### `ReaderSlots`
 
-| Slot | Type | Rendered |
-| --- | --- | --- |
-| `header` | `ReactNode` | Top chrome header overlay. |
-| `toolbarExtra` | `ReactNode` | Appended to the toolbar rail. |
-| `comments` | `ReactNode` | Body of the comments panel (`M`). |
-| `empty` | `ReactNode` | Replaces the "no pages" message. |
-| `endCard` | `(ctx: { chapter: ReaderChapter }) => ReactNode` | Replaces the built-in end-of-chapter card in paged modes when supplied. The card appears after the reader advances past the last spread and closes on back, close, or a chapter change. |
+| Slot           | Type                                             | Rendered                                                                                                                                                                                |
+| -------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `header`       | `ReactNode`                                      | Top chrome header overlay.                                                                                                                                                              |
+| `toolbarExtra` | `ReactNode`                                      | Appended to the toolbar rail.                                                                                                                                                           |
+| `comments`     | `ReactNode`                                      | Body of the comments panel (`M`).                                                                                                                                                       |
+| `empty`        | `ReactNode`                                      | Replaces the "no pages" message.                                                                                                                                                        |
+| `endCard`      | `(ctx: { chapter: ReaderChapter }) => ReactNode` | Replaces the built-in end-of-chapter card in paged modes when supplied. The card appears after the reader advances past the last spread and closes on back, close, or a chapter change. |
 
 ## DOM contract
 

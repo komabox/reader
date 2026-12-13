@@ -120,14 +120,14 @@ export function KomaboxReader() {
 
 `createKomaboxSource(options)` implements the streaming contract:
 
-| Option | Type | Default | Notes |
-| --- | --- | --- | --- |
-| `releaseToken` | `string` | required | Release token; also used as the reader chapter id. |
-| `baseUrl` | `string` | `""` (same origin) | Trailing slashes are stripped. |
-| `uncached` | `string` | — | Appended as `?uncached=…` to metadata and page URLs. |
-| `apiToken` | `string` | — | Sent as `Authorization: Bearer <token>` on both requests. |
-| `fetchImpl` | `typeof fetch` | global `fetch` | Injectable for tests or custom auth. |
-| `pollIntervalMs` | `number` | `2500` | Accepted for source-level parity; the reader's own `pollIntervalMs` governs polling. |
+| Option           | Type           | Default            | Notes                                                                                |
+| ---------------- | -------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| `releaseToken`   | `string`       | required           | Release token; also used as the reader chapter id.                                   |
+| `baseUrl`        | `string`       | `""` (same origin) | Trailing slashes are stripped.                                                       |
+| `uncached`       | `string`       | —                  | Appended as `?uncached=…` to metadata and page URLs.                                 |
+| `apiToken`       | `string`       | —                  | Sent as `Authorization: Bearer <token>` on both requests.                            |
+| `fetchImpl`      | `typeof fetch` | global `fetch`     | Injectable for tests or custom auth.                                                 |
+| `pollIntervalMs` | `number`       | `2500`             | Accepted for source-level parity; the reader's own `pollIntervalMs` governs polling. |
 
 It requests `GET /api/v1/stream/{releaseToken}/pages` for metadata and `GET /api/v1/stream/{releaseToken}/pages/{pageIndex}` for images. `refreshChapter` is always present, `isPlaceholder: true` becomes `ready: false`, and transfer fields map to `TransferStatus`. While placeholder mode is active the reader polls `refreshChapter` and, when `page` is uncontrolled, jumps to page 0 when the release becomes ready.
 

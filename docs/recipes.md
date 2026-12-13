@@ -76,12 +76,7 @@ export function ServerSettingsReader({ source }: { source: ReaderSource }) {
 
   return (
     <div style={{ height: "100dvh" }}>
-      <Reader
-        source={source}
-        settings={settings}
-        storage={null}
-        onSettingsChange={handleChange}
-      />
+      <Reader source={source} settings={settings} storage={null} onSettingsChange={handleChange} />
     </div>
   );
 }

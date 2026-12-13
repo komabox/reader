@@ -57,13 +57,13 @@ interface ReaderSource {
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| [API reference](docs/api.md) | Every `<Reader>` prop, source method, data type, setting, and default |
+| Document                     | Contents                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| [API reference](docs/api.md) | Every `<Reader>` prop, source method, data type, setting, and default           |
 | [Adapters](docs/adapters.md) | Static images, authenticated APIs, the Komabox streaming adapter, chapter lists |
-| [Theming](docs/theming.md) | Full `--kx-*` table, dark/light, `data-theme`, scoped CSS |
-| [Keyboard](docs/keyboard.md) | Appendix A keymap and how to override the shortcut sheet copy |
-| [Recipes](docs/recipes.md) | Routers, server-persisted settings, placeholders, Next.js `use client` |
+| [Theming](docs/theming.md)   | Full `--kx-*` table, dark/light, `data-theme`, scoped CSS                       |
+| [Keyboard](docs/keyboard.md) | Appendix A keymap and how to override the shortcut sheet copy                   |
+| [Recipes](docs/recipes.md)   | Routers, server-persisted settings, placeholders, Next.js `use client`          |
 
 A runnable third-party consumer lives in [`examples/basic`](examples/basic). Run `pnpm dev` from the repo root to view it with hot reload for both the example and the library source.
 
@@ -85,6 +85,7 @@ Releases are manual; there is no automated versioning or publish workflow.
    ```bash
    pnpm install --frozen-lockfile
    pnpm lint
+   pnpm format:check
    pnpm typecheck
    pnpm test --coverage
    pnpm build

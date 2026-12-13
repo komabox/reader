@@ -11,20 +11,22 @@ beyond React; the host supplies chapters and page bytes.
 
 - **pnpm only**, pinned to `pnpm@10.15.0` (`packageManager`). Never use npm/yarn,
   and never produce a `package-lock.json`.
-- **Node >= 22.12** (see `engines`).
+- **Node >= 22.18** (see `engines`; Oxlint's TypeScript config needs it).
 - TypeScript strict mode with `noUncheckedIndexedAccess`,
   `exactOptionalPropertyTypes`, `verbatimModuleSyntax` (use `import type` for
   type-only imports).
-- Biome for linting and formatting: 2-space indent, double quotes, semicolons,
-  100-column lines.
+- Oxlint with `@cloudflare/oxlint-config` for linting, including type-aware
+  rules and TypeScript compiler diagnostics. Oxfmt for formatting: 2-space
+  indent, double quotes, semicolons, 100-column lines.
 
 ## Commands
 
 ```bash
 pnpm install --frozen-lockfile   # install
 pnpm typecheck                   # tsc --noEmit
-pnpm lint                        # biome check .
-pnpm format                      # biome format --write .
+pnpm lint                        # oxlint .
+pnpm format                      # oxfmt
+pnpm format:check                # oxfmt --check
 pnpm test                        # vitest run
 pnpm test --coverage             # what CI runs
 pnpm test:watch                  # watch mode
@@ -52,6 +54,7 @@ Run the CI-equivalent sequence, in this order, and report actual output:
 
 ```bash
 pnpm lint
+pnpm format:check
 pnpm typecheck
 pnpm test --coverage
 pnpm build
@@ -63,31 +66,31 @@ pnpm --dir examples/basic test
 
 `pnpm build` also runs `scripts/check-version.mjs` and
 `scripts/check-closure.mjs`, so it can fail on version drift or the bundle
-budget even when compilation succeeds. Lint must have no errors; pre-existing
-Biome informational notices are not regressions.
+budget even when compilation succeeds. Lint and formatting must pass with no
+errors.
 
 Do not run build/test commands unless the task requires verifying changes, and
 do not start dev servers without checking whether a port is already in use.
 
 ## Architecture map
 
-| Path | Responsibility |
-| --- | --- |
-| `src/index.ts` | Public entry; exports `Reader`, types, `version`. |
-| `src/types.ts`, `src/settings/types.ts` | Frozen public types and settings model. |
-| `src/reader/` | Reader shell: chapter loading, abortable load state, placeholder polling, lazy panels, focus/trap orchestration. |
-| `src/pages/` | `PagedView`, `StripView`, `PageImage` states, blob cache, cache busting. |
-| `src/layout/` | Pure math: spreads, progress, CSS vars. Prefer pure, unit-tested functions here. |
-| `src/navigation/` | Keyboard/tap/swipe resolution and hooks. |
-| `src/settings/` | Defaults, normalization, device detection, storage precedence, schema version. |
-| `src/chrome/`, `src/controls/` | Chrome, progress bar, toolbar rail, settings/chapter/shortcuts panels, end card, icons. |
-| `src/auto/` | Auto-scroll and auto page-turn logic and hooks. |
-| `src/util/` | Accessibility, focus trap, fullscreen, orientation lock, reduced motion, i18n. |
-| `src/komabox/` | Komabox streaming adapter exposed as `@erid3/komabox-reader/komabox`. |
-| `src/styles/` | Scoped CSS, imported through `src/styles.css`. |
-| `examples/basic/` | Runnable third-party consumer and its tests. |
-| `vite.dev.config.ts` | Root `pnpm dev`: serves `examples/basic` against `src/` with aliases and the version define. |
-| `docs/` | API, adapters, theming, keyboard, recipes. |
+| Path                                    | Responsibility                                                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                          | Public entry; exports `Reader`, types, `version`.                                                                |
+| `src/types.ts`, `src/settings/types.ts` | Frozen public types and settings model.                                                                          |
+| `src/reader/`                           | Reader shell: chapter loading, abortable load state, placeholder polling, lazy panels, focus/trap orchestration. |
+| `src/pages/`                            | `PagedView`, `StripView`, `PageImage` states, blob cache, cache busting.                                         |
+| `src/layout/`                           | Pure math: spreads, progress, CSS vars. Prefer pure, unit-tested functions here.                                 |
+| `src/navigation/`                       | Keyboard/tap/swipe resolution and hooks.                                                                         |
+| `src/settings/`                         | Defaults, normalization, device detection, storage precedence, schema version.                                   |
+| `src/chrome/`, `src/controls/`          | Chrome, progress bar, toolbar rail, settings/chapter/shortcuts panels, end card, icons.                          |
+| `src/auto/`                             | Auto-scroll and auto page-turn logic and hooks.                                                                  |
+| `src/util/`                             | Accessibility, focus trap, fullscreen, orientation lock, reduced motion, i18n.                                   |
+| `src/komabox/`                          | Komabox streaming adapter exposed as `@erid3/komabox-reader/komabox`.                                            |
+| `src/styles/`                           | Scoped CSS, imported through `src/styles.css`.                                                                   |
+| `examples/basic/`                       | Runnable third-party consumer and its tests.                                                                     |
+| `vite.dev.config.ts`                    | Root `pnpm dev`: serves `examples/basic` against `src/` with aliases and the version define.                     |
+| `docs/`                                 | API, adapters, theming, keyboard, recipes.                                                                       |
 
 `docs/api.md` is the reference for the full prop/type/settings surface and the
 DOM contract. `README.md` covers install, quickstart, the `ReaderSource`
