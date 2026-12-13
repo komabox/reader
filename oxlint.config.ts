@@ -29,8 +29,7 @@ export default defineConfig({
     },
   ],
   rules: {
-    // Temporary during the Cloudflare preset migration. Each rule is either
-    // enabled with fixes or documented as off in a follow-up commit.
+    // Project-specific exceptions to the Cloudflare preset.
     // DOM and error narrowing relies on `instanceof`; duck typing these
     // built-ins would be less precise.
     "@nkzw/no-instanceof": "off",
