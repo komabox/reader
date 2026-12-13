@@ -136,9 +136,9 @@ async function readChapter(
   let payload: unknown;
   try {
     payload = await response.json();
-  } catch (cause) {
+  } catch (error) {
     throw new Error(`Komabox pages response was not valid JSON (status ${response.status})`, {
-      cause,
+      cause: error,
     });
   }
 
