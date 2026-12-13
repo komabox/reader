@@ -1036,6 +1036,20 @@ describe("Reader", () => {
 
     fireEvent.click(within(selector as HTMLElement).getByRole("button", { name: "Chapter 2" }));
     expect(await screen.findByRole("dialog", { name: "Chapters" })).toBeInTheDocument();
+
+    // Closing the panel returns to the rail, then a second double tap hides
+    // both controls. They stay mounted so the CSS opacity fade can finish.
+    fireEvent.keyDown(window, { key: "Escape" });
+    const rail = container.querySelector(".kx-toolbar-rail");
+    expect(selector).toHaveAttribute("data-visible", "true");
+    expect(rail).toHaveAttribute("data-visible", "true");
+
+    fireEvent.click(stage, { clientX: 450, detail: 1 });
+    fireEvent.click(stage, { clientX: 450, detail: 2 });
+    expect(selector).toHaveAttribute("data-visible", "false");
+    expect(rail).toHaveAttribute("data-visible", "false");
+    expect(container.querySelector(".kx-chapter-selector")).not.toBeNull();
+    expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
   });
 
   it("keeps the last spread visible and shows the end-of-chapter card after advancing past it", async () => {

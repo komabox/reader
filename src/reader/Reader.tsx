@@ -144,6 +144,9 @@ export function Reader(props: ReaderProps) {
   const [chapterListLoading, setChapterListLoading] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [rotationError, setRotationError] = useState<string | null>(null);
+  // The rail and chapter selector stay mounted after their first reveal so
+  // closing them can fade out instead of popping off the page.
+  const [railEverOpened, setRailEverOpened] = useState(false);
 
   // The reader root is the fullscreen target; the layer wraps every modal panel
   // so one focus trap and one scrim serve settings, chapters, comments and
@@ -155,6 +158,10 @@ export function Reader(props: ReaderProps) {
   rotationMessageRef.current = messages.rotationLockFailed;
   const rotationEnabled = settings.lockRotation && caps.rotationLock;
   const rotationWasEnabledRef = useRef(false);
+
+  useEffect(() => {
+    if (panel !== null) setRailEverOpened(true);
+  }, [panel]);
 
   // Capability detection lives in an effect so SSR never touches browser
   // globals; the panel appears with conservative defaults on the first paint.
@@ -435,8 +442,10 @@ export function Reader(props: ReaderProps) {
   const hasHeader = props.slots?.header !== undefined && props.slots?.header !== null;
   // The rail and the chapter selector share one reveal: both stay hidden until
   // the reader opens the rail (double middle tap), so chapter navigation never
-  // floats on its own above the page.
+  // floats on its own above the page. `railEverOpened` keeps them mounted for
+  // the fade-out after the rail closes.
   const railVisible = panel !== null;
+  const railMounted = railEverOpened || railVisible;
   const prevChapter = chapter?.prev ?? null;
   const nextChapter = chapter?.next ?? null;
   const chapterLabel =
@@ -866,11 +875,12 @@ export function Reader(props: ReaderProps) {
         visible={chromeVisible}
         header={props.slots?.header}
         toolbar={
-          railVisible ? (
+          railMounted ? (
             <ChunkErrorBoundary fallback={null}>
               <Suspense fallback={null}>
                 <LazyToolbarRail
                   className={hasHeader ? "kx-toolbar-rail--below-header" : undefined}
+                  visible={railVisible}
                   messages={messages}
                   onOpen={openPanel}
                   onFullscreen={handleToggleFullscreen}
@@ -884,7 +894,7 @@ export function Reader(props: ReaderProps) {
           ) : undefined
         }
       >
-        {chapter === null || !railVisible ? null : (
+        {chapter === null || !railMounted ? null : (
           <ChunkErrorBoundary fallback={null}>
             <Suspense fallback={null}>
               <LazyChapterSelector
@@ -893,6 +903,7 @@ export function Reader(props: ReaderProps) {
                 onNext={nextChapter === null ? undefined : handleNextChapter}
                 onOpenChapters={() => openPanel("chapters")}
                 belowHeader={hasHeader}
+                visible={railVisible}
                 messages={messages}
               />
             </Suspense>
