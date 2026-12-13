@@ -31,7 +31,7 @@ async function declarationFiles(directory) {
 let rewritten = 0;
 for (const file of await declarationFiles(distDirectory)) {
   const source = await readFile(file, "utf8");
-  const next = source.replace(relativeSpecifier, (match, prefix, quote, specifier) => {
+  const next = source.replaceAll(relativeSpecifier, (match, prefix, quote, specifier) => {
     if (hasExtension.test(specifier)) return match;
     rewritten += 1;
     return `${prefix}${quote}${specifier}.js${quote}`;

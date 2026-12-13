@@ -55,7 +55,7 @@ export const DEFAULT_MESSAGES: ReaderMessages = {
  * ```
  */
 export function formatMessage(template: string, vars: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (token, name: string) => {
+  return template.replaceAll(/\{(\w+)\}/g, (token, name: string) => {
     const value = vars[name];
     return value === undefined ? token : String(value);
   });

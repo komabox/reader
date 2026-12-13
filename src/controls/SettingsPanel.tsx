@@ -106,11 +106,11 @@ export function SettingsPanel({
   const fields = visibleFields(settings, device, caps);
   const uid = useId();
   // Scoped ids keep two readers on one page from colliding.
-  const idPrefix = `kx-${uid.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const idPrefix = `kx-${uid.replaceAll(/[^a-zA-Z0-9_-]/g, "")}`;
 
-  const fieldId = (key: string) => `${idPrefix}-setting-${key.replace(/\./g, "-")}`;
+  const fieldId = (key: string) => `${idPrefix}-setting-${key.replaceAll(".", "-")}`;
   const groupId = (group: SettingGroup) =>
-    `${idPrefix}-settings-${group.toLowerCase().replace(/\s+/g, "-")}`;
+    `${idPrefix}-settings-${group.toLowerCase().replaceAll(/\s+/g, "-")}`;
   const fieldLabel = (field: SettingField) => labels?.fields?.[field.key] ?? field.label;
   const optionLabel = (value: string, fallback: string) => labels?.options?.[value] ?? fallback;
 
