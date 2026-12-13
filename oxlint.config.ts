@@ -25,6 +25,8 @@ export default defineConfig({
     // Settings storage and nested schema reads return unknown by design;
     // callers normalize or validate before use.
     "quality/no-unknown-returns": "off",
+    // Stored settings, API payloads, and test fakes are untyped dictionaries
+    // until they cross a validation boundary.
     "quality/no-unsafe-dictionary-type": "off",
     "react/refs": "off",
     "react/set-state-in-effect": "off",
