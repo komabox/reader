@@ -108,7 +108,7 @@ function mapChapter(payload: unknown, releaseToken: string, status: number): Rea
     id: releaseToken,
     pages,
     ready: payload.isPlaceholder !== true,
-    ...(transfer ? { transfer } : {}),
+    ...(transfer ? { transfer } : null),
   };
 }
 
@@ -146,7 +146,7 @@ async function readChapter(
   const uncached = options.uncached;
   return {
     ...chapter,
-    ...(baseUrl ? { baseUrl } : {}),
+    ...(baseUrl ? { baseUrl } : null),
     url: pagesUrl(baseUrl, encodedToken, uncached),
   };
 }
