@@ -25,6 +25,8 @@ export const DEFAULT_MESSAGES: ReaderMessages = {
   nextPage: "Next page",
   prevChapter: "Previous chapter",
   nextChapter: "Next chapter",
+  prevChapterShort: "Prev",
+  nextChapterShort: "Next",
   settings: "Settings",
   chapters: "Chapters",
   comments: "Comments",

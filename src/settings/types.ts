@@ -232,6 +232,10 @@ export interface ReaderMessages {
   nextPage: string;
   prevChapter: string;
   nextChapter: string;
+  /** Short eyebrow label for the previous-chapter card. */
+  prevChapterShort: string;
+  /** Short eyebrow label for the next-chapter card. */
+  nextChapterShort: string;
   settings: string;
   chapters: string;
   comments: string;

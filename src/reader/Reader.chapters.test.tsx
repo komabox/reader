@@ -203,10 +203,10 @@ describe("Reader chapters", () => {
 
     const card = await screen.findByRole("region", { name: "End of chapter" });
     expect(within(card).getByRole("heading", { name: "Chapter 1" })).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name: "Previous chapter" })).toBeEnabled();
-    expect(within(card).getByRole("button", { name: "Next chapter" })).toBeEnabled();
+    expect(within(card).getByRole("button", { name: "Prev Prologue" })).toBeEnabled();
+    expect(within(card).getByRole("button", { name: "Next Chapter 2" })).toBeEnabled();
 
-    fireEvent.click(within(card).getByRole("button", { name: "Next chapter" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Next Chapter 2" }));
     expect(onChapterRequest).toHaveBeenCalledWith(chapter.next, "next");
 
     // Back returns to the final spread instead of leaving the chapter.

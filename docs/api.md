@@ -185,31 +185,32 @@ Each page box becomes one full strip/stage height: the strip is absolutely inset
 
 Every string is host-overridable via `messages`. Templates use `{page}` and `{total}`.
 
-| Key                                  | Default                                    |
-| ------------------------------------ | ------------------------------------------ |
-| `readerRegion`                       | `"Comic reader"`                           |
-| `pageOf`                             | `"Page {page} of {total}"`                 |
-| `loadingPage`                        | `"Loading page {page}"`                    |
-| `pageFailed`                         | `"Page {page} couldn't load"`              |
-| `pageStalled`                        | `"Page {page} is taking too long"`         |
-| `retry`                              | `"Retry"`                                  |
-| `prevPage` / `nextPage`              | `"Previous page"` / `"Next page"`          |
-| `prevChapter` / `nextChapter`        | `"Previous chapter"` / `"Next chapter"`    |
-| `settings` / `chapters` / `comments` | `"Settings"` / `"Chapters"` / `"Comments"` |
-| `searchChapters`                     | `"Search chapters"`                        |
-| `sortNewest` / `sortOldest`          | `"Newest"` / `"Oldest"`                    |
-| `noChaptersMatch`                    | `"No chapters match your search."`         |
-| `home` / `book`                      | `"Home"` / `"Book details"`                |
-| `fullscreen` / `exitFullscreen`      | `"Enter fullscreen"` / `"Exit fullscreen"` |
-| `close`                              | `"Close"`                                  |
-| `endOfChapter`                       | `"End of chapter"`                         |
-| `transferInProgress`                 | `"Transfer in progress"`                   |
-| `play` / `pause`                     | `"Play"` / `"Pause"`                       |
-| `retryConnection`                    | `"Retry connection"`                       |
-| `rotationLockFailed`                 | `"Couldn't lock the screen orientation"`   |
-| `shortcuts`                          | `"Keyboard shortcuts"`                     |
-| `jumpToPage`                         | `"Jump to page {page}"`                    |
-| `emptyChapter`                       | `"This chapter has no pages"`              |
+| Key                                     | Default                                    |
+| --------------------------------------- | ------------------------------------------ |
+| `readerRegion`                          | `"Comic reader"`                           |
+| `pageOf`                                | `"Page {page} of {total}"`                 |
+| `loadingPage`                           | `"Loading page {page}"`                    |
+| `pageFailed`                            | `"Page {page} couldn't load"`              |
+| `pageStalled`                           | `"Page {page} is taking too long"`         |
+| `retry`                                 | `"Retry"`                                  |
+| `prevPage` / `nextPage`                 | `"Previous page"` / `"Next page"`          |
+| `prevChapter` / `nextChapter`           | `"Previous chapter"` / `"Next chapter"`    |
+| `prevChapterShort` / `nextChapterShort` | `"Prev"` / `"Next"`                        |
+| `settings` / `chapters` / `comments`    | `"Settings"` / `"Chapters"` / `"Comments"` |
+| `searchChapters`                        | `"Search chapters"`                        |
+| `sortNewest` / `sortOldest`             | `"Newest"` / `"Oldest"`                    |
+| `noChaptersMatch`                       | `"No chapters match your search."`         |
+| `home` / `book`                         | `"Home"` / `"Book details"`                |
+| `fullscreen` / `exitFullscreen`         | `"Enter fullscreen"` / `"Exit fullscreen"` |
+| `close`                                 | `"Close"`                                  |
+| `endOfChapter`                          | `"End of chapter"`                         |
+| `transferInProgress`                    | `"Transfer in progress"`                   |
+| `play` / `pause`                        | `"Play"` / `"Pause"`                       |
+| `retryConnection`                       | `"Retry connection"`                       |
+| `rotationLockFailed`                    | `"Couldn't lock the screen orientation"`   |
+| `shortcuts`                             | `"Keyboard shortcuts"`                     |
+| `jumpToPage`                            | `"Jump to page {page}"`                    |
+| `emptyChapter`                          | `"This chapter has no pages"`              |
 
 ### `ReaderLabels`
 

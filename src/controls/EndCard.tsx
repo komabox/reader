@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { ReaderMessages } from "../settings/types";
 import type { ChapterRef, ReaderChapter } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
+import { ChevronLeftIcon, ChevronRightIcon } from "./Icons";
 
 /** Props for {@link EndCard}. */
 export interface EndCardProps {
@@ -16,7 +17,7 @@ export interface EndCardProps {
   pageCount: number;
   /** User-visible copy; defaults to {@link DEFAULT_MESSAGES}. */
   messages?:
-    | Pick<ReaderMessages, "endOfChapter" | "prevChapter" | "nextChapter" | "close">
+    | Pick<ReaderMessages, "endOfChapter" | "prevChapterShort" | "nextChapterShort" | "close">
     | undefined;
   /** Request the previous chapter, receiving its ref. */
   onPrev: (ref: ChapterRef) => void;
@@ -40,6 +41,12 @@ function chapterTitle(chapter: ReaderChapter): string {
   return chapter.id;
 }
 
+function chapterRefLabel(ref: ChapterRef): string {
+  if (hasText(ref.name)) return String(ref.name);
+  if (hasText(ref.number)) return String(ref.number);
+  return ref.id;
+}
+
 function chapterMeta(chapter: ReaderChapter): string | undefined {
   const parts: string[] = [];
   if (hasText(chapter.volume)) parts.push(String(chapter.volume));
@@ -53,10 +60,10 @@ function chapterMeta(chapter: ReaderChapter): string | undefined {
  * chapter.
  *
  * Renders the chapter label with its volume/number, previous and next chapter
- * buttons (disabled when the chapter has no ref) and a dismiss button. The
- * Reader mounts it when the final spread is left, so the last page always stays
- * visible; it only appears when `currentPage` is the final page of a non-empty
- * chapter.
+ * cards (disabled with a dash when the chapter has no ref) and a dismiss
+ * button. The Reader mounts it when the final spread is left, so the last page
+ * always stays visible; it only appears when `currentPage` is the final page of
+ * a non-empty chapter.
  *
  * @example
  * ```tsx
@@ -89,6 +96,20 @@ export function EndCard({
   const prev = chapter.prev ?? null;
   const next = chapter.next ?? null;
   const meta = chapterMeta(chapter);
+  const navItems = [
+    {
+      direction: "prev",
+      ref: prev,
+      eyebrow: messages.prevChapterShort,
+      icon: <ChevronLeftIcon />,
+    },
+    {
+      direction: "next",
+      ref: next,
+      eyebrow: messages.nextChapterShort,
+      icon: <ChevronRightIcon />,
+    },
+  ] as const;
 
   return (
     <section
@@ -98,31 +119,34 @@ export function EndCard({
       <p className="kx-end-card__kicker">{messages.endOfChapter}</p>
       <h2 className="kx-end-card__title">{chapterTitle(chapter)}</h2>
       {meta === undefined ? null : <p className="kx-end-card__meta">{meta}</p>}
-      <div className="kx-end-card__actions">
-        <button
-          type="button"
-          className="kx-button"
-          disabled={prev === null}
-          onClick={() => {
-            if (prev !== null) onPrev(prev);
-          }}
-        >
-          {messages.prevChapter}
-        </button>
-        <button
-          type="button"
-          className="kx-button"
-          disabled={next === null}
-          onClick={() => {
-            if (next !== null) onNext(next);
-          }}
-        >
-          {messages.nextChapter}
-        </button>
-        <button type="button" className="kx-button" onClick={onDismiss}>
-          {messages.close}
-        </button>
+      <div className="kx-end-card__chapters">
+        {navItems.map(({ direction, ref, eyebrow, icon }) => (
+          <button
+            key={direction}
+            type="button"
+            className={`kx-chapter-nav kx-chapter-nav--${direction}`}
+            disabled={ref === null}
+            onClick={() => {
+              if (ref === null) return;
+              if (direction === "prev") onPrev(ref);
+              else onNext(ref);
+            }}
+          >
+            <span className="kx-chapter-nav__chevron" aria-hidden="true">
+              {icon}
+            </span>
+            <span className="kx-chapter-nav__text">
+              <span className="kx-chapter-nav__eyebrow">{eyebrow}</span>{" "}
+              <span className="kx-chapter-nav__label">
+                {ref === null ? "—" : chapterRefLabel(ref)}
+              </span>
+            </span>
+          </button>
+        ))}
       </div>
+      <button type="button" className="kx-end-card__dismiss" onClick={onDismiss}>
+        {messages.close}
+      </button>
     </section>
   );
 }

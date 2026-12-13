@@ -124,21 +124,36 @@ describe("EndCard", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("disables chapter buttons when the matching ref is missing", () => {
+  it("labels each chapter card with its target chapter", () => {
+    renderCard(
+      makeChapter({
+        prev: { id: "c0" },
+        next: { id: "c3", number: 3 },
+      }),
+      3,
+      4,
+    );
+
+    expect(screen.getByRole("button", { name: "Prev c0" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next 3" })).toBeEnabled();
+  });
+
+  it("disables chapter cards and shows a dash when the matching ref is missing", () => {
     const chapter = makeChapter({ prev: null });
     delete chapter.next;
     renderCard(chapter, 3, 4);
 
-    expect(screen.getByRole("button", { name: "Previous chapter" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Next chapter" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Prev/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Next/ })).toBeDisabled();
+    expect(screen.getAllByText("—")).toHaveLength(2);
   });
 
   it("passes chapter refs to the navigation callbacks", () => {
     const chapter = makeChapter();
     const { onPrev, onNext } = renderCard(chapter, 3, 4);
 
-    fireEvent.click(screen.getByRole("button", { name: "Previous chapter" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next chapter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Prev Chapter 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next Chapter 3" }));
 
     expect(onPrev).toHaveBeenCalledWith(chapter.prev);
     expect(onNext).toHaveBeenCalledWith(chapter.next);
@@ -168,8 +183,8 @@ describe("EndCard", () => {
         pageCount={4}
         messages={{
           endOfChapter: "Fin du chapitre",
-          prevChapter: "Chapitre précédent",
-          nextChapter: "Chapitre suivant",
+          prevChapterShort: "Préc.",
+          nextChapterShort: "Suiv.",
           close: "Fermer",
         }}
         onPrev={vi.fn()}
@@ -179,8 +194,8 @@ describe("EndCard", () => {
     );
 
     expect(screen.getByRole("region", { name: "Fin du chapitre" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Chapitre précédent" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Chapitre suivant" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Préc. Chapter 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suiv. Chapter 3" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
   });
 });

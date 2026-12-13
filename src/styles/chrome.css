@@ -916,11 +916,120 @@
   color: var(--kx-muted);
 }
 
-.kx-reader .kx-end-card__actions {
+.kx-reader .kx-end-card__chapters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(560px, 100%);
+  margin-top: 8px;
+}
+
+.kx-reader .kx-chapter-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 16px;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 76px;
+  padding: 12px 20px;
+  color: var(--kx-fg);
+  background: var(--kx-panel);
+  border: 1px solid var(--kx-border);
+  border-radius: var(--kx-radius);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.kx-reader .kx-chapter-nav--next {
+  flex-direction: row-reverse;
+}
+
+.kx-reader .kx-chapter-nav:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--kx-accent) 10%, var(--kx-panel));
+  border-color: color-mix(in srgb, var(--kx-accent) 55%, var(--kx-border));
+}
+
+.kx-reader .kx-chapter-nav:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.kx-reader .kx-chapter-nav:disabled {
+  color: var(--kx-muted);
+  cursor: default;
+  opacity: 0.45;
+}
+
+.kx-reader .kx-chapter-nav__chevron {
+  display: flex;
+  flex: none;
+  align-items: center;
   justify-content: center;
+  color: var(--kx-muted);
+}
+
+.kx-reader .kx-chapter-nav__chevron svg {
+  width: 22px;
+  height: 22px;
+}
+
+.kx-reader .kx-chapter-nav__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: start;
+}
+
+.kx-reader .kx-chapter-nav--next .kx-chapter-nav__text {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.kx-reader .kx-chapter-nav__eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--kx-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.kx-reader .kx-chapter-nav__label {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Mirror the chevrons when the reader runs right-to-left. */
+.kx-reader:dir(rtl) .kx-chapter-nav__chevron svg {
+  transform: scaleX(-1);
+}
+
+.kx-reader .kx-end-card__dismiss {
+  margin-top: 4px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--kx-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--kx-radius);
+  cursor: pointer;
+}
+
+.kx-reader .kx-end-card__dismiss:hover {
+  color: var(--kx-fg);
+  background: var(--kx-border);
+}
+
+@media (max-width: 480px) {
+  .kx-reader .kx-end-card__chapters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Chapter list panel. */
