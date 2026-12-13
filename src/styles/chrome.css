@@ -89,7 +89,10 @@
   align-items: center;
   max-width: calc(100% - 16px);
   height: 40px;
-  padding: 4px;
+  /* No padding: the buttons fill the pill's height and reach its rounded caps.
+     Overflow clipping trims their square hover surfaces to the caps. */
+  padding: 0;
+  overflow: hidden;
   background: var(--kx-panel);
   border: 1px solid var(--kx-border);
   border-radius: 999px;
@@ -103,12 +106,12 @@
 .kx-reader .kx-chapter-selector__label {
   flex: 0 1 auto;
   min-width: 0;
-  height: 32px;
-  padding: 0 8px;
+  height: 38px;
+  padding: 0 12px;
   overflow: hidden;
   font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 32px;
+  line-height: 38px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -116,7 +119,7 @@
 .kx-reader .kx-chapter-selector__label--button {
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -131,8 +134,12 @@
 .kx-reader .kx-chapter-selector .kx-icon-button {
   flex: 0 0 auto;
   width: 32px;
-  height: 32px;
-  border-radius: 999px;
+  height: 38px;
+  border-radius: 0;
+}
+
+.kx-reader .kx-chapter-selector .kx-icon-button:focus-visible {
+  outline-offset: -2px;
 }
 
 .kx-reader .kx-chapter-selector .kx-icon-button svg {
