@@ -20,6 +20,7 @@ export default defineConfig({
     // DOM and error narrowing relies on `instanceof`; duck typing these
     // built-ins would be less precise.
     "@nkzw/no-instanceof": "off",
+    // The codebase uses braceless single-line guards for readability.
     curly: "off",
     // Test doubles deliberately cast through structural fakes; production
     // code builds typed records instead of chaining assertions.
