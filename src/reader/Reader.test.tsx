@@ -881,20 +881,30 @@ describe("Reader", () => {
     await act(async () => {});
 
     const strip = container.querySelector<HTMLElement>(".kx-strip");
-    const target = container.querySelector<HTMLElement>('.kx-strip-page[data-page="3"]');
-    if (strip === null || target === null) throw new Error("strip page not rendered");
+    const pages = Array.from(container.querySelectorAll<HTMLElement>(".kx-strip-page"));
+    if (strip === null || pages.length < 3) throw new Error("strip pages not rendered");
 
-    Object.defineProperty(target, "offsetTop", { configurable: true, value: 1000 });
-    Object.defineProperty(target, "offsetHeight", { configurable: true, value: 400 });
+    pages.forEach((element, index) => {
+      Object.defineProperty(element, "offsetTop", { configurable: true, value: index * 500 });
+      Object.defineProperty(element, "offsetHeight", { configurable: true, value: 500 });
+    });
     Object.defineProperty(strip, "clientHeight", { configurable: true, value: 600 });
     Object.defineProperty(strip, "scrollHeight", { configurable: true, value: 3000 });
+    // The viewport center (1000 + 600 / 2) sits inside the third page.
+    Object.defineProperty(strip, "scrollTop", { configurable: true, writable: true, value: 1000 });
     const scrollTo = vi.fn();
     strip.scrollTo = scrollTo;
 
+    // Let the scroll sampler record the centered page before resizing.
+    strip.dispatchEvent(new Event("scroll"));
+    await act(async () => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    });
+
     rerender(view(80));
 
-    // 1000 + 400 / 2 - 600 / 2 = 900, clamped to the strip scroll range.
-    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: "instant" }));
+    // Center page 3 (offsetTop 1000, height 500) in a 600px viewport.
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 950, behavior: "instant" }));
   });
 
   it("scrolls the strip to the target page from the progress bar", async () => {

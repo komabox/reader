@@ -46,6 +46,29 @@ async function fetchPageBlob(url: string, init: { signal: AbortSignal }): Promis
   return response.blob();
 }
 
+// The observer reports the topmost visible page, which can be the previous page
+// once the strip is narrow enough to show more than one. Width changes should
+// anchor on the page filling the viewport center instead.
+function pageIndexAtViewportCenter(container: HTMLElement): number | null {
+  const center = container.scrollTop + container.clientHeight / 2;
+  let nearestIndex: number | null = null;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (const element of container.querySelectorAll<HTMLElement>(".kx-strip-page")) {
+    const page = Number(element.dataset.page);
+    if (!Number.isInteger(page) || page <= 0) continue;
+    const index = page - 1;
+    const top = element.offsetTop;
+    const bottom = top + element.offsetHeight;
+    if (center >= top && center <= bottom) return index;
+    const distance = center < top ? top - center : center - bottom;
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestIndex = index;
+    }
+  }
+  return nearestIndex;
+}
+
 // Fullscreen is document-wide, so a host video or another reader can own it.
 // Only this reader's root (or a descendant the browser promoted) counts here.
 function isReaderFullscreen(root: HTMLElement | null): boolean {
@@ -267,11 +290,20 @@ export function Reader(props: ReaderProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const visiblePageRef = useRef<number | null>(null);
   const stripScrollChapterRef = useRef<string | null>(null);
+  // The image the reader is actually looking at, sampled at the viewport
+  // center. Kept separate from the observer's topmost page so width changes can
+  // hold one image steady even when several pages fit on screen.
+  const stripAnchorRef = useRef<number | null>(null);
+  // Observer reports during a width adjustment are the previous page peeking in
+  // above the centered one, so ignore them until the resize settles.
+  const suppressVisiblePageRef = useRef(false);
+  const suppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Track the page the strip observer actually reports separately from the
   // reader's current page, so controlled/initial page changes can reposition
   // the strip without fighting every same-page observer update.
   const handleVisiblePage = (pageIndex: number) => {
+    if (suppressVisiblePageRef.current) return;
     visiblePageRef.current = pageIndex;
     onVisiblePage(pageIndex);
   };
@@ -598,15 +630,69 @@ export function Reader(props: ReaderProps) {
     stripScrollChapterRef.current = chapter.id;
     visiblePageRef.current = page;
   }, [chapter, page, scrollStripPage, settings.mode]);
+  // Sample the page under the viewport center as the user scrolls, so a later
+  // width change can hold that image steady instead of the topmost page.
+  useEffect(() => {
+    if (settings.mode !== "strip" || chapter === null) {
+      stripAnchorRef.current = null;
+      return undefined;
+    }
+    const container = scrollRef.current;
+    if (container === null) return undefined;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const anchor = pageIndexAtViewportCenter(container);
+      if (anchor !== null) stripAnchorRef.current = anchor;
+    };
+    const onScroll = () => {
+      if (frame !== 0) return;
+      frame = requestAnimationFrame(measure);
+    };
+    measure();
+    container.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      container.removeEventListener("scroll", onScroll);
+      if (frame !== 0) cancelAnimationFrame(frame);
+    };
+  }, [chapter, settings.mode]);
   // React re-lays out the strip when the width setting changes; re-anchor on the
-  // page that was being read before the observer can report a new topmost one.
+  // image sampled before the resize so observer updates cannot drift the view.
   const previousStripWidthRef = useRef(settings.stripWidth);
   useIsomorphicLayoutEffect(() => {
     const previousWidth = previousStripWidthRef.current;
     previousStripWidthRef.current = settings.stripWidth;
     if (settings.mode !== "strip" || previousWidth === settings.stripWidth) return;
-    centerStripPage(visiblePageRef.current ?? page);
-  }, [centerStripPage, page, settings.mode, settings.stripWidth]);
+    const container = scrollRef.current;
+    if (container === null) return;
+    const anchor =
+      stripAnchorRef.current ??
+      pageIndexAtViewportCenter(container) ??
+      visiblePageRef.current ??
+      page;
+    if (!centerStripPage(anchor)) return;
+
+    // Keep the reader's page on the image we just centered, not on the page
+    // that happens to peek in above it, and ignore the observer until the
+    // resize has settled.
+    stripAnchorRef.current = anchor;
+    if (visiblePageRef.current !== anchor) {
+      visiblePageRef.current = anchor;
+      onVisiblePage(anchor);
+    }
+    suppressVisiblePageRef.current = true;
+    if (suppressTimerRef.current !== null) clearTimeout(suppressTimerRef.current);
+    suppressTimerRef.current = setTimeout(() => {
+      suppressVisiblePageRef.current = false;
+      suppressTimerRef.current = null;
+    }, 160);
+  }, [centerStripPage, onVisiblePage, page, settings.mode, settings.stripWidth]);
+  useEffect(
+    () => () => {
+      if (suppressTimerRef.current !== null) clearTimeout(suppressTimerRef.current);
+    },
+    [],
+  );
 
   const progressPageStarts = useMemo(
     () => buildProgressSegments(spreads).map((segment) => segment.pageStart),
