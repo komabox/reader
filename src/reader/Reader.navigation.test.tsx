@@ -246,6 +246,13 @@ describe("Reader pointer navigation", () => {
       });
 
       expect(root).toHaveAttribute("data-chrome", "hidden");
+
+      // The progress track is not part of the auto-hiding chrome: it stays in
+      // the DOM outside `.kx-chrome`, so it is visible and interactive.
+      const progress = container.querySelector(".kx-progress");
+      expect(progress).not.toBeNull();
+      expect(progress?.closest(".kx-chrome")).toBeNull();
+      expect(screen.getByRole("button", { name: "Jump to page 1" })).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

@@ -42,7 +42,8 @@ function clampIndex(index: number, count: number): number {
  * Edge-mounted progress track with one segment per spread.
  *
  * Click a segment to jump, use the arrow keys to move focus between segments,
- * or drag along the track to scrub (D13).
+ * or drag along the track to scrub (D13). The track lives outside the
+ * auto-hiding chrome, so it stays visible while the reader is idle.
  *
  * @example
  * ```tsx
@@ -67,7 +68,7 @@ export function ProgressBar({
   messages = DEFAULT_MESSAGES,
   className,
 }: ProgressBarProps) {
-  const trackRef = useRef<HTMLDivElement | null>(null);
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const scrubbingRef = useRef(false);
   const suppressClickRef = useRef(false);
@@ -87,7 +88,7 @@ export function ProgressBar({
   }, [currentSpread]);
 
   const segmentFromPointer = (event: PointerEvent<HTMLElement>): number => {
-    const rect = trackRef.current?.getBoundingClientRect();
+    const rect = surfaceRef.current?.getBoundingClientRect();
     if (rect === undefined || rect === null) return active;
     const fraction = vertical
       ? rect.height === 0
@@ -180,21 +181,19 @@ export function ProgressBar({
   );
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the surface is a pointer scrub area; its segment buttons are the keyboard controls.
     <div
       className={["kx-progress", className].filter(Boolean).join(" ")}
       data-position={position}
       data-direction={direction}
+      ref={surfaceRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endScrub}
+      onPointerCancel={handlePointerCancel}
+      onKeyDown={handleKeyDown}
     >
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the track is a pointer scrub surface; its segment buttons are the keyboard controls. */}
-      <div
-        className="kx-progress__track"
-        ref={trackRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={endScrub}
-        onPointerCancel={handlePointerCancel}
-        onKeyDown={handleKeyDown}
-      >
+      <div className="kx-progress__track">
         {segmentStarts.map((pageStart, index) => (
           <button
             key={index}

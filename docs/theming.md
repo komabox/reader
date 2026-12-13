@@ -19,7 +19,8 @@ The reader ships one scoped stylesheet. Every rule is prefixed `kx-` or scoped u
 | `--kx-strip-width` | `70%` | `70%` | inline | Long-strip page width, from `settings.stripWidth` (70% desktop, 100% phone). |
 | `--kx-page-aspect` | `2 / 3` | `2 / 3` | inline | Reserved paged aspect ratio; the first loaded page replaces it with a measured ratio such as `0.7`. |
 | `--kx-zoom` | `1` | `1` | inline | Reserved in v0.1 (always `1`). |
-| `--kx-bar-size` | `44px` | `44px` | inline | Icon-button hit target and progress-bar thickness. |
+| `--kx-bar-size` | `44px` | `44px` | inline | Icon-button hit target. |
+| `--kx-progress-size` | `4px` | `4px` | CSS | Visible progress-track thickness. The track keeps a wider transparent pointer surface along its edge. |
 | `--kx-chrome-size` | `48px` | `48px` | inline | Header height and toolbar/progress offsets. |
 | `--kx-natural-width` | `0px` | `0px` | inline | Reserved layout hook; emitted as `0px` in v0.1. |
 

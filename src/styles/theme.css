@@ -14,6 +14,7 @@
   /* Reserved in v0.1 (D14); emitted by readerCssVars for forward compatibility. */
   --kx-zoom: 1;
   --kx-bar-size: 44px;
+  --kx-progress-size: 4px;
   --kx-chrome-size: 48px;
   /* Runtime contract: replaced with the first loaded page's pixel width. */
   --kx-natural-width: 0px;

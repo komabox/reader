@@ -164,7 +164,7 @@ Any synchronous `localStorage`-compatible object works. Reads and writes never t
 | `autoScroll.interval` | `number` | `4` | `4` | Integer `1..30` seconds. |
 | `autoScroll.pageTurnInterval` | `number` | `10` | `8` | Integer `1..60` seconds. |
 | `lockRotation` | `boolean` | `false` | `false` | Only shown when the browser can lock orientation. |
-| `progressBar` | `"left" \| "top" \| "right" \| "bottom" \| "off"` | `"left"` | `"left"` | Segments map to spreads; top/bottom mirror in RTL. |
+| `progressBar` | `"left" \| "top" \| "right" \| "bottom" \| "off"` | `"left"` | `"left"` | Segments map to spreads; top/bottom mirror in RTL. The track stays visible when the chrome auto-hides. |
 | `scrollStep.unit` | `"percent" \| "pixels"` | `"percent"` | `"percent"` | |
 | `scrollStep.percent` | `number` | `80` | `80` | `10..100`, snapped to 10. |
 | `scrollStep.pixels` | `number` | `600` | `800` | `50..2000`, snapped to 50. |

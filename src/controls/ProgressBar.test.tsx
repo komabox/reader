@@ -129,11 +129,24 @@ describe("ProgressBar", () => {
     expect(container.querySelector(".kx-progress")).toHaveAttribute("data-direction", "rtl");
   });
 
+  it("uses the full progress surface, not just the thin track, for scrubbing", () => {
+    const { container, onJump } = renderBar({ position: "bottom" });
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
+    if (surface === null) throw new Error("progress surface not rendered");
+    mockRect(surface, 500, 20);
+
+    fireEvent.pointerDown(surface, { clientX: 450, clientY: 10, pointerId: 1 });
+    fireEvent.pointerUp(surface, { clientX: 450, clientY: 10, pointerId: 1 });
+
+    expect(onJump).toHaveBeenCalledWith(4);
+  });
+
   it("scrubs a preview on drag and jumps on pointer up", () => {
     const { container, onJump, onScrubStart, onScrubEnd } = renderBar({ position: "bottom" });
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
     const track = container.querySelector<HTMLElement>(".kx-progress__track");
-    if (track === null) throw new Error("progress track not rendered");
-    mockRect(track, 500, 40);
+    if (surface === null || track === null) throw new Error("progress track not rendered");
+    mockRect(surface, 500, 20);
 
     fireEvent.pointerDown(track, { clientX: 250, clientY: 20, pointerId: 1 });
     expect(onScrubStart).toHaveBeenCalledTimes(1);
@@ -153,36 +166,36 @@ describe("ProgressBar", () => {
 
   it("maps vertical drags to the y axis", () => {
     const { container, onJump } = renderBar({ position: "right" });
-    const track = container.querySelector<HTMLElement>(".kx-progress__track");
-    if (track === null) throw new Error("progress track not rendered");
-    mockRect(track, 40, 500);
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
+    if (surface === null) throw new Error("progress surface not rendered");
+    mockRect(surface, 20, 500);
 
-    fireEvent.pointerDown(track, { clientX: 20, clientY: 400, pointerId: 1 });
-    fireEvent.pointerUp(track, { clientX: 20, clientY: 400, pointerId: 1 });
+    fireEvent.pointerDown(surface, { clientX: 10, clientY: 400, pointerId: 1 });
+    fireEvent.pointerUp(surface, { clientX: 10, clientY: 400, pointerId: 1 });
 
     expect(onJump).toHaveBeenCalledWith(4);
   });
 
   it("maps mirrored RTL drags to the flipped segment", () => {
     const { container, onJump } = renderBar({ position: "bottom", direction: "rtl" });
-    const track = container.querySelector<HTMLElement>(".kx-progress__track");
-    if (track === null) throw new Error("progress track not rendered");
-    mockRect(track, 500, 40);
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
+    if (surface === null) throw new Error("progress surface not rendered");
+    mockRect(surface, 500, 20);
 
-    fireEvent.pointerDown(track, { clientX: 50, clientY: 20, pointerId: 1 });
-    fireEvent.pointerUp(track, { clientX: 50, clientY: 20, pointerId: 1 });
+    fireEvent.pointerDown(surface, { clientX: 50, clientY: 10, pointerId: 1 });
+    fireEvent.pointerUp(surface, { clientX: 50, clientY: 10, pointerId: 1 });
 
     expect(onJump).toHaveBeenCalledWith(4);
   });
 
   it("does not double-jump for the click synthesized after pointerup", () => {
     const { container, onJump } = renderBar({ position: "bottom" });
-    const track = container.querySelector<HTMLElement>(".kx-progress__track");
-    if (track === null) throw new Error("progress track not rendered");
-    mockRect(track, 500, 40);
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
+    if (surface === null) throw new Error("progress surface not rendered");
+    mockRect(surface, 500, 20);
 
-    fireEvent.pointerDown(track, { clientX: 250, clientY: 20, pointerId: 1 });
-    fireEvent.pointerUp(track, { clientX: 250, clientY: 20, pointerId: 1 });
+    fireEvent.pointerDown(surface, { clientX: 250, clientY: 10, pointerId: 1 });
+    fireEvent.pointerUp(surface, { clientX: 250, clientY: 10, pointerId: 1 });
     expect(onJump).toHaveBeenCalledTimes(1);
 
     const segments = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
@@ -193,12 +206,12 @@ describe("ProgressBar", () => {
 
   it("ends a scrub without jumping on pointercancel", () => {
     const { container, onJump, onScrubEnd } = renderBar({ position: "bottom" });
-    const track = container.querySelector<HTMLElement>(".kx-progress__track");
-    if (track === null) throw new Error("progress track not rendered");
-    mockRect(track, 500, 40);
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
+    if (surface === null) throw new Error("progress surface not rendered");
+    mockRect(surface, 500, 20);
 
-    fireEvent.pointerDown(track, { clientX: 250, clientY: 20, pointerId: 1 });
-    fireEvent.pointerCancel(track, { pointerId: 1 });
+    fireEvent.pointerDown(surface, { clientX: 250, clientY: 10, pointerId: 1 });
+    fireEvent.pointerCancel(surface, { pointerId: 1 });
 
     expect(onJump).not.toHaveBeenCalled();
     expect(onScrubEnd).toHaveBeenCalledTimes(1);

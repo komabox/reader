@@ -829,24 +829,25 @@ export function Reader(props: ReaderProps) {
         ) : null}
       </div>
 
+      {/* The progress track lives outside Chrome so auto-hiding the header and
+          toolbar never hides the reader's position and jump control. */}
+      <ChunkErrorBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <LazyProgressBar
+            position={settings.progressBar}
+            spreadCount={spreads.length}
+            pageStarts={progressPageStarts}
+            currentSpread={spreadIndex}
+            direction={settings.direction}
+            onJump={handleProgressJump}
+            messages={messages}
+          />
+        </Suspense>
+      </ChunkErrorBoundary>
+
       <Chrome
         visible={chromeVisible}
         header={props.slots?.header}
-        progress={
-          <ChunkErrorBoundary fallback={null}>
-            <Suspense fallback={null}>
-              <LazyProgressBar
-                position={settings.progressBar}
-                spreadCount={spreads.length}
-                pageStarts={progressPageStarts}
-                currentSpread={spreadIndex}
-                direction={settings.direction}
-                onJump={handleProgressJump}
-                messages={messages}
-              />
-            </Suspense>
-          </ChunkErrorBoundary>
-        }
         toolbar={
           panel !== null ? (
             <ChunkErrorBoundary fallback={null}>
