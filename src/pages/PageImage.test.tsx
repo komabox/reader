@@ -30,9 +30,14 @@ describe("PageImage", () => {
     expect(onLoad).toHaveBeenCalledOnce();
   });
 
-  it("shows a loading message while loading", () => {
-    render(<PageImage {...props} src={null} state="loading" />);
-    expect(screen.getByText("Loading page 1")).toBeInTheDocument();
+  it("shows a circular loading indicator with hidden loading text", () => {
+    const { container } = render(<PageImage {...props} src={null} state="loading" />);
+    const status = container.querySelector(".kx-page__status");
+    const spinner = status?.querySelector(".kx-page__spinner");
+    expect(spinner).not.toBeNull();
+    expect(spinner).toHaveAttribute("aria-hidden", "true");
+    const label = screen.getByText("Loading page 1");
+    expect(label).toHaveClass("kx-sr-only");
   });
 
   it("shows a retry button on error", async () => {

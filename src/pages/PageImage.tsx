@@ -124,7 +124,12 @@ export function PageImage({
         />
       ) : null}
       <p className="kx-page__status" aria-live={announce ? "polite" : undefined}>
-        {state === "loading" ? formatMessage(messages.loadingPage, { page }) : ""}
+        {state === "loading" ? (
+          <>
+            <span className="kx-page__spinner" aria-hidden="true" />
+            <span className="kx-sr-only">{formatMessage(messages.loadingPage, { page })}</span>
+          </>
+        ) : null}
       </p>
       {state === "error" || state === "stalled" ? (
         <div className="kx-page__error" role={announce ? "alert" : undefined}>

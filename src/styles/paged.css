@@ -112,6 +112,21 @@
   pointer-events: none;
 }
 
+/* Indeterminate ring while the page bytes are missing or still decoding. */
+.kx-reader .kx-page__spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--kx-border);
+  border-top-color: var(--kx-accent);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kx-reader .kx-page__spinner {
+    animation: kx-spin 800ms linear infinite;
+  }
+}
+
 .kx-reader .kx-page__error {
   position: absolute;
   inset: 0;

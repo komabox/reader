@@ -32,4 +32,13 @@ describe("paged page status styles", () => {
   it("keeps the error overlay and its retry controls clickable", () => {
     expect(bodyOf(/\.kx-reader \.kx-page__error \{([^}]*)\}/)).toContain("pointer-events: auto");
   });
+
+  it("draws the page spinner as an indeterminate ring", () => {
+    const spinner = bodyOf(/\.kx-reader \.kx-page__spinner \{([^}]*)\}/);
+    expect(spinner).toContain("border-radius: 50%");
+    expect(spinner).toContain("border-top-color: var(--kx-accent)");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.kx-reader \.kx-page__spinner \{\s*animation: kx-spin/s,
+    );
+  });
 });
