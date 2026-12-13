@@ -106,7 +106,10 @@ contract, and releasing.
   from the entry can break the budget.
 - **ESM-only:** no CommonJS output. Do not add `require`-based entrypoints.
   Source-relative imports stay extensionless; `scripts/fix-dts-imports.mjs`
-  adds `.js` to emitted declarations.
+  adds `.js` to emitted declarations. Config files (`vite.config.ts`,
+  `vite.dev.config.ts`, `vitest.config.ts`) are the exception: import local
+  config helpers with an explicit `.ts` extension for Vite's native loader
+  (`allowImportingTsExtensions` is enabled).
 - **Banners:** every JS output starts with `"use client";` followed by the
   SPDX/license banner. This is configured in `vite.config.ts`; do not reorder or
   strip it.
@@ -139,10 +142,31 @@ contract, and releasing.
   Vitest + Testing Library in jsdom (`globals: true`).
 - `src/test/setup.ts` mocks `IntersectionObserver`, `ResizeObserver`,
   `matchMedia`, and object URLs. Reuse those mocks rather than inventing global
-  shims.
+  shims. `src/test/readerFixtures.ts` holds shared Reader helpers such as
+  `makeChapter`, `makeSource`, `mockRect`, `tap`, and
+  `TestIntersectionObserver`. `src/test/**` is excluded from build and coverage;
+  keep shared fixtures there, not in `*.test.*` files.
+- Reader integration coverage is split by concern: `Reader.test.tsx` for
+  loading/error lifecycle, plus `Reader.settings.test.tsx`,
+  `Reader.progress.test.tsx`, `Reader.auto.test.tsx`,
+  `Reader.chapters.test.tsx`, and `Reader.strip.test.tsx`. Add new cases to the
+  matching file instead of growing one suite.
 - Favor pure-function tests for `layout/`, `navigation/`, and `settings/`;
   use component tests for rendering, panels, and navigation integration.
+- Assert behavior and the public contract, not implementation details. Do not
+  read CSS source text with `readFileSync`, assert exact SVG paths, private
+  class names, generated ids, or invisible nonce characters. Visual/layout
+  rules belong in a browser or visual test, not jsdom.
+- Wrap imperative UI updates in `act`. Direct `.focus()` calls on stateful
+  components and promise-driven page loads must be wrapped or flushed
+  (`await act(async () => {})`, `waitFor`). A clean run has no React
+  `act(...)` warnings and no Vite config-loader warnings.
+- Consolidate near-duplicate cases with `it.each` or grouped assertions.
+  Keep unit and integration overlap only when each level catches a different
+  regression.
 - Use TDD for new behavior: write the failing test, implement, then verify.
+- When using fake timers, restore them even on failure and flush pending
+  promises before asserting or finishing the test.
 - For bugs or flakes, reproduce first and use a systematic debugging pass
   before changing code.
 
