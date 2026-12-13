@@ -22,7 +22,6 @@ import type { KeyContext, ReaderAction } from "../navigation/keys";
 import { useKeyboard } from "../navigation/useKeyboard";
 import { useSwipe } from "../navigation/useSwipe";
 import { PagedView } from "../pages/PagedView";
-import { StripView } from "../pages/StripView";
 import type { ReaderMessages, SettingsCaps } from "../settings/types";
 import type { ChapterRef, ReaderPage, ReaderProps } from "../types";
 import { useAnnouncer } from "../util/a11y";
@@ -110,6 +109,12 @@ const LazyChapterSelector = lazy(async () => {
   const module = await import("../controls/ChapterSelector");
   return { default: module.ChapterSelector };
 });
+// The long-strip layout is only used in strip mode. Loading it on demand keeps
+// paged mode, the default, from paying for a second layout in the entry budget.
+const LazyStripView = lazy(async () => {
+  const module = await import("../pages/StripView");
+  return { default: module.StripView };
+});
 
 /**
  * Top-level reader shell: loads the chapter, derives spreads, tracks page
@@ -179,6 +184,14 @@ export function Reader(props: ReaderProps) {
   const [chapterListLoading, setChapterListLoading] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [rotationError, setRotationError] = useState<string | null>(null);
+  // The strip layout arrives as a lazy chunk, so its scroll-positioning effects
+  // have to wait until the `.kx-strip` container actually exists.
+  const [stripReady, setStripReady] = useState(false);
+  const handleStripReady = useCallback(() => setStripReady(true), []);
+
+  useEffect(() => {
+    if (settings.mode !== "strip") setStripReady(false);
+  }, [settings.mode]);
 
   // The reader root is the fullscreen target; the layer wraps every modal panel
   // so one focus trap and one scrim serve settings, chapters, comments and
@@ -631,7 +644,7 @@ export function Reader(props: ReaderProps) {
 
     stripScrollChapterRef.current = chapter.id;
     visiblePageRef.current = page;
-  }, [chapter, page, scrollStripPage, settings.mode]);
+  }, [chapter, page, scrollStripPage, settings.mode, stripReady]);
   // Sample the page under the viewport center as the user scrolls, so a later
   // width change can hold that image steady instead of the topmost page.
   useEffect(() => {
@@ -657,7 +670,7 @@ export function Reader(props: ReaderProps) {
       container.removeEventListener("scroll", onScroll);
       if (frame !== 0) cancelAnimationFrame(frame);
     };
-  }, [chapter, settings.mode]);
+  }, [chapter, settings.mode, stripReady]);
   // React re-lays out the strip when the width setting changes; re-anchor on the
   // image sampled before the resize so observer updates cannot drift the view.
   const previousStripWidthRef = useRef(settings.stripWidth);
@@ -910,23 +923,28 @@ export function Reader(props: ReaderProps) {
 
         {chapterError === null && chapterReady && hasPages && chapter !== null ? (
           settings.mode === "strip" ? (
-            <StripView
-              chapter={chapter}
-              pages={chapter.pages}
-              settings={settings}
-              messages={messages}
-              pageStates={pageStates}
-              attempts={attempts}
-              onVisiblePage={handleVisiblePage}
-              onPageLoad={onPageLoad}
-              onPageError={onPageError}
-              onPageRetry={onPageRetry}
-              onPageStart={onPageStart}
-              resolveUrl={resolveUrl}
-              fetchPage={fetchPage}
-              scrollRef={scrollRef}
-              pointerHandlers={pointerHandlers}
-            />
+            <ChunkErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <LazyStripView
+                  chapter={chapter}
+                  pages={chapter.pages}
+                  settings={settings}
+                  messages={messages}
+                  pageStates={pageStates}
+                  attempts={attempts}
+                  onVisiblePage={handleVisiblePage}
+                  onPageLoad={onPageLoad}
+                  onPageError={onPageError}
+                  onPageRetry={onPageRetry}
+                  onPageStart={onPageStart}
+                  resolveUrl={resolveUrl}
+                  fetchPage={fetchPage}
+                  scrollRef={scrollRef}
+                  pointerHandlers={pointerHandlers}
+                  onReady={handleStripReady}
+                />
+              </Suspense>
+            </ChunkErrorBoundary>
           ) : (
             <PagedView
               chapter={chapter}

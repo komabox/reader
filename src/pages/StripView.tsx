@@ -64,6 +64,11 @@ export interface StripViewProps {
     onPointerCancel: (e: PointerEvent) => void;
     onClick: (e: MouseEvent) => void;
   };
+  /**
+   * Called after the strip container mounts. The Reader uses this when the
+   * layout is code-split so its scroll-positioning effects can wait for the DOM.
+   */
+  onReady?: (() => void) | undefined;
 }
 
 function isAbortError(error: unknown): boolean {
@@ -231,6 +236,7 @@ export function StripView({
   fetchPage,
   scrollRef,
   pointerHandlers,
+  onReady,
 }: StripViewProps) {
   const { getOrLoad, peek } = useBlobCache();
   const [mounted, setMounted] = useState<Set<number>>(() => new Set());
@@ -239,6 +245,12 @@ export function StripView({
   const onVisiblePageRef = useRef(onVisiblePage);
   onVisiblePageRef.current = onVisiblePage;
   const chapterIdRef = useRef(chapter.id);
+
+  // The container is in the DOM by the time effects run, so the Reader can now
+  // position and observe it even when this layout loaded from a lazy chunk.
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
 
   const handleIntrinsicSize = useCallback(
     (pageIndex: number, size: { width: number; height: number }) => {
