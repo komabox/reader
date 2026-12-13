@@ -5,12 +5,20 @@ export default defineConfig({
   extends: [cloudflare],
   env: { ...cloudflare.env, vitest: true },
   ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "coverage/**", "examples/*/dist/**"],
+  overrides: [
+    {
+      files: ["scripts/**"],
+      rules: {
+        // Build and verification scripts report results on stdout.
+        "no-console": "off",
+      },
+    },
+  ],
   rules: {
     // Temporary during the Cloudflare preset migration. Each rule is either
     // enabled with fixes or documented as off in a follow-up commit.
     "@nkzw/no-instanceof": "off",
     curly: "off",
-    "no-console": "off",
     "quality/no-chained-type-assertions": "off",
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
