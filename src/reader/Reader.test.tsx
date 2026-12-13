@@ -863,6 +863,40 @@ describe("Reader", () => {
     }
   });
 
+  it("keeps the current image centered when the strip width changes", async () => {
+    TestIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
+    const source = makeSource();
+    const view = (width: number) => (
+      <Reader
+        source={source}
+        storage={null}
+        page={2}
+        settings={{ mode: "strip", stripWidth: width }}
+      />
+    );
+    const { container, rerender } = render(view(70));
+
+    await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+    await act(async () => {});
+
+    const strip = container.querySelector<HTMLElement>(".kx-strip");
+    const target = container.querySelector<HTMLElement>('.kx-strip-page[data-page="3"]');
+    if (strip === null || target === null) throw new Error("strip page not rendered");
+
+    Object.defineProperty(target, "offsetTop", { configurable: true, value: 1000 });
+    Object.defineProperty(target, "offsetHeight", { configurable: true, value: 400 });
+    Object.defineProperty(strip, "clientHeight", { configurable: true, value: 600 });
+    Object.defineProperty(strip, "scrollHeight", { configurable: true, value: 3000 });
+    const scrollTo = vi.fn();
+    strip.scrollTo = scrollTo;
+
+    rerender(view(80));
+
+    // 1000 + 400 / 2 - 600 / 2 = 900, clamped to the strip scroll range.
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: "instant" }));
+  });
+
   it("scrolls the strip to the target page from the progress bar", async () => {
     TestIntersectionObserver.instances = [];
     vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);

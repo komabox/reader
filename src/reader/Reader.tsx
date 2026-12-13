@@ -1,7 +1,16 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { stepSize } from "../auto/autoAdvance";
 import { useAutoAdvance } from "../auto/useAutoAdvance";
 import { Chrome } from "../chrome/Chrome";
@@ -25,6 +34,9 @@ import { requestRotationLock, unlockRotation } from "../util/rotationLock";
 import { ChunkErrorBoundary, LazyPanel } from "./PanelBoundary";
 import { usePlaceholderPoll } from "./usePlaceholderPoll";
 import { useReaderState } from "./useReaderState";
+
+// Layout timing only matters in the browser; this avoids React's SSR warning.
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 async function fetchPageBlob(url: string, init: { signal: AbortSignal }): Promise<Blob> {
   const response = await fetch(url, { signal: init.signal });
@@ -544,6 +556,31 @@ export function Reader(props: ReaderProps) {
       if (behavior === "instant") container.style.scrollBehavior = previousScrollBehavior;
     }
   }, []);
+  // Keep the page being read in the middle of the viewport when the strip's
+  // width changes, so a resize does not leave the reader on a different image.
+  const centerStripPage = useCallback((pageIndex: number): boolean => {
+    const container = scrollRef.current;
+    if (container === null) return false;
+    const target = container.querySelector<HTMLElement>(
+      `.kx-strip-page[data-page="${pageIndex + 1}"]`,
+    );
+    if (target === null) return false;
+    const maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
+    const top = target.offsetTop + target.offsetHeight / 2 - container.clientHeight / 2;
+    const nextTop = Math.max(0, Math.min(maxTop, top));
+    const previousScrollBehavior = container.style.scrollBehavior;
+    container.style.scrollBehavior = "auto";
+    try {
+      if (typeof container.scrollTo === "function") {
+        container.scrollTo({ top: nextTop, behavior: "instant" });
+      } else {
+        container.scrollTop = nextTop;
+      }
+    } finally {
+      container.style.scrollBehavior = previousScrollBehavior;
+    }
+    return true;
+  }, []);
   // Position the strip for a controlled page, `initialPage`, or a chapter
   // change. Observer-driven updates already set `visiblePageRef` to the page
   // they report, so scrolling never fights the same-page update it caused.
@@ -561,6 +598,15 @@ export function Reader(props: ReaderProps) {
     stripScrollChapterRef.current = chapter.id;
     visiblePageRef.current = page;
   }, [chapter, page, scrollStripPage, settings.mode]);
+  // React re-lays out the strip when the width setting changes; re-anchor on the
+  // page that was being read before the observer can report a new topmost one.
+  const previousStripWidthRef = useRef(settings.stripWidth);
+  useIsomorphicLayoutEffect(() => {
+    const previousWidth = previousStripWidthRef.current;
+    previousStripWidthRef.current = settings.stripWidth;
+    if (settings.mode !== "strip" || previousWidth === settings.stripWidth) return;
+    centerStripPage(visiblePageRef.current ?? page);
+  }, [centerStripPage, page, settings.mode, settings.stripWidth]);
 
   const progressPageStarts = useMemo(
     () => buildProgressSegments(spreads).map((segment) => segment.pageStart),
