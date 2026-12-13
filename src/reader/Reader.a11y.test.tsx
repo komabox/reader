@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { advance, flushPromises, makeSource, readerRoot } from "../test/readerFixtures";
 import type { ReaderSource } from "../types";
@@ -72,6 +73,8 @@ describe("Reader accessibility", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
 
     expect(region.textContent).toContain("Page 2 of 4");
+
+    await act(async () => {});
   });
 
   it("announces a controlled page change", async () => {

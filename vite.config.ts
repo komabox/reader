@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { readPackageVersion } from "./scripts/read-package-version";
+import { readPackageVersion } from "./scripts/read-package-version.ts";
 
 const src = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const version = readPackageVersion();

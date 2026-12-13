@@ -90,7 +90,9 @@ describe("Reader keyboard navigation", () => {
     await screen.findByAltText("page-1.jpg");
 
     const segment = screen.getByRole("button", { name: "Jump to page 1" });
-    segment.focus();
+    act(() => {
+      segment.focus();
+    });
 
     const space = new KeyboardEvent("keydown", {
       key: " ",

@@ -126,7 +126,9 @@ describe("ProgressBar", () => {
     expect(buttons[2]).toHaveAttribute("tabindex", "0");
     expect(buttons[0]).toHaveAttribute("tabindex", "-1");
 
-    buttons[0]?.focus();
+    act(() => {
+      buttons[0]?.focus();
+    });
     expect(buttons[0]).toHaveFocus();
 
     fireEvent.keyDown(buttons[0] as HTMLButtonElement, { key: "ArrowRight" });
@@ -141,7 +143,9 @@ describe("ProgressBar", () => {
     fireEvent.keyDown(buttons[1] as HTMLButtonElement, { key: "ArrowUp" });
     expect(buttons[0]).toHaveFocus();
 
-    buttons[2]?.focus();
+    act(() => {
+      buttons[2]?.focus();
+    });
     fireEvent.keyDown(buttons[2] as HTMLButtonElement, { key: "ArrowRight" });
 
     expect(buttons[3]).toHaveFocus();
@@ -153,7 +157,9 @@ describe("ProgressBar", () => {
     const { container } = renderBar({ position: "bottom", direction: "rtl" });
     const buttons = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
 
-    buttons[2]?.focus();
+    act(() => {
+      buttons[2]?.focus();
+    });
     fireEvent.keyDown(buttons[2] as HTMLButtonElement, { key: "ArrowRight" });
 
     expect(buttons[1]).toHaveFocus();

@@ -49,6 +49,8 @@ describe("Reader progress", () => {
     );
 
     expect(onPageChange).toHaveBeenCalledTimes(1);
+
+    await act(async () => {});
   });
 
   it("emits onPageChange with the reading page when turning pages", async () => {

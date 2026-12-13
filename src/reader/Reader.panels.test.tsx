@@ -89,11 +89,15 @@ describe("Reader panels", () => {
     await screen.findByAltText("page-1.jpg");
 
     const trigger = screen.getByRole("button", { name: "Jump to page 1" });
-    trigger.focus();
+    act(() => {
+      trigger.focus();
+    });
     fireEvent.keyDown(window, { key: "s" });
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
     const select = within(dialog).getByLabelText("Reading mode");
-    select.focus();
+    act(() => {
+      select.focus();
+    });
 
     const escapeEvent = new KeyboardEvent("keydown", {
       key: "Escape",
@@ -112,7 +116,9 @@ describe("Reader panels", () => {
     await screen.findByAltText("page-1.jpg");
 
     const gear = await screen.findByRole("button", { name: "Settings" });
-    gear.focus();
+    act(() => {
+      gear.focus();
+    });
     fireEvent.click(gear);
 
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
@@ -139,7 +145,6 @@ describe("Reader panels", () => {
 
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
-
     expect(first).toHaveFocus();
   });
 
