@@ -8,11 +8,8 @@ const packageJson = JSON.parse(readFileSync(resolve(process.cwd(), "package.json
 };
 
 describe("package", () => {
-  it("exposes a semver version", () => {
+  it("exposes the semver version from package.json", () => {
     expect(version).toMatch(/^\d+\.\d+\.\d+$/);
-  });
-
-  it("matches the version in package.json", () => {
     expect(version).toBe(packageJson.version);
   });
 });

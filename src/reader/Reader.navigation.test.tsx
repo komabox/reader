@@ -4,90 +4,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReaderChapter, ReaderSource } from "../types";
+import {
+  activeSpread,
+  getStage,
+  makeSource,
+  mockRect,
+  readerRoot,
+  swipe,
+  tap,
+} from "../test/readerFixtures";
 import { Reader } from "./Reader";
-
-function makeChapter(overrides: Partial<ReaderChapter> = {}): ReaderChapter {
-  return {
-    id: "c1",
-    name: "Chapter 1",
-    pages: Array.from({ length: 4 }, (_, index) => ({
-      index,
-      name: `page-${index + 1}.jpg`,
-    })),
-    ...overrides,
-  };
-}
-
-function makeSource(overrides: Partial<ReaderSource> = {}): ReaderSource {
-  return {
-    loadChapter: vi.fn<ReaderSource["loadChapter"]>(async ({ chapterId }) =>
-      makeChapter(chapterId === undefined ? {} : { id: chapterId }),
-    ),
-    resolvePageUrl: (page) => `/pages/${page.name}`,
-    fetchPage: async () => new Blob(["page"], { type: "image/jpeg" }),
-    ...overrides,
-  };
-}
-
-function readerRoot(container: HTMLElement): HTMLElement {
-  const root = container.querySelector<HTMLElement>(".kx-reader");
-  if (root === null) throw new Error("reader root not rendered");
-  return root;
-}
-
-function getStage(container: HTMLElement): HTMLElement {
-  const stage = container.querySelector<HTMLElement>(".kx-paged");
-  if (stage === null) throw new Error("paged stage not rendered");
-  return stage;
-}
-
-function activeSpread(container: HTMLElement): string | null {
-  return (
-    container.querySelector<HTMLElement>('[data-spread][data-active="true"]')?.dataset.spread ??
-    null
-  );
-}
-
-function mockRect(element: Element, width: number, height: number): void {
-  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
-    x: 0,
-    y: 0,
-    top: 0,
-    left: 0,
-    right: width,
-    bottom: height,
-    width,
-    height,
-    toJSON: () => ({}),
-  });
-}
-
-function swipe(
-  stage: HTMLElement,
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-  pointerId = 1,
-): void {
-  fireEvent.pointerDown(stage, {
-    pointerId,
-    clientX: from.x,
-    clientY: from.y,
-    button: 0,
-  });
-  fireEvent.pointerUp(stage, {
-    pointerId,
-    clientX: to.x,
-    clientY: to.y,
-    button: 0,
-  });
-}
-
-function tap(stage: HTMLElement, clientX: number, pointerId = 1): void {
-  fireEvent.pointerDown(stage, { pointerId, clientX, clientY: 100, button: 0 });
-  fireEvent.pointerUp(stage, { pointerId, clientX, clientY: 100, button: 0 });
-  fireEvent.click(stage, { clientX, detail: 1 });
-}
 
 afterEach(() => {
   vi.useRealTimers();

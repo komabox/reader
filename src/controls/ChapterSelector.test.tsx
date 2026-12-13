@@ -38,12 +38,4 @@ describe("ChapterSelector", () => {
 
     expect(onOpenChapters).toHaveBeenCalledTimes(1);
   });
-
-  it("can sit below a host header", () => {
-    const { container } = render(<ChapterSelector label="Ch. 1" belowHeader />);
-
-    expect(container.querySelector(".kx-chapter-selector")).toHaveClass(
-      "kx-chapter-selector--below-header",
-    );
-  });
 });

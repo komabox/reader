@@ -27,7 +27,7 @@ function renderCard(
   const onPrev = handlers.onPrev ?? vi.fn();
   const onNext = vi.fn();
   const onDismiss = vi.fn();
-  const { rerender } = render(
+  const { rerender, unmount } = render(
     <EndCard
       chapter={chapter}
       currentPage={currentPage}
@@ -41,6 +41,7 @@ function renderCard(
     onPrev,
     onNext,
     onDismiss,
+    unmount,
     rerenderCard: (nextPage: number) =>
       rerender(
         <EndCard
@@ -56,8 +57,8 @@ function renderCard(
 }
 
 describe("EndCard", () => {
-  it("renders only when the last page is active", () => {
-    const { rerenderCard } = renderCard(makeChapter(), 3, 4);
+  it("renders only for a chapter with pages when the last page is active", () => {
+    const { rerenderCard, unmount } = renderCard(makeChapter(), 3, 4);
 
     expect(screen.getByRole("region", { name: "End of chapter" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Chapter 2" })).toBeInTheDocument();
@@ -67,11 +68,9 @@ describe("EndCard", () => {
 
     rerenderCard(0);
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
-  });
 
-  it("renders nothing for a chapter without pages", () => {
-    renderCard(makeChapter(), 0, 0);
-
+    unmount();
+    renderCard(makeChapter({ pages: [] }), 0, 0);
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
   });
 

@@ -8,6 +8,7 @@ import type { DeviceClass, ReaderSettings, SettingsCaps } from "./types";
 
 const DESKTOP: SettingsCaps = { rotationLock: true, coarsePointer: false };
 const COARSE: SettingsCaps = { rotationLock: false, coarsePointer: true };
+const MODES = ["single", "double", "strip"] as const;
 
 function makeSettings(overrides: Partial<ReaderSettings> = {}): ReaderSettings {
   return { ...defaultSettingsFor("desktop"), ...overrides };
@@ -28,51 +29,88 @@ function keys(
 }
 
 describe("visibleFields", () => {
-  it("always includes the reading mode", () => {
-    expect(keys(makeSettings({ mode: "single" }))).toContain("mode");
-    expect(keys(makeSettings({ mode: "double" }))).toContain("mode");
-    expect(keys(makeSettings({ mode: "strip" }))).toContain("mode");
+  it("always includes the reading mode and universal controls", () => {
+    for (const mode of MODES) {
+      const visible = keys(makeSettings({ mode }));
+      for (const key of [
+        "mode",
+        "direction",
+        "progressBar",
+        "scrollStep.unit",
+        "scrollStep.percent",
+        "scrollStep.pixels",
+      ]) {
+        expect(visible).toContain(key);
+      }
+    }
   });
 
-  it("shows gap only in strip mode", () => {
-    expect(keys(makeSettings({ mode: "strip" }))).toContain("gap");
-    expect(keys(makeSettings({ mode: "double" }))).not.toContain("gap");
-    expect(keys(makeSettings({ mode: "single" }))).not.toContain("gap");
+  it("shows layout fields only in the modes and image sizes that apply", () => {
+    const cases: Array<{
+      overrides: Partial<ReaderSettings>;
+      key: string;
+      expected: boolean;
+    }> = [
+      { overrides: { mode: "strip" }, key: "gap", expected: true },
+      { overrides: { mode: "double" }, key: "gap", expected: false },
+      { overrides: { mode: "single" }, key: "gap", expected: false },
+      { overrides: { mode: "double" }, key: "offsetDoublePage", expected: true },
+      { overrides: { mode: "single" }, key: "offsetDoublePage", expected: false },
+      { overrides: { mode: "strip" }, key: "offsetDoublePage", expected: false },
+      { overrides: { mode: "double" }, key: "swipeToTurnPages", expected: true },
+      { overrides: { mode: "single" }, key: "swipeToTurnPages", expected: true },
+      { overrides: { mode: "strip" }, key: "swipeToTurnPages", expected: false },
+      { overrides: { mode: "double" }, key: "pagedImageSize", expected: true },
+      { overrides: { mode: "strip" }, key: "pagedImageSize", expected: false },
+      { overrides: { mode: "strip" }, key: "stripImageSize", expected: true },
+      { overrides: { mode: "double" }, key: "stripImageSize", expected: false },
+      {
+        overrides: { mode: "strip", stripImageSize: "fit-width" },
+        key: "stripWidth",
+        expected: true,
+      },
+      {
+        overrides: { mode: "strip", stripImageSize: "fit-height" },
+        key: "stripWidth",
+        expected: false,
+      },
+      { overrides: { mode: "double" }, key: "stripWidth", expected: false },
+      { overrides: { mode: "double" }, key: "autoScroll.pageTurnInterval", expected: true },
+      { overrides: { mode: "strip" }, key: "autoScroll.pageTurnInterval", expected: false },
+    ];
+
+    for (const { overrides, key, expected } of cases) {
+      const visible = keys(makeSettings(overrides));
+      if (expected) {
+        expect(visible).toContain(key);
+      } else {
+        expect(visible).not.toContain(key);
+      }
+    }
   });
 
-  it("shows offsetDoublePage only in double mode", () => {
-    expect(keys(makeSettings({ mode: "double" }))).toContain("offsetDoublePage");
-    expect(keys(makeSettings({ mode: "single" }))).not.toContain("offsetDoublePage");
-    expect(keys(makeSettings({ mode: "strip" }))).not.toContain("offsetDoublePage");
+  it("shows auto-scroll fields only for the active style and step unit", () => {
+    const continuous = keys(makeSettings(withAutoScroll({ style: "continuous" })));
+    expect(continuous).toContain("autoScroll.style");
+    expect(continuous).toContain("autoScroll.speed");
+    expect(continuous).not.toContain("autoScroll.stepUnit");
+    expect(continuous).not.toContain("autoScroll.interval");
+    expect(continuous).not.toContain("autoScroll.scrollStepPercent");
+
+    const step = keys(makeSettings(withAutoScroll({ style: "step" })));
+    expect(step).toContain("autoScroll.style");
+    expect(step).not.toContain("autoScroll.speed");
+    expect(step).toContain("autoScroll.stepUnit");
+    expect(step).toContain("autoScroll.interval");
+
+    const stepScroll = keys(makeSettings(withAutoScroll({ style: "step", stepUnit: "scroll" })));
+    expect(stepScroll).toContain("autoScroll.scrollStepPercent");
+
+    const stepPage = keys(makeSettings(withAutoScroll({ style: "step", stepUnit: "page" })));
+    expect(stepPage).not.toContain("autoScroll.scrollStepPercent");
   });
 
-  it("shows swipeToTurnPages only outside strip mode", () => {
-    expect(keys(makeSettings({ mode: "double" }))).toContain("swipeToTurnPages");
-    expect(keys(makeSettings({ mode: "single" }))).toContain("swipeToTurnPages");
-    expect(keys(makeSettings({ mode: "strip" }))).not.toContain("swipeToTurnPages");
-  });
-
-  it("shows exactly one image-size control for the current mode", () => {
-    const double = keys(makeSettings({ mode: "double" }));
-    expect(double).toContain("pagedImageSize");
-    expect(double).not.toContain("stripImageSize");
-
-    const strip = keys(makeSettings({ mode: "strip" }));
-    expect(strip).toContain("stripImageSize");
-    expect(strip).not.toContain("pagedImageSize");
-  });
-
-  it("shows stripWidth only for a fit-width strip", () => {
-    expect(keys(makeSettings({ mode: "strip", stripImageSize: "fit-width" }))).toContain(
-      "stripWidth",
-    );
-    expect(keys(makeSettings({ mode: "strip", stripImageSize: "fit-height" }))).not.toContain(
-      "stripWidth",
-    );
-    expect(keys(makeSettings({ mode: "double" }))).not.toContain("stripWidth");
-  });
-
-  it("shows stretchSmallImages only for a fine pointer and a non-original image size", () => {
+  it("gates pointer and platform fields on capabilities rather than device class", () => {
     expect(keys(makeSettings({ pagedImageSize: "fit-screen" }))).toContain("stretchSmallImages");
     expect(keys(makeSettings({ pagedImageSize: "original" }))).not.toContain("stretchSmallImages");
     expect(keys(makeSettings({ mode: "strip", stripImageSize: "original" }))).not.toContain(
@@ -81,70 +119,14 @@ describe("visibleFields", () => {
     expect(keys(makeSettings({ pagedImageSize: "fit-screen" }), COARSE)).not.toContain(
       "stretchSmallImages",
     );
-  });
 
-  it("always shows the auto-scroll style", () => {
-    expect(keys(makeSettings(withAutoScroll({ style: "continuous" })))).toContain(
-      "autoScroll.style",
-    );
-    expect(keys(makeSettings(withAutoScroll({ style: "step" })))).toContain("autoScroll.style");
-  });
-
-  it("shows speed only for continuous auto-scroll", () => {
-    expect(keys(makeSettings(withAutoScroll({ style: "continuous" })))).toContain(
-      "autoScroll.speed",
-    );
-    expect(keys(makeSettings(withAutoScroll({ style: "step" })))).not.toContain("autoScroll.speed");
-  });
-
-  it("shows step-only fields only for step auto-scroll", () => {
-    const step = keys(makeSettings(withAutoScroll({ style: "step" })));
-    expect(step).toContain("autoScroll.stepUnit");
-    expect(step).toContain("autoScroll.interval");
-
-    const continuous = keys(makeSettings(withAutoScroll({ style: "continuous" })));
-    expect(continuous).not.toContain("autoScroll.stepUnit");
-    expect(continuous).not.toContain("autoScroll.interval");
-    expect(continuous).not.toContain("autoScroll.scrollStepPercent");
-  });
-
-  it("shows scrollStepPercent only for a scrolling step", () => {
-    expect(keys(makeSettings(withAutoScroll({ style: "step", stepUnit: "scroll" })))).toContain(
-      "autoScroll.scrollStepPercent",
-    );
-    expect(keys(makeSettings(withAutoScroll({ style: "step", stepUnit: "page" })))).not.toContain(
-      "autoScroll.scrollStepPercent",
-    );
-  });
-
-  it("shows pageTurnInterval only outside strip mode", () => {
-    expect(keys(makeSettings({ mode: "double" }))).toContain("autoScroll.pageTurnInterval");
-    expect(keys(makeSettings({ mode: "strip" }))).not.toContain("autoScroll.pageTurnInterval");
-  });
-
-  it("shows lockRotation only where the platform supports it", () => {
     expect(keys(makeSettings(), DESKTOP)).toContain("lockRotation");
     expect(keys(makeSettings(), COARSE)).not.toContain("lockRotation");
-  });
 
-  it("always shows direction, progressBar and the scroll-step fields", () => {
-    for (const mode of ["single", "double", "strip"] as const) {
-      const visible = keys(makeSettings({ mode }));
-      expect(visible).toContain("direction");
-      expect(visible).toContain("progressBar");
-      expect(visible).toContain("scrollStep.unit");
-      expect(visible).toContain("scrollStep.percent");
-      expect(visible).toContain("scrollStep.pixels");
-    }
-  });
-
-  it("shows scrollStyle only for a fine-pointer strip", () => {
-    expect(keys(makeSettings({ mode: "strip" }))).toContain("scrollStyle");
-    expect(keys(makeSettings({ mode: "double" }))).not.toContain("scrollStyle");
+    expect(keys(makeSettings({ mode: "strip" }), DESKTOP)).toContain("scrollStyle");
+    expect(keys(makeSettings({ mode: "double" }), DESKTOP)).not.toContain("scrollStyle");
     expect(keys(makeSettings({ mode: "strip" }), COARSE)).not.toContain("scrollStyle");
-  });
 
-  it("follows coarsePointer caps rather than the device class for pointer-gated fields", () => {
     const finePhone: SettingsCaps = { rotationLock: false, coarsePointer: false };
     const coarsePhone: SettingsCaps = { rotationLock: false, coarsePointer: true };
     const strip = makeSettings({ mode: "strip", stripImageSize: "fit-width" });
@@ -182,7 +164,7 @@ describe("visibleFields", () => {
       "scrollStyle",
     ]);
 
-    for (const mode of ["single", "double", "strip"] as const) {
+    for (const mode of MODES) {
       for (const caps of [DESKTOP, COARSE]) {
         for (const field of visibleFields(makeSettings({ mode }), "desktop", caps)) {
           expect(allowed.has(field.key)).toBe(true);

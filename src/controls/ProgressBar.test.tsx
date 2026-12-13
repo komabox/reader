@@ -65,7 +65,7 @@ describe("ProgressBar", () => {
     expect(segments[4]).not.toHaveAttribute("data-read");
   });
 
-  it("previews the hovered segment and its page number without jumping", () => {
+  it("previews the hovered segment and clears it when the pointer leaves", () => {
     const { container, onJump } = renderBar();
     const surface = container.querySelector<HTMLElement>(".kx-progress");
     if (surface === null) throw new Error("progress surface not rendered");
@@ -78,23 +78,15 @@ describe("ProgressBar", () => {
     expect(container.querySelector(".kx-progress__label")).toHaveTextContent("5");
     expect(segments[2]).toHaveAttribute("aria-current", "true");
     expect(onJump).not.toHaveBeenCalled();
-  });
 
-  it("clears the hover preview when the pointer leaves", () => {
-    const { container } = renderBar();
-    const surface = container.querySelector<HTMLElement>(".kx-progress");
-    if (surface === null) throw new Error("progress surface not rendered");
-    mockRect(surface, 20, 500);
-
-    fireEvent.pointerMove(surface, { clientX: 10, clientY: 450, pointerId: 1 });
     fireEvent.pointerOut(surface, { relatedTarget: document.body });
 
     expect(container.querySelector(".kx-progress__label")).toBeNull();
     expect(container.querySelector('[data-hovered="true"]')).toBeNull();
   });
 
-  it("shows the hover preview for keyboard focus", () => {
-    const { container } = renderBar();
+  it("shows keyboard focus previews and mirrors the label on RTL tracks", () => {
+    const { container, unmount } = renderBar();
     const buttons = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
 
     act(() => {
@@ -103,17 +95,17 @@ describe("ProgressBar", () => {
 
     expect(container.querySelector(".kx-progress__label")).toHaveTextContent("2");
     expect(buttons[1]).toHaveAttribute("data-hovered", "true");
-  });
+    unmount();
 
-  it("mirrors the hover label position on RTL horizontal tracks", () => {
-    const { container } = renderBar({ position: "bottom", direction: "rtl" });
-    const surface = container.querySelector<HTMLElement>(".kx-progress");
-    if (surface === null) throw new Error("progress surface not rendered");
-    mockRect(surface, 500, 20);
+    const rtl = renderBar({ position: "bottom", direction: "rtl" });
+    const rtlSurface = rtl.container.querySelector<HTMLElement>(".kx-progress");
+    if (rtlSurface === null) throw new Error("progress surface not rendered");
+    mockRect(rtlSurface, 500, 20);
 
-    fireEvent.pointerMove(surface, { clientX: 450, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(rtlSurface, { clientX: 450, clientY: 10, pointerId: 1 });
 
-    expect(container.querySelector(".kx-progress__label")).toHaveStyle({ left: "90%" });
+    expect(rtlSurface).toHaveAttribute("data-direction", "rtl");
+    expect(rtl.container.querySelector(".kx-progress__label")).toHaveStyle({ left: "90%" });
   });
 
   it("jumps to the clicked segment", () => {
@@ -125,10 +117,14 @@ describe("ProgressBar", () => {
     expect(onJump).toHaveBeenCalledTimes(1);
   });
 
-  it("moves focus with arrow keys", () => {
+  it("moves focus with arrow keys and keeps a single roving tab stop", () => {
     const { container } = renderBar();
     const buttons = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
     expect(buttons).toHaveLength(5);
+
+    expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+    expect(buttons[2]).toHaveAttribute("tabindex", "0");
+    expect(buttons[0]).toHaveAttribute("tabindex", "-1");
 
     buttons[0]?.focus();
     expect(buttons[0]).toHaveFocus();
@@ -144,15 +140,6 @@ describe("ProgressBar", () => {
 
     fireEvent.keyDown(buttons[1] as HTMLButtonElement, { key: "ArrowUp" });
     expect(buttons[0]).toHaveFocus();
-  });
-
-  it("keeps a single roving tab stop that follows arrow-key focus", () => {
-    const { container } = renderBar();
-    const buttons = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
-
-    expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
-    expect(buttons[2]).toHaveAttribute("tabindex", "0");
-    expect(buttons[0]).toHaveAttribute("tabindex", "-1");
 
     buttons[2]?.focus();
     fireEvent.keyDown(buttons[2] as HTMLButtonElement, { key: "ArrowRight" });
@@ -186,20 +173,39 @@ describe("ProgressBar", () => {
     expect(screen.getByRole("button", { name: "Jump to page 5" })).toBeInTheDocument();
   });
 
-  it("exposes direction for RTL track mirroring", () => {
-    const { container } = renderBar({ position: "bottom", direction: "rtl" });
-
-    expect(container.querySelector(".kx-progress")).toHaveAttribute("data-direction", "rtl");
-  });
-
-  it("uses the full progress surface, not just the thin track, for scrubbing", () => {
-    const { container, onJump } = renderBar({ position: "bottom" });
+  it.each([
+    {
+      label: "the full horizontal surface",
+      position: "bottom" as const,
+      direction: "ltr" as const,
+      width: 500,
+      height: 20,
+      point: { clientX: 450, clientY: 10 },
+    },
+    {
+      label: "the vertical axis on a right-edge track",
+      position: "right" as const,
+      direction: "ltr" as const,
+      width: 20,
+      height: 500,
+      point: { clientX: 10, clientY: 400 },
+    },
+    {
+      label: "a mirrored RTL track",
+      position: "bottom" as const,
+      direction: "rtl" as const,
+      width: 500,
+      height: 20,
+      point: { clientX: 50, clientY: 10 },
+    },
+  ])("maps $label to the last segment", ({ position, direction, width, height, point }) => {
+    const { container, onJump } = renderBar({ position, direction });
     const surface = container.querySelector<HTMLElement>(".kx-progress");
     if (surface === null) throw new Error("progress surface not rendered");
-    mockRect(surface, 500, 20);
+    mockRect(surface, width, height);
 
-    fireEvent.pointerDown(surface, { clientX: 450, clientY: 10, pointerId: 1 });
-    fireEvent.pointerUp(surface, { clientX: 450, clientY: 10, pointerId: 1 });
+    fireEvent.pointerDown(surface, { ...point, pointerId: 1 });
+    fireEvent.pointerUp(surface, { ...point, pointerId: 1 });
 
     expect(onJump).toHaveBeenCalledWith(4);
   });
@@ -227,30 +233,6 @@ describe("ProgressBar", () => {
     expect(onJump).toHaveBeenCalledWith(4);
     expect(onJump).toHaveBeenCalledTimes(1);
     expect(onScrubEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("maps vertical drags to the y axis", () => {
-    const { container, onJump } = renderBar({ position: "right" });
-    const surface = container.querySelector<HTMLElement>(".kx-progress");
-    if (surface === null) throw new Error("progress surface not rendered");
-    mockRect(surface, 20, 500);
-
-    fireEvent.pointerDown(surface, { clientX: 10, clientY: 400, pointerId: 1 });
-    fireEvent.pointerUp(surface, { clientX: 10, clientY: 400, pointerId: 1 });
-
-    expect(onJump).toHaveBeenCalledWith(4);
-  });
-
-  it("maps mirrored RTL drags to the flipped segment", () => {
-    const { container, onJump } = renderBar({ position: "bottom", direction: "rtl" });
-    const surface = container.querySelector<HTMLElement>(".kx-progress");
-    if (surface === null) throw new Error("progress surface not rendered");
-    mockRect(surface, 500, 20);
-
-    fireEvent.pointerDown(surface, { clientX: 50, clientY: 10, pointerId: 1 });
-    fireEvent.pointerUp(surface, { clientX: 50, clientY: 10, pointerId: 1 });
-
-    expect(onJump).toHaveBeenCalledWith(4);
   });
 
   it("does not double-jump for the click synthesized after pointerup", () => {

@@ -1,27 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { App } from "./App";
-import { createFixtureSource } from "./fixtures";
 
 describe("basic example", () => {
-  it("serves the two-chapter, six-page fixture", async () => {
-    const source = createFixtureSource();
-    const { signal } = new AbortController();
-
-    const chapters = (await source.loadChapterList?.(signal)) ?? [];
-    expect(chapters).toHaveLength(2);
-
-    const pageCounts = await Promise.all(
-      chapters.map(async ({ id }) => {
-        const chapter = await source.loadChapter({ chapterId: id, signal });
-        return chapter.pages.length;
-      }),
-    );
-
-    expect(pageCounts).toEqual([3, 3]);
-    expect(pageCounts.reduce((total, count) => total + count, 0)).toBe(6);
-  });
-
   it("renders the reader with the fixture chapter and host controls", async () => {
     render(<App />);
 

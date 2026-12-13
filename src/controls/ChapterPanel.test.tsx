@@ -57,15 +57,15 @@ describe("ChapterPanel", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("renders a busy status while the list loads", () => {
-    render(<ChapterPanel refs={[]} loading onSelect={vi.fn()} onClose={vi.fn()} />);
+  it("marks the dialog busy only while the list loads", () => {
+    const { rerender } = render(
+      <ChapterPanel refs={[]} loading onSelect={vi.fn()} onClose={vi.fn()} />,
+    );
 
     expect(screen.getByRole("dialog", { name: "Chapters" })).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
-  });
 
-  it("does not render a busy status when loading finishes", () => {
-    render(<ChapterPanel refs={REFS} loading={false} onSelect={vi.fn()} onClose={vi.fn()} />);
+    rerender(<ChapterPanel refs={REFS} loading={false} onSelect={vi.fn()} onClose={vi.fn()} />);
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Chapters" })).not.toHaveAttribute("aria-busy");

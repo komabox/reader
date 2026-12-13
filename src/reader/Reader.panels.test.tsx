@@ -4,37 +4,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReaderChapter, ReaderSource } from "../types";
+import { makeSource, readerRoot } from "../test/readerFixtures";
 import { Reader } from "./Reader";
-
-function makeChapter(overrides: Partial<ReaderChapter> = {}): ReaderChapter {
-  return {
-    id: "c1",
-    name: "Chapter 1",
-    pages: Array.from({ length: 4 }, (_, index) => ({
-      index,
-      name: `page-${index + 1}.jpg`,
-    })),
-    ...overrides,
-  };
-}
-
-function makeSource(overrides: Partial<ReaderSource> = {}): ReaderSource {
-  return {
-    loadChapter: vi.fn<ReaderSource["loadChapter"]>(async ({ chapterId }) =>
-      makeChapter(chapterId === undefined ? {} : { id: chapterId }),
-    ),
-    resolvePageUrl: (page) => `/pages/${page.name}`,
-    fetchPage: async () => new Blob(["page"], { type: "image/jpeg" }),
-    ...overrides,
-  };
-}
-
-function readerRoot(container: HTMLElement): HTMLElement {
-  const root = container.querySelector<HTMLElement>(".kx-reader");
-  if (root === null) throw new Error("reader root not rendered");
-  return root;
-}
 
 let fullscreenElement: Element | null = null;
 let exitFullscreenMock: ReturnType<typeof vi.fn>;
@@ -113,25 +84,12 @@ describe("Reader panels", () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
-  it("closes a panel with Escape and restores the previously focused element", async () => {
+  it("closes a panel with Escape from inside a form control and restores the previous focus", async () => {
     render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
 
     const trigger = screen.getByRole("button", { name: "Jump to page 1" });
     trigger.focus();
-    fireEvent.keyDown(window, { key: "s" });
-    expect(await screen.findByRole("dialog", { name: "Settings" })).toBeInTheDocument();
-
-    fireEvent.keyDown(window, { key: "Escape" });
-
-    expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-  });
-
-  it("closes settings with Escape while focus is inside a form control", async () => {
-    render(<Reader source={makeSource()} storage={null} />);
-    await screen.findByAltText("page-1.jpg");
-
     fireEvent.keyDown(window, { key: "s" });
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
     const select = within(dialog).getByLabelText("Reading mode");
@@ -146,6 +104,7 @@ describe("Reader panels", () => {
 
     expect(escapeEvent.defaultPrevented).toBe(true);
     expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it("restores focus to the rail trigger after closing settings", async () => {

@@ -172,12 +172,12 @@ describe("useAutoAdvance continuous strip", () => {
     expect(strip.scrollTop).toBeCloseTo(200, 5);
   });
 
-  it("stops without reporting the end when there is nothing to scroll", () => {
-    const onReachEnd = vi.fn();
-    render(
+  it("stops without reporting the end when there is nothing to scroll in either style", () => {
+    const continuousEnd = vi.fn();
+    const first = render(
       <Harness
         settings={makeSettings("strip", { style: "continuous", speed: 100 })}
-        onReachEnd={onReachEnd}
+        onReachEnd={continuousEnd}
       />,
     );
     setupStrip({ scrollHeight: 100, clientHeight: 100 });
@@ -185,6 +185,25 @@ describe("useAutoAdvance continuous strip", () => {
     fireEvent.click(screen.getByRole("button", { name: "toggle" }));
     runFrame(0);
 
+    expect(continuousEnd).not.toHaveBeenCalled();
+    expect(screen.getByTestId("playing")).toHaveTextContent("stopped");
+    first.unmount();
+
+    const onReachEnd = vi.fn();
+    const onStep = vi.fn();
+    render(
+      <Harness
+        settings={makeSettings("strip", { style: "step", stepUnit: "page", interval: 1 })}
+        onReachEnd={onReachEnd}
+        onStep={onStep}
+      />,
+    );
+    setupStrip({ scrollHeight: 100, clientHeight: 100 });
+
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    advance(1000);
+
+    expect(onStep).not.toHaveBeenCalled();
     expect(onReachEnd).not.toHaveBeenCalled();
     expect(screen.getByTestId("playing")).toHaveTextContent("stopped");
   });
@@ -292,26 +311,6 @@ describe("useAutoAdvance step strip", () => {
 
     advance(1000);
     expect(onReachEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("stops without reporting the end when there is nothing to scroll", () => {
-    const onReachEnd = vi.fn();
-    const onStep = vi.fn();
-    render(
-      <Harness
-        settings={makeSettings("strip", { style: "step", stepUnit: "page", interval: 1 })}
-        onReachEnd={onReachEnd}
-        onStep={onStep}
-      />,
-    );
-    setupStrip({ scrollHeight: 100, clientHeight: 100 });
-
-    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
-    advance(1000);
-
-    expect(onStep).not.toHaveBeenCalled();
-    expect(onReachEnd).not.toHaveBeenCalled();
-    expect(screen.getByTestId("playing")).toHaveTextContent("stopped");
   });
 
   it("skips step ticks while hidden and resumes when visible", () => {

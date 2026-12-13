@@ -16,41 +16,32 @@ describe("advanceContinuous", () => {
     expect(advanceContinuous(0, 16, 120, 1000)).toBeCloseTo(1.92, 5);
   });
 
-  it("clamps to the maximum scroll offset", () => {
+  it("clamps between zero and the maximum scroll offset", () => {
     expect(advanceContinuous(990, 100, 120, 1000)).toBe(1000);
-  });
-
-  it("clamps to zero", () => {
     expect(advanceContinuous(-20, 100, 120, 1000)).toBe(0);
   });
 });
 
 describe("stepSize", () => {
-  it("uses a percentage of the viewport height for percent units", () => {
+  it("uses a percentage of the viewport height or fixed pixels depending on the unit", () => {
     const base = defaultSettingsFor("desktop");
-    const settings: ReaderSettings = {
+    const percentSettings: ReaderSettings = {
       ...base,
       scrollStep: { unit: "percent", percent: 80, pixels: 600 },
     };
-    expect(stepSize(settings, { height: 800 })).toBe(640);
-  });
+    expect(stepSize(percentSettings, { height: 800 })).toBe(640);
 
-  it("uses fixed pixels for pixel units", () => {
-    const base = defaultSettingsFor("desktop");
-    const settings: ReaderSettings = {
+    const pixelSettings: ReaderSettings = {
       ...base,
       scrollStep: { unit: "pixels", percent: 80, pixels: 600 },
     };
-    expect(stepSize(settings, { height: 800 })).toBe(600);
+    expect(stepSize(pixelSettings, { height: 800 })).toBe(600);
   });
 });
 
 describe("interval helpers", () => {
-  it("converts the auto interval to milliseconds", () => {
+  it("convert auto and page-turn intervals to milliseconds", () => {
     expect(autoIntervalMs(settingsWith({ interval: 4 }))).toBe(4000);
-  });
-
-  it("converts the page-turn interval to milliseconds", () => {
     expect(pageTurnIntervalMs(settingsWith({ pageTurnInterval: 12 }))).toBe(12_000);
   });
 });

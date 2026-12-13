@@ -2,39 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReaderChapter, ReaderSource } from "../types";
+import { advance, flushPromises, makeSource, readerRoot } from "../test/readerFixtures";
+import type { ReaderSource } from "../types";
 import { Reader } from "./Reader";
-
-function makeChapter(overrides: Partial<ReaderChapter> = {}): ReaderChapter {
-  return {
-    id: "c1",
-    name: "Chapter 1",
-    pages: Array.from({ length: 4 }, (_, index) => ({
-      index,
-      name: `page-${index + 1}.jpg`,
-    })),
-    ...overrides,
-  };
-}
-
-function makeSource(overrides: Partial<ReaderSource> = {}): ReaderSource {
-  return {
-    loadChapter: vi.fn<ReaderSource["loadChapter"]>(async ({ chapterId }) =>
-      makeChapter(chapterId === undefined ? {} : { id: chapterId }),
-    ),
-    resolvePageUrl: (page) => `/pages/${page.name}`,
-    fetchPage: async () => new Blob(["page"], { type: "image/jpeg" }),
-    ...overrides,
-  };
-}
-
-function readerRoot(container: HTMLElement): HTMLElement {
-  const root = container.querySelector<HTMLElement>(".kx-reader");
-  if (root === null) throw new Error("reader root not rendered");
-  return root;
-}
 
 function announcer(container: HTMLElement): HTMLElement {
   const region = container.querySelector<HTMLElement>('[data-kx-announcer="true"]');
@@ -69,20 +40,6 @@ function stubReducedMotion(matches: boolean): void {
     dispatchEvent: () => false,
   };
   vi.stubGlobal("matchMedia", (query: string) => ({ ...media, media: query }));
-}
-
-/** Flush pending promise chains while fake timers are installed. */
-async function flushPromises(): Promise<void> {
-  await act(async () => {
-    for (let index = 0; index < 10; index += 1) await Promise.resolve();
-  });
-}
-
-async function advance(ms: number): Promise<void> {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-    for (let index = 0; index < 10; index += 1) await Promise.resolve();
-  });
 }
 
 afterEach(() => {

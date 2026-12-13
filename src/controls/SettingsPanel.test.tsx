@@ -122,18 +122,25 @@ describe("SettingsPanel", () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ offsetDoublePage: true }));
   });
 
-  it("shows range values with units and updates when settings change", () => {
-    const settings = makeSettings({ mode: "strip", stripWidth: 70, gap: 4 });
-    const { rerenderPanel } = renderPanel(settings);
+  it("reflects controlled updates across each control type", () => {
+    const { rerenderPanel } = renderPanel(makeSettings({ mode: "double" }));
 
+    rerenderPanel(makeSettings({ mode: "strip", stripWidth: 70, gap: 4 }));
+
+    expect(screen.getByLabelText("Reading mode")).toHaveValue("strip");
+    expect(screen.getByLabelText<HTMLInputElement>("Gap between pages").value).toBe("4");
+    expect(screen.getByText("4px")).toBeInTheDocument();
     expect(screen.getByLabelText<HTMLInputElement>("Strip width").value).toBe("70");
     expect(screen.getByText("70%")).toBeInTheDocument();
-    expect(screen.getByText("4px")).toBeInTheDocument();
 
     rerenderPanel(makeSettings({ mode: "strip", stripWidth: 45, gap: 4 }));
 
     expect(screen.getByLabelText<HTMLInputElement>("Strip width").value).toBe("45");
     expect(screen.getByText("45%")).toBeInTheDocument();
+
+    rerenderPanel(makeSettings({ mode: "double", offsetDoublePage: true }));
+
+    expect(screen.getByRole("checkbox", { name: "Offset double pages" })).toBeChecked();
   });
 
   it("notifies range changes with normalized settings", () => {
@@ -163,17 +170,13 @@ describe("SettingsPanel", () => {
     );
   });
 
-  it("hides fields whose visibility rules fail", () => {
-    renderPanel(makeSettings({ mode: "double" }));
+  it("shows only fields whose visibility rules pass", () => {
+    const { rerenderPanel } = renderPanel(makeSettings({ mode: "double" }));
 
     expect(screen.queryByLabelText("Gap between pages")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Strip width")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Image size (strip)")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Turn the page every")).toBeInTheDocument();
-  });
-
-  it("renders strip-only fields after the mode changes", () => {
-    const { rerenderPanel } = renderPanel(makeSettings({ mode: "double" }));
 
     rerenderPanel(makeSettings({ mode: "strip", stripImageSize: "fit-width" }));
 
@@ -181,19 +184,6 @@ describe("SettingsPanel", () => {
     expect(screen.getByLabelText("Strip width")).toBeInTheDocument();
     expect(screen.getByLabelText("Image size (strip)")).toBeInTheDocument();
     expect(screen.queryByLabelText("Offset double pages")).not.toBeInTheDocument();
-  });
-
-  it("reflects controlled setting updates in each control type", () => {
-    const { rerenderPanel } = renderPanel(makeSettings({ mode: "double" }));
-
-    rerenderPanel(makeSettings({ mode: "strip", offsetDoublePage: false, gap: 12 }));
-
-    expect(screen.getByLabelText("Reading mode")).toHaveValue("strip");
-    expect(screen.getByLabelText<HTMLInputElement>("Gap between pages").value).toBe("12");
-
-    rerenderPanel(makeSettings({ mode: "double", offsetDoublePage: true }));
-
-    expect(screen.getByRole("checkbox", { name: "Offset double pages" })).toBeChecked();
   });
 
   it("calls onClose from the close button", async () => {

@@ -294,39 +294,38 @@ describe("PagedView", () => {
     expect(urls).toContain("/pages/page-4.jpg");
   });
 
-  it("does not re-request a prefetch when unrelated deps change", async () => {
-    const fetchPage = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+  it("does not re-request prefetched or loaded pages when unrelated props change", async () => {
+    const pending = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
       () => new Promise<Blob>(() => {}),
     );
-    const props = makeProps({ fetchPage, mountWindow: 0 });
-    const { rerender } = render(<PagedView {...props} />);
+    const pendingProps = makeProps({ fetchPage: pending, mountWindow: 0 });
+    const first = render(<PagedView {...pendingProps} />);
 
     await waitFor(() =>
-      expect(fetchPage.mock.calls.some(([url]) => url === "/pages/page-3.jpg")).toBe(true),
+      expect(pending.mock.calls.some(([url]) => url === "/pages/page-3.jpg")).toBe(true),
     );
     const count = (url: string) =>
-      fetchPage.mock.calls.filter(([calledUrl]) => calledUrl === url).length;
+      pending.mock.calls.filter(([calledUrl]) => calledUrl === url).length;
     const before = count("/pages/page-3.jpg");
 
-    rerender(<PagedView {...props} attempts={new Map<number, number>()} />);
+    first.rerender(<PagedView {...pendingProps} attempts={new Map<number, number>()} />);
     expect(count("/pages/page-3.jpg")).toBe(before);
-  });
+    first.unmount();
 
-  it("does not reload pages when the fetchPage identity changes", async () => {
     const firstFetch = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
       async () => new Blob(["page"], { type: "image/jpeg" }),
     );
     const secondFetch = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
       async () => new Blob(["page"], { type: "image/jpeg" }),
     );
-    const props = makeProps({ fetchPage: firstFetch });
-    const { rerender } = render(<PagedView {...props} />);
+    const loadedProps = makeProps({ fetchPage: firstFetch });
+    const second = render(<PagedView {...loadedProps} />);
 
     await screen.findByAltText("page-1.jpg");
-    const before = firstFetch.mock.calls.length;
+    const loadedCalls = firstFetch.mock.calls.length;
 
-    rerender(<PagedView {...props} fetchPage={secondFetch} />);
+    second.rerender(<PagedView {...loadedProps} fetchPage={secondFetch} />);
     expect(secondFetch).not.toHaveBeenCalled();
-    expect(firstFetch.mock.calls.length).toBe(before);
+    expect(firstFetch.mock.calls.length).toBe(loadedCalls);
   });
 });

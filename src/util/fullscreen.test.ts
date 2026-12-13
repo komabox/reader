@@ -33,14 +33,11 @@ describe("requestFullscreen", () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
-  it("returns false when the browser does not support fullscreen", async () => {
+  it("returns false when the browser does not support fullscreen or the request rejects", async () => {
     const element = document.createElement("div");
 
     await expect(requestFullscreen(element)).resolves.toBe(false);
-  });
 
-  it("returns false when the request rejects", async () => {
-    const element = document.createElement("div");
     Object.defineProperty(element, "requestFullscreen", {
       configurable: true,
       value: vi.fn(async () => {
