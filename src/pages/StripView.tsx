@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import type * as React from "react";
+import type { CSSProperties, MouseEvent, PointerEvent, RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readerCssVars } from "../layout/cssVars";
 import type { ReaderMessages, ReaderSettings } from "../settings/types";
@@ -52,17 +52,17 @@ export interface StripViewProps {
   resolveUrl: (page: ReaderPage) => string;
   fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
   /** The `.kx-strip` scroll container; Reader owns it for now (Task 21 adds auto-scroll). */
-  scrollRef: React.RefObject<HTMLDivElement | null>;
+  scrollRef: RefObject<HTMLDivElement | null>;
   /**
    * Tap/swipe handlers supplied by the Reader. Attached to `.kx-strip` so the
    * double middle tap can open the toolbar rail in strip mode.
    */
   pointerHandlers: {
-    onPointerDown: (e: React.PointerEvent) => void;
-    onPointerMove: (e: React.PointerEvent) => void;
-    onPointerUp: (e: React.PointerEvent) => void;
-    onPointerCancel: (e: React.PointerEvent) => void;
-    onClick: (e: React.MouseEvent) => void;
+    onPointerDown: (e: PointerEvent) => void;
+    onPointerMove: (e: PointerEvent) => void;
+    onPointerUp: (e: PointerEvent) => void;
+    onPointerCancel: (e: PointerEvent) => void;
+    onClick: (e: MouseEvent) => void;
   };
 }
 
@@ -95,8 +95,8 @@ function pageStyle(
   page: ReaderPage,
   fit: ReaderSettings["stripImageSize"],
   measuredAspect: string | undefined,
-): React.CSSProperties {
-  const style: React.CSSProperties = { aspectRatio: measuredAspect ?? reservedAspect(page) };
+): CSSProperties {
+  const style: CSSProperties = { aspectRatio: measuredAspect ?? reservedAspect(page) };
   if (fit === "original") {
     // Known intrinsic width caps the reserved box; dimension-less pages keep the
     // strip-width fallback so they still reserve space inside the strip.

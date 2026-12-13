@@ -10,7 +10,6 @@ export default defineConfig({
     // enabled with fixes or documented as off in a follow-up commit.
     "@nkzw/no-instanceof": "off",
     curly: "off",
-    "import/no-namespace": "off",
     "no-console": "off",
     "quality/no-chained-type-assertions": "off",
     "quality/no-unknown-returns": "off",

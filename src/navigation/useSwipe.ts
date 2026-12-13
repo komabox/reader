@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import type * as React from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import { useCallback, useRef } from "react";
 import type { PageDirection } from "../settings/types";
 import { usePointerTap } from "./pointer";
@@ -67,11 +67,11 @@ export interface UseSwipeOptions {
  * ```
  */
 export interface SwipeHandlers {
-  onPointerDown: (event: React.PointerEvent<Element>) => void;
-  onPointerMove: (event: React.PointerEvent<Element>) => void;
-  onPointerUp: (event: React.PointerEvent<Element>) => void;
-  onPointerCancel: (event: React.PointerEvent<Element>) => void;
-  onClick: (event: React.MouseEvent<Element>) => void;
+  onPointerDown: (event: PointerEvent<Element>) => void;
+  onPointerMove: (event: PointerEvent<Element>) => void;
+  onPointerUp: (event: PointerEvent<Element>) => void;
+  onPointerCancel: (event: PointerEvent<Element>) => void;
+  onClick: (event: MouseEvent<Element>) => void;
 }
 
 /**
@@ -127,7 +127,7 @@ export function useSwipe({
     swipeHandledRef.current = false;
   };
 
-  const onPointerDown = (event: React.PointerEvent<Element>) => {
+  const onPointerDown = (event: PointerEvent<Element>) => {
     // Stop a pending single middle tap from firing mid-gesture, but keep its
     // timestamp so an immediate second tap still counts as a double tap.
     cancelPending();
@@ -141,7 +141,7 @@ export function useSwipe({
     };
   };
 
-  const onPointerUp = (event: React.PointerEvent<Element>) => {
+  const onPointerUp = (event: PointerEvent<Element>) => {
     const start = sessionRef.current;
     sessionRef.current = null;
     if (start === null || start.pointerId !== event.pointerId) {
@@ -180,7 +180,7 @@ export function useSwipe({
     sweepReset();
   };
 
-  const onClick = (event: React.MouseEvent<Element>) => {
+  const onClick = (event: MouseEvent<Element>) => {
     const outcome = outcomeRef.current;
     const swipeHandled = swipeHandledRef.current;
     outcomeRef.current = null;

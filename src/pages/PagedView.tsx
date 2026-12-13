@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import type * as React from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readerCssVars } from "../layout/cssVars";
 import type { Spread } from "../layout/spreads";
@@ -61,11 +61,11 @@ export interface PagedViewProps {
   onTapZone: (zone: "left" | "middle" | "right", detail: number) => void;
   /** Pointer handlers are supplied by the Reader (wired in Task 17). */
   pointerHandlers: {
-    onPointerDown: (e: React.PointerEvent) => void;
-    onPointerMove: (e: React.PointerEvent) => void;
-    onPointerUp: (e: React.PointerEvent) => void;
-    onPointerCancel: (e: React.PointerEvent) => void;
-    onClick: (e: React.MouseEvent) => void;
+    onPointerDown: (e: PointerEvent) => void;
+    onPointerMove: (e: PointerEvent) => void;
+    onPointerUp: (e: PointerEvent) => void;
+    onPointerCancel: (e: PointerEvent) => void;
+    onClick: (e: MouseEvent) => void;
   };
   /**
    * Whether this view wires its own tap/swipe handling. Set `false` when the
@@ -293,7 +293,7 @@ export function PagedView({
     return () => observer.disconnect();
   }, [spreads, spreadIndex, applyAspect]);
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     didSwipeRef.current = false;
     if (event.button === 0) {
       pointerRef.current = {
@@ -306,11 +306,11 @@ export function PagedView({
     pointerHandlers.onPointerDown(event);
   };
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     pointerHandlers.onPointerMove(event);
   };
 
-  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
     const start = pointerRef.current;
     if (start !== null && start.pointerId === event.pointerId) {
       pointerRef.current = null;
@@ -329,13 +329,13 @@ export function PagedView({
     pointerHandlers.onPointerUp(event);
   };
 
-  const handlePointerCancel = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerCancel = (event: PointerEvent<HTMLDivElement>) => {
     pointerRef.current = null;
     didSwipeRef.current = false;
     pointerHandlers.onPointerCancel(event);
   };
 
-  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     const wasSwipe = didSwipeRef.current;
     didSwipeRef.current = false;
     const rect = stageRef.current?.getBoundingClientRect();
