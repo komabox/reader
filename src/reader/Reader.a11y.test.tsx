@@ -150,6 +150,8 @@ describe("Reader accessibility", () => {
     );
 
     await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+    // Wait for the lazy strip mount callback and initial positioning to settle.
+    await act(async () => {});
     const target = container.querySelector<HTMLElement>('.kx-strip-page[data-page="3"]');
     if (target === null) throw new Error("target strip page not rendered");
     const scrollIntoView = vi.fn();

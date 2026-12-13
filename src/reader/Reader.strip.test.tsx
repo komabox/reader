@@ -229,6 +229,9 @@ describe("Reader strip", () => {
     );
 
     await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+    // The strip is a lazy chunk, so let its mount callback and the initial
+    // positioning effect settle before replacing the target's scroll spy.
+    await act(async () => {});
 
     const target = container.querySelector<HTMLElement>('.kx-strip-page[data-page="3"]');
     if (target === null) throw new Error("target strip page not rendered");

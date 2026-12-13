@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChapterRef } from "../types";
 import { ChapterPanel } from "./ChapterPanel";
 
@@ -11,6 +11,26 @@ const REFS: ChapterRef[] = [
   { id: "c2", number: 2, name: "Chapter 2" },
   { id: "c3" },
 ];
+
+const originalScrollIntoView = Element.prototype.scrollIntoView;
+let scrollIntoViewCalls: Array<{
+  element: Element;
+  options: boolean | ScrollIntoViewOptions | undefined;
+}>;
+
+beforeEach(() => {
+  scrollIntoViewCalls = [];
+  Element.prototype.scrollIntoView = function (
+    this: Element,
+    options?: boolean | ScrollIntoViewOptions,
+  ) {
+    scrollIntoViewCalls.push({ element: this, options });
+  };
+});
+
+afterEach(() => {
+  Element.prototype.scrollIntoView = originalScrollIntoView;
+});
 
 function chapterLabels(): string[] {
   return within(screen.getByRole("list"))
@@ -161,5 +181,72 @@ describe("ChapterPanel", () => {
 
     expect(screen.getByRole("dialog", { name: "Chapitres" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
+  });
+
+  it("scrolls the current chapter into view when the list finishes loading", () => {
+    const { rerender } = render(
+      <ChapterPanel refs={[]} loading currentId="c2" onSelect={vi.fn()} onClose={vi.fn()} />,
+    );
+
+    expect(scrollIntoViewCalls).toHaveLength(0);
+
+    rerender(
+      <ChapterPanel
+        refs={REFS}
+        loading={false}
+        currentId="c2"
+        onSelect={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(scrollIntoViewCalls).toHaveLength(1);
+    expect(scrollIntoViewCalls[0]?.options).toEqual({
+      block: "center",
+      inline: "nearest",
+      behavior: "instant",
+    });
+    expect(scrollIntoViewCalls[0]?.element).toBe(screen.getByRole("button", { name: "Chapter 2" }));
+  });
+
+  it("scrolls the newly current chapter into view when the current chapter changes", () => {
+    const { rerender } = render(
+      <ChapterPanel refs={REFS} currentId="c1" onSelect={vi.fn()} onClose={vi.fn()} />,
+    );
+
+    expect(scrollIntoViewCalls[0]?.element).toBe(screen.getByRole("button", { name: "Chapter 1" }));
+    scrollIntoViewCalls.length = 0;
+
+    rerender(<ChapterPanel refs={REFS} currentId="c3" onSelect={vi.fn()} onClose={vi.fn()} />);
+
+    expect(scrollIntoViewCalls).toHaveLength(1);
+    expect(scrollIntoViewCalls[0]?.element).toBe(screen.getByRole("button", { name: "c3" }));
+  });
+
+  it("does not scroll when the current chapter is not in the list", () => {
+    render(<ChapterPanel refs={REFS} currentId="missing" onSelect={vi.fn()} onClose={vi.fn()} />);
+
+    expect(scrollIntoViewCalls).toHaveLength(0);
+  });
+
+  it("re-centers the current chapter when the sort order changes", () => {
+    render(<ChapterPanel refs={REFS} currentId="c1" onSelect={vi.fn()} onClose={vi.fn()} />);
+    scrollIntoViewCalls.length = 0;
+
+    fireEvent.click(screen.getByRole("button", { name: "Newest" }));
+
+    expect(scrollIntoViewCalls).toHaveLength(1);
+    expect(scrollIntoViewCalls[0]?.element).toBe(screen.getByRole("button", { name: "Chapter 1" }));
+  });
+
+  it("leaves the list scroll position alone while searching", () => {
+    render(<ChapterPanel refs={REFS} currentId="c1" onSelect={vi.fn()} onClose={vi.fn()} />);
+    scrollIntoViewCalls.length = 0;
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search chapters" }), {
+      target: { value: "chapter" },
+    });
+
+    expect(scrollIntoViewCalls).toHaveLength(0);
   });
 });

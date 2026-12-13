@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReaderMessages } from "../settings/types";
 import type { ChapterRef } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
@@ -112,6 +112,7 @@ export function ChapterPanel({
   const copy = { ...DEFAULT_MESSAGES, ...messages };
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<ChapterSort>("newest");
+  const currentRef = useRef<HTMLButtonElement | null>(null);
 
   // A reload replaces the list while the panel stays open; drop a stale query.
   useEffect(() => {
@@ -119,6 +120,18 @@ export function ChapterPanel({
   }, [loading]);
 
   const ordered = useMemo(() => sortChapters(refs, sort), [refs, sort]);
+
+  // A long list can open far from the chapter being read. Center the current
+  // row once the list is available and whenever the current chapter or order
+  // changes; typing a search query deliberately leaves the scroll position alone.
+  // Layout timing keeps the panel from showing the top of the list for a frame.
+  useLayoutEffect(() => {
+    if (loading) return;
+    const current = currentRef.current;
+    if (current === null || typeof current.scrollIntoView !== "function") return;
+    current.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  }, [currentId, loading, ordered]);
+
   const normalizedQuery = query.trim().toLowerCase();
   const visible =
     normalizedQuery === ""
@@ -183,6 +196,7 @@ export function ChapterPanel({
                   return (
                     <li key={ref.id}>
                       <button
+                        ref={ref.id === currentId ? currentRef : undefined}
                         type="button"
                         className="kx-chapter-list__item"
                         aria-current={ref.id === currentId ? "true" : undefined}
