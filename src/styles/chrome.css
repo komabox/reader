@@ -456,10 +456,20 @@
 }
 
 /* Panels slide over the stage from the inline end. */
+@property --kx-panel-progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 .kx-reader .kx-panel-layer {
   position: absolute;
   inset: 0;
   z-index: 10;
+  /* Animate the layer, not the panel: the Suspense shell and the resolved panel
+     are different elements, so a panel-level animation restarts when content
+     lands. The layer survives that swap and its progress inherits down. */
+  animation: kx-panel-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .kx-reader .kx-panel-layer:focus {
@@ -474,9 +484,11 @@
   background: rgba(0, 0, 0, 0.45);
   border: 0;
   cursor: default;
+  animation: kx-scrim-in 160ms ease;
 }
 
 .kx-reader .kx-panel {
+  --kx-panel-shift: 100%;
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
@@ -487,6 +499,29 @@
   background: var(--kx-panel);
   border-inline-start: 1px solid var(--kx-border);
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
+  transform: translateX(calc(var(--kx-panel-shift) * (1 - var(--kx-panel-progress, 1))));
+  opacity: var(--kx-panel-progress, 1);
+}
+
+/* Slide in from the inline end, whichever physical side that resolves to. */
+.kx-reader .kx-panel:dir(rtl) {
+  --kx-panel-shift: -100%;
+}
+
+@keyframes kx-panel-in {
+  from {
+    --kx-panel-progress: 0;
+  }
+
+  to {
+    --kx-panel-progress: 1;
+  }
+}
+
+@keyframes kx-scrim-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .kx-reader .kx-panel[data-side="left"] {

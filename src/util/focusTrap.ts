@@ -26,7 +26,10 @@ function focusableChildren(container: HTMLElement): HTMLElement[] {
 
 function focusInitialElement(container: HTMLElement): void {
   const [first] = focusableChildren(container);
-  (first ?? container).focus();
+  // A panel that is still sliding in sits partly outside the reader, so a plain
+  // focus() scrolls the overflow-hidden reader root to reveal it and nudges the
+  // stage for a frame. The panel is always fully visible once it lands.
+  (first ?? container).focus({ preventScroll: true });
 }
 
 /**
