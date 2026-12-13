@@ -22,6 +22,8 @@ export default defineConfig({
     // Test doubles deliberately cast through structural fakes; production
     // code builds typed records instead of chaining assertions.
     "quality/no-chained-type-assertions": "off",
+    // Settings storage and nested schema reads return unknown by design;
+    // callers normalize or validate before use.
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
     "react/refs": "off",
