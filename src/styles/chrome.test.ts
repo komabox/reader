@@ -51,4 +51,9 @@ describe("progress bar styles", () => {
 
     expect(track).not.toContain("border-radius");
   });
+
+  it("thickens the track for keyboard focus rather than pointer-click focus", () => {
+    expect(css).toContain(".kx-reader .kx-progress:has(.kx-progress__segment:focus-visible)");
+    expect(css).not.toContain(".kx-reader .kx-progress:focus-within");
+  });
 });

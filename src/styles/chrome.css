@@ -221,15 +221,17 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  /* The visible track thickens on hover, focus, and scrub without moving the
-     wider pointer surface around it. */
+  /* The visible track thickens on hover, keyboard focus, and scrub without
+     moving the wider pointer surface around it. */
   --kx-progress-track-size: var(--kx-progress-size);
   /* The surface owns pointer scrubbing; native scroll must not cancel touches. */
   touch-action: none;
 }
 
+/* Keyboard focus only: a pointer click also focuses a segment button, and
+   :focus-within would leave the track thick after the cursor leaves. */
 .kx-reader .kx-progress:hover,
-.kx-reader .kx-progress:focus-within,
+.kx-reader .kx-progress:has(.kx-progress__segment:focus-visible),
 .kx-reader .kx-progress[data-previewing="true"] {
   --kx-progress-track-size: calc(var(--kx-progress-size) * 4);
 }
