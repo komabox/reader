@@ -907,7 +907,7 @@ describe("Reader", () => {
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 950, behavior: "instant" }));
   });
 
-  it("scrolls the strip to the target page from the progress bar", async () => {
+  it("jumps the strip to the target page instantly from the progress bar", async () => {
     TestIntersectionObserver.instances = [];
     vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
     const onPageChange = vi.fn();
@@ -930,7 +930,7 @@ describe("Reader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
     expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
     expect(onPageChange).toHaveBeenCalledTimes(1);
   });

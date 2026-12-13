@@ -181,7 +181,7 @@ describe("Reader accessibility", () => {
     expect(readerRoot(container)).not.toHaveAttribute("data-reduced-motion");
   });
 
-  it("makes strip progress jumps instant when reduced motion is preferred", async () => {
+  it("makes strip progress jumps instant even when reduced motion is preferred", async () => {
     stubReducedMotion(true);
     const { container } = render(
       <Reader source={makeSource()} storage={null} settings={{ mode: "strip" }} />,
@@ -195,7 +195,7 @@ describe("Reader accessibility", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
 
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
   });
 
   it("announces an active page failure once and keeps it stable across rerenders", async () => {

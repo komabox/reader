@@ -168,7 +168,7 @@ Any synchronous `localStorage`-compatible object works. Reads and writes never t
 | `scrollStep.unit` | `"percent" \| "pixels"` | `"percent"` | `"percent"` | |
 | `scrollStep.percent` | `number` | `80` | `80` | `10..100`, snapped to 10. |
 | `scrollStep.pixels` | `number` | `600` | `800` | `50..2000`, snapped to 50. |
-| `scrollStyle` | `"smooth" \| "instant"` | `"smooth"` | `"smooth"` | Long strip on desktop. A held key always scrolls instantly. |
+| `scrollStyle` | `"smooth" \| "instant"` | `"smooth"` | `"smooth"` | Long strip on desktop. Progress jumps and chapter changes are always instant; a held key always scrolls instantly. |
 | `zoom` | `number` | `1` | `1` | Reserved in v0.1; normalized to `1`. |
 
 The exported aliases `ReadingMode`, `PageDirection`, `PagedImageSize`, `StripImageSize`, `AutoScrollStyle`, `StepUnit`, `ScrollStepUnit`, `ScrollStyle`, `ProgressBarPosition`, and `DeviceClass` describe the same unions.

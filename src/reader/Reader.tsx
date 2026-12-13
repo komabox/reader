@@ -565,7 +565,7 @@ export function Reader(props: ReaderProps) {
 
   // Start a page at the top of the strip. Returns false when the page box is
   // not mounted yet, which leaves the caller's bookkeeping untouched.
-  const scrollStripPage = useCallback((pageIndex: number, behavior: ScrollBehavior): boolean => {
+  const scrollStripPage = useCallback((pageIndex: number): boolean => {
     const container = scrollRef.current;
     if (container === null) return false;
     const target = container.querySelector<HTMLElement>(
@@ -573,19 +573,19 @@ export function Reader(props: ReaderProps) {
     );
     if (target === null) return false;
     // The strip sets `scroll-behavior: smooth` for gesture-friendly scrolling,
-    // which can also animate chapter jumps. Force auto around instant moves so
-    // selecting a chapter always lands on the new page immediately.
+    // which would also animate chapter jumps and progress clicks. Force auto
+    // around these instant moves so the new page lands immediately.
     const previousScrollBehavior = container.style.scrollBehavior;
-    if (behavior === "instant") container.style.scrollBehavior = "auto";
+    container.style.scrollBehavior = "auto";
     try {
       if (typeof target.scrollIntoView === "function") {
-        target.scrollIntoView({ behavior, block: "start" });
+        target.scrollIntoView({ behavior: "instant", block: "start" });
         return true;
       }
       container.scrollTop = target.offsetTop;
       return true;
     } finally {
-      if (behavior === "instant") container.style.scrollBehavior = previousScrollBehavior;
+      container.style.scrollBehavior = previousScrollBehavior;
     }
   }, []);
   // Keep the page being read in the middle of the viewport when the strip's
@@ -625,7 +625,7 @@ export function Reader(props: ReaderProps) {
 
     const chapterChanged = stripScrollChapterRef.current !== chapter.id;
     if (!chapterChanged && visiblePageRef.current === page) return;
-    if (!scrollStripPage(page, "instant")) return;
+    if (!scrollStripPage(page)) return;
 
     stripScrollChapterRef.current = chapter.id;
     visiblePageRef.current = page;
@@ -706,18 +706,9 @@ export function Reader(props: ReaderProps) {
       if (pageIndex !== undefined) visiblePageRef.current = pageIndex;
       jumpToSpread(index);
       if (pageIndex === undefined) return;
-      const behavior: ScrollBehavior =
-        settings.scrollStyle === "smooth" && !prefersReducedMotion ? "smooth" : "auto";
-      scrollStripPage(pageIndex, behavior);
+      scrollStripPage(pageIndex);
     },
-    [
-      jumpToSpread,
-      prefersReducedMotion,
-      progressPageStarts,
-      scrollStripPage,
-      settings.mode,
-      settings.scrollStyle,
-    ],
+    [jumpToSpread, progressPageStarts, scrollStripPage, settings.mode],
   );
 
   const handleToggleFullscreen = useCallback(() => {
