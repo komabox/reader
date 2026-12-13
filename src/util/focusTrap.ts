@@ -89,7 +89,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       }
 
       const first = focusable[0];
-      const last = focusable[focusable.length - 1];
+      const last = focusable.at(-1);
       if (first === undefined || last === undefined) return;
 
       const activeElement = document.activeElement;

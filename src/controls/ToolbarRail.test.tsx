@@ -50,7 +50,7 @@ describe("ToolbarRail", () => {
 
     const rail = screen.getByRole("toolbar");
     const buttons = rail.querySelectorAll("button");
-    expect(buttons[buttons.length - 1]).toHaveAccessibleName("Bookmark");
+    expect(Array.from(buttons).at(-1)).toHaveAccessibleName("Bookmark");
   });
 
   it("calls onFullscreen", () => {

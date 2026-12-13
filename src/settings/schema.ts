@@ -386,7 +386,7 @@ export function setSetting(
     cursor = next;
   }
 
-  const last = parts[parts.length - 1];
+  const last = parts.at(-1);
   if (last !== undefined) cursor[last] = value;
 
   return normalizeSettings(draft, device);

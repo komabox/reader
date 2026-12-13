@@ -174,7 +174,7 @@ describe("Reader panels", () => {
       "button:not([disabled]), select:not([disabled]), input:not([disabled])",
     );
     const first = focusables[0];
-    const last = focusables[focusables.length - 1];
+    const last = Array.from(focusables).at(-1);
     if (first === undefined || last === undefined) throw new Error("settings has no focusables");
     expect(first).toHaveFocus();
 

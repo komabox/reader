@@ -27,7 +27,6 @@ export default defineConfig({
     "typescript/unbound-method": "off",
     "unicorn/catch-error-name": "off",
     "unicorn/consistent-function-scoping": "off",
-    "unicorn/prefer-at": "off",
     "unicorn/prefer-string-replace-all": "off",
   },
 });
