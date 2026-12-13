@@ -5,9 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// jsdom does not lay out CSS, so assert the rule that keeps the rail's hover
-// and focus surfaces filling the pill's rounded caps instead of leaving square
-// gaps at the top and bottom.
+// jsdom does not lay out CSS, so assert the rules that keep the rail's buttons
+// flush to the pill's rounded caps while padding the icons away from them.
 const css = readFileSync(join(process.cwd(), "src/styles/chrome.css"), "utf8");
 
 function bodyOf(selectorPattern: RegExp): string {
@@ -17,11 +16,20 @@ function bodyOf(selectorPattern: RegExp): string {
 }
 
 describe("toolbar rail styles", () => {
-  it("runs the buttons edge to edge so hover fills the rounded caps", () => {
+  it("runs the buttons edge to edge and pads the end icons instead", () => {
     const rail = bodyOf(/\.kx-reader \.kx-toolbar-rail \{([^}]*)\}/);
 
     expect(rail).toContain("padding: 0;");
+    expect(rail).not.toContain("padding-block");
     expect(rail).toContain("overflow-y: auto;");
+
+    const first = bodyOf(/\.kx-reader \.kx-toolbar-rail \.kx-icon-button:first-child \{([^}]*)\}/);
+    const last = bodyOf(/\.kx-reader \.kx-toolbar-rail \.kx-icon-button:last-child \{([^}]*)\}/);
+
+    expect(first).toContain("height: 38px;");
+    expect(first).toContain("padding-block: 12px 8px;");
+    expect(last).toContain("height: 38px;");
+    expect(last).toContain("padding-block: 8px 12px;");
   });
 });
 

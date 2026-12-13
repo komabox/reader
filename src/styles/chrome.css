@@ -153,8 +153,8 @@
   width: 40px;
   max-height: calc(100% - var(--kx-chrome-size) - 16px);
   /* No vertical padding: the buttons run edge to edge so their hover and focus
-     surfaces are clipped into the pill's rounded caps instead of stopping short
-     of them. */
+     surfaces fill the pill's rounded caps. The taller end buttons below supply
+     the top and bottom breathing room instead. */
   padding: 0;
   overflow-y: auto;
   background: var(--kx-panel);
@@ -189,6 +189,19 @@
 .kx-reader .kx-toolbar-rail .kx-icon-button svg {
   width: 18px;
   height: 18px;
+}
+
+/* The end buttons reach the pill's caps but are taller, with the extra room on
+   the outer side only. Hover and focus surfaces still fill the rounded caps,
+   the icons keep their spacing, and the rail grows 4px top and bottom. */
+.kx-reader .kx-toolbar-rail .kx-icon-button:first-child {
+  height: 38px;
+  padding-block: 12px 8px;
+}
+
+.kx-reader .kx-toolbar-rail .kx-icon-button:last-child {
+  height: 38px;
+  padding-block: 8px 12px;
 }
 
 .kx-reader .kx-button {
