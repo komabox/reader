@@ -277,7 +277,7 @@ export function Reader(props: ReaderProps) {
   usePlaceholderPoll({
     chapter,
     chapterId,
-    refreshChapter: props.source.refreshChapter,
+    refreshChapter: props.source.refreshChapter?.bind(props.source),
     intervalMs: props.pollIntervalMs ?? 2500,
     onUpdate: replaceChapter,
   });
@@ -410,7 +410,7 @@ export function Reader(props: ReaderProps) {
   useEffect(() => {
     if (panel !== "chapters") return undefined;
     const source = sourceRef.current;
-    const load = source.loadChapterList;
+    const load = source.loadChapterList?.bind(source);
     if (load === undefined) {
       setChapterList([]);
       setChapterListLoading(false);
@@ -427,7 +427,7 @@ export function Reader(props: ReaderProps) {
     };
 
     try {
-      load.call(source, controller.signal).then(settle, () => settle([]));
+      load(controller.signal).then(settle, () => settle([]));
     } catch {
       // A synchronously throwing source behaves like an empty list.
       settle([]);

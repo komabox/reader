@@ -23,11 +23,11 @@ export interface BlobCache {
    * Concurrent calls for the same URL share one `load`, and a ready entry is
    * promoted to the most recently used position.
    */
-  getOrLoad(url: string, load: (url: string) => Promise<Blob>): Promise<string>;
+  getOrLoad: (url: string, load: (url: string) => Promise<Blob>) => Promise<string>;
   /** Synchronous lookup of a ready object URL, without touching recency. */
-  peek(url: string): string | undefined;
+  peek: (url: string) => string | undefined;
   /** Revoke every cached object URL and invalidate pending loads, which reject. */
-  clear(): void;
+  clear: () => void;
 }
 
 /**
