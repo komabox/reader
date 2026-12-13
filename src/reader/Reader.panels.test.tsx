@@ -193,14 +193,33 @@ describe("Reader panels", () => {
     expect(screen.queryByRole("dialog", { name: "Comments" })).not.toBeInTheDocument();
   });
 
-  it("renders an empty comments panel when the host supplies no slot", async () => {
+  it("offers a toolbar comments button when the host supplies a slot", async () => {
+    render(
+      <Reader source={makeSource()} storage={null} slots={{ comments: <p>Host discussion</p> }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+
+    expect(screen.getByRole("button", { name: "Comments" })).toBeInTheDocument();
+  });
+
+  it("does not offer comments when the host supplies no slot", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    expect(screen.queryByRole("button", { name: "Comments" })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "m" });
+    expect(readerRoot(container)).not.toHaveAttribute("data-panel");
+  });
+
+  it("omits the comments shortcut row when the host supplies no slot", async () => {
     render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
 
-    fireEvent.keyDown(window, { key: "m" });
+    fireEvent.keyDown(window, { key: "?" });
 
-    const dialog = await screen.findByRole("dialog", { name: "Comments" });
-    expect(within(dialog).queryByText(/Host discussion/)).not.toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(within(dialog).queryByText("Comments")).not.toBeInTheDocument();
   });
 
   it("wires the rail fullscreen button to the fullscreen helpers", async () => {

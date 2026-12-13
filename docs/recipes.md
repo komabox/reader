@@ -130,7 +130,7 @@ return {
 };
 ```
 
-**Other slots.** `slots.header`, `slots.toolbarExtra`, and `slots.comments` render host UI inside the reader chrome. In paged modes, `slots.endCard` replaces the built-in end-of-chapter card, which appears after the reader advances past the last spread:
+**Other slots.** `slots.header`, `slots.toolbarExtra`, and `slots.comments` render host UI inside the reader chrome. The comments slot is also the feature switch: without it, the toolbar comments button is hidden, <kbd>M</kbd> does nothing, and the shortcut sheet omits the comments row. In paged modes, `slots.endCard` replaces the built-in end-of-chapter card, which appears after the reader advances past the last spread:
 
 ```tsx
 <Reader

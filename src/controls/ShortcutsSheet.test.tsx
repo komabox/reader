@@ -32,6 +32,13 @@ describe("ShortcutsSheet", () => {
     );
   });
 
+  it("omits rows listed in hiddenRows", () => {
+    render(<ShortcutsSheet onClose={() => {}} hiddenRows={["open-comments"]} />);
+
+    expect(screen.queryByText("Comments")).not.toBeInTheDocument();
+    expect(screen.getByText("Settings")).toBeInTheDocument();
+  });
+
   it("uses host messages for the title and close button", () => {
     render(
       <ShortcutsSheet messages={{ shortcuts: "Raccourcis", close: "Fermer" }} onClose={() => {}} />,

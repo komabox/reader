@@ -14,7 +14,7 @@ The reader listens for shortcuts on the window while it is mounted. The table be
 | All            | <kbd>[</kbd> <kbd>]</kbd>                                 | Previous or next chapter.                            |
 | All            | <kbd>P</kbd>                                              | Play or pause auto scroll / auto page turn.          |
 | All            | <kbd>C</kbd>                                              | Open the chapter list.                               |
-| All            | <kbd>M</kbd>                                              | Open comments.                                       |
+| All            | <kbd>M</kbd>                                              | Open comments, when `slots.comments` is supplied.    |
 | All            | <kbd>S</kbd>                                              | Open reader settings.                                |
 | All            | <kbd>F</kbd>                                              | Enter or leave fullscreen.                           |
 | All            | <kbd>X</kbd>                                              | Hide or show the controls.                           |

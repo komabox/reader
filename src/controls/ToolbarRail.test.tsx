@@ -20,6 +20,13 @@ describe("ToolbarRail", () => {
     }
   });
 
+  it("hides the comments button when showComments is false", () => {
+    render(<ToolbarRail showComments={false} />);
+
+    expect(screen.queryByRole("button", { name: "Comments" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Chapters" })).toBeInTheDocument();
+  });
+
   it("opens panels through onOpen", () => {
     const onOpen = vi.fn();
     render(<ToolbarRail onOpen={onOpen} />);

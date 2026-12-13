@@ -473,6 +473,7 @@ export function Reader(props: ReaderProps) {
   const theme = props.theme ?? "dark";
   const onChapterRequest = props.onChapterRequest;
   const hasHeader = props.slots?.header !== undefined && props.slots?.header !== null;
+  const hasComments = props.slots?.comments !== undefined && props.slots?.comments !== null;
   // The rail and chapter selector are part of the visible chrome; only the
   // chrome toggle hides them, and they never pop out on their own.
   const prevChapter = chapter?.prev ?? null;
@@ -760,6 +761,9 @@ export function Reader(props: ReaderProps) {
           closePanel();
           break;
         case "openPanel":
+          // The comments panel is host-driven; without a slot there is nothing
+          // to show, so the shortcut is inert.
+          if (action.panel === "comments" && !hasComments) break;
           openPanel(action.panel);
           break;
         case "fullscreen":
@@ -775,6 +779,7 @@ export function Reader(props: ReaderProps) {
       handleNextChapter,
       handlePrevChapter,
       handleToggleFullscreen,
+      hasComments,
       jumpStripTo,
       openPanel,
       scrollStrip,
@@ -843,7 +848,7 @@ export function Reader(props: ReaderProps) {
           onClose={closePanel}
         />
       </LazyPanel>
-    ) : panel === "comments" ? (
+    ) : panel === "comments" && hasComments ? (
       <div className="kx-panel" role="dialog" aria-modal="true" aria-label={messages.comments}>
         <div className="kx-panel__header">
           <h2 className="kx-panel__title">{messages.comments}</h2>
@@ -868,6 +873,7 @@ export function Reader(props: ReaderProps) {
         <LazyShortcutsSheet
           messages={messages}
           labels={props.labels?.shortcuts}
+          hiddenRows={hasComments ? undefined : ["open-comments"]}
           onClose={closePanel}
         />
       </LazyPanel>
@@ -1001,6 +1007,7 @@ export function Reader(props: ReaderProps) {
                 onHome={props.onHome}
                 onBook={props.onBook}
                 onOpen={openPanel}
+                showComments={hasComments}
                 onFullscreen={handleToggleFullscreen}
                 fullscreen={fullscreen}
                 playing={autoPlaying}

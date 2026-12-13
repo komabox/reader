@@ -74,6 +74,8 @@ export interface ShortcutsSheetProps {
   messages?: Pick<ReaderMessages, "shortcuts" | "close"> | undefined;
   /** Optional overrides for the table headings and row copy. */
   labels?: ShortcutsSheetLabels | undefined;
+  /** Row ids to omit, such as shortcuts whose panel the host did not supply. */
+  hiddenRows?: readonly ShortcutRowId[] | undefined;
   /** Extra classes appended to the panel. */
   className?: string | undefined;
 }
@@ -139,10 +141,13 @@ export function ShortcutsSheet({
   onClose,
   messages = DEFAULT_MESSAGES,
   labels,
+  hiddenRows,
   className,
 }: ShortcutsSheetProps) {
   const heading = (key: keyof ShortcutsSheetHeadings, fallback: string) =>
     labels?.headings?.[key] ?? fallback;
+  const rows =
+    hiddenRows === undefined ? SHORTCUTS : SHORTCUTS.filter((row) => !hiddenRows.includes(row.id));
 
   return (
     <div
@@ -172,7 +177,7 @@ export function ShortcutsSheet({
             </tr>
           </thead>
           <tbody>
-            {SHORTCUTS.map((row) => (
+            {rows.map((row) => (
               <tr key={row.id}>
                 <th scope="row">{labels?.rows?.[row.id]?.context ?? row.context}</th>
                 <td className="kx-shortcuts__keys">

@@ -28,6 +28,8 @@ export interface ToolbarRailProps {
   onBook?: (() => void) | undefined;
   /** Open a panel in the reader's shared panel layer. */
   onOpen?: ((panel: ToolbarPanel) => void) | undefined;
+  /** Whether to render the comments button; defaults to `true`. */
+  showComments?: boolean | undefined;
   /** Toggle fullscreen; omitted callbacks are inert. */
   onFullscreen?: (() => void) | undefined;
   /** Whether the reader is currently fullscreen; swaps the icon and label. */
@@ -67,6 +69,7 @@ export function ToolbarRail({
   onHome,
   onBook,
   onOpen,
+  showComments = true,
   onFullscreen,
   fullscreen = false,
   playing = false,
@@ -110,14 +113,16 @@ export function ToolbarRail({
       >
         <ListIcon />
       </button>
-      <button
-        type="button"
-        className="kx-icon-button"
-        aria-label={messages.comments}
-        onClick={() => onOpen?.("comments")}
-      >
-        <MessageIcon />
-      </button>
+      {showComments ? (
+        <button
+          type="button"
+          className="kx-icon-button"
+          aria-label={messages.comments}
+          onClick={() => onOpen?.("comments")}
+        >
+          <MessageIcon />
+        </button>
+      ) : null}
       <button
         type="button"
         className="kx-icon-button"
