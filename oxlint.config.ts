@@ -17,6 +17,8 @@ export default defineConfig({
   rules: {
     // Temporary during the Cloudflare preset migration. Each rule is either
     // enabled with fixes or documented as off in a follow-up commit.
+    // DOM and error narrowing relies on `instanceof`; duck typing these
+    // built-ins would be less precise.
     "@nkzw/no-instanceof": "off",
     curly: "off",
     // Test doubles deliberately cast through structural fakes; production
