@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { readPackageVersion } from "./scripts/read-package-version";
 
-const pkg = JSON.parse(
-  readFileSync(fileURLToPath(new URL("./package.json", import.meta.url)), "utf8"),
-) as { version: string };
+const version = readPackageVersion();
 
 const resolveFromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -17,7 +15,7 @@ export default defineConfig({
   root: resolveFromRoot("./examples/basic"),
   plugins: [react()],
   define: {
-    __KOMABOX_VERSION__: JSON.stringify(pkg.version),
+    __KOMABOX_VERSION__: JSON.stringify(version),
   },
   resolve: {
     alias: [

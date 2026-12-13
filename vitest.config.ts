@@ -1,17 +1,14 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { readPackageVersion } from "./scripts/read-package-version";
 
-const pkg = JSON.parse(
-  readFileSync(fileURLToPath(new URL("./package.json", import.meta.url)), "utf8"),
-) as { version: string };
+const version = readPackageVersion();
 
 export default defineConfig({
   plugins: [react()],
   // Mirror the build-time define so tests exercise the real package version.
   define: {
-    __KOMABOX_VERSION__: JSON.stringify(pkg.version),
+    __KOMABOX_VERSION__: JSON.stringify(version),
   },
   test: {
     environment: "jsdom",

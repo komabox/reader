@@ -57,8 +57,8 @@ const GROUP_ORDER: readonly SettingGroup[] = ["Layout", "Auto scroll", "Controls
 function readValue(settings: ReaderSettings, key: string): unknown {
   let cursor: unknown = settings;
   for (const part of key.split(".")) {
-    if (typeof cursor !== "object" || cursor === null) return undefined;
-    cursor = (cursor as Record<string, unknown>)[part];
+    if (typeof cursor !== "object" || cursor === null || Array.isArray(cursor)) return undefined;
+    cursor = Object.entries(cursor).find(([name]) => name === part)?.[1];
   }
   return cursor;
 }

@@ -13,6 +13,20 @@ export default defineConfig({
         "no-console": "off",
       },
     },
+    {
+      files: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/__tests__/**/*.{ts,tsx}"],
+      rules: {
+        // Test doubles and DOM query narrowing deliberately assert concrete types.
+        "typescript/no-unsafe-type-assertion": "off",
+      },
+    },
+    {
+      files: ["src/util/rotationLock.ts"],
+      rules: {
+        // `Screen.orientation` is not part of the TypeScript DOM lib.
+        "typescript/no-unsafe-type-assertion": "off",
+      },
+    },
   ],
   rules: {
     // Temporary during the Cloudflare preset migration. Each rule is either
@@ -39,6 +53,5 @@ export default defineConfig({
     "react/set-state-in-effect": "off",
     // Public types and tests consistently use `T[]` / `readonly T[]`.
     "typescript/array-type": "off",
-    "typescript/no-unsafe-type-assertion": "off",
   },
 });

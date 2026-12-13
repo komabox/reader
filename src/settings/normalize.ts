@@ -14,7 +14,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 const snap = (n: number, lo: number, hi: number, step: number) =>
   clamp(Math.round(clamp(n, lo, hi) / step) * step, lo, hi);
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
-  typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
+  allowed.find((item) => item === v) ?? fallback;
 
 const MODES = ["single", "double", "strip"] as const;
 const DIRECTIONS = ["ltr", "rtl"] as const;
