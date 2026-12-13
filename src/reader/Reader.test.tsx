@@ -1000,7 +1000,7 @@ describe("Reader", () => {
     expect(screen.queryByRole("dialog", { name: "Chapters" })).not.toBeInTheDocument();
   });
 
-  it("shows the end-of-chapter card on the last spread and hides it on dismiss", async () => {
+  it("keeps the last spread visible and shows the end-of-chapter card after advancing past it", async () => {
     const chapter = makeChapter({
       prev: { id: "c0", name: "Prologue" },
       next: { id: "c2", name: "Chapter 2" },
@@ -1013,9 +1013,20 @@ describe("Reader", () => {
 
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Jump to page 3" }));
 
-    const card = screen.getByRole("region", { name: "End of chapter" });
+    // Resolve the lazy card chunk so "not rendered" is a real assertion.
+    await act(async () => {
+      await import("../controls/EndCard");
+    });
+
+    // The final spread stays visible; the card is a step after it.
+    expect(await screen.findByAltText("page-3.jpg")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    const card = await screen.findByRole("region", { name: "End of chapter" });
     expect(within(card).getByRole("heading", { name: "Chapter 1" })).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Previous chapter" })).toBeEnabled();
     expect(within(card).getByRole("button", { name: "Next chapter" })).toBeEnabled();
@@ -1023,14 +1034,16 @@ describe("Reader", () => {
     fireEvent.click(within(card).getByRole("button", { name: "Next chapter" }));
     expect(onChapterRequest).toHaveBeenCalledWith(chapter.next, "next");
 
-    fireEvent.click(within(card).getByRole("button", { name: "Close" }));
+    // Back returns to the final spread instead of leaving the chapter.
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
+    expect(screen.getByAltText("page-3.jpg")).toBeInTheDocument();
 
-    // Moving away from the last page resets the dismissal for the next visit.
-    fireEvent.click(screen.getByRole("button", { name: "Jump to page 1" }));
+    // The card can be reopened, and Close hides it without moving the page.
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
-    expect(screen.getByRole("region", { name: "End of chapter" })).toBeInTheDocument();
+    expect(screen.getByAltText("page-3.jpg")).toBeInTheDocument();
   });
 
   it("substitutes the host end card slot for the built-in card", async () => {
@@ -1046,9 +1059,15 @@ describe("Reader", () => {
     render(<Reader source={source} storage={null} slots={{ endCard }} />);
     await screen.findByAltText("page-1.jpg");
 
-    fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Jump to page 3" }));
+    await act(async () => {
+      await import("../controls/EndCard");
+    });
+    expect(screen.queryByText("Host ending for Chapter 1")).not.toBeInTheDocument();
 
-    expect(screen.getByText("Host ending for Chapter 1")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(await screen.findByText("Host ending for Chapter 1")).toBeInTheDocument();
     expect(screen.getByText("Host ending for Chapter 1").closest(".kx-end-card")).not.toBeNull();
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
     expect(endCard).toHaveBeenCalledWith(expect.objectContaining({ chapter }));

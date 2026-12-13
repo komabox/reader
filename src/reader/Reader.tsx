@@ -117,6 +117,7 @@ export function Reader(props: ReaderProps) {
     panel,
     openPanel,
     closePanel,
+    endCardOpen,
     jumpToSpread,
     turn,
     retryChapter,
@@ -135,7 +136,6 @@ export function Reader(props: ReaderProps) {
     rotationLock: false,
     coarsePointer: false,
   });
-  const [endCardDismissed, setEndCardDismissed] = useState(false);
   const [chapterList, setChapterList] = useState<ChapterRef[]>([]);
   const [chapterListLoading, setChapterListLoading] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -281,8 +281,6 @@ export function Reader(props: ReaderProps) {
 
   const pageCount = chapter?.pages.length ?? 0;
   const activeSpread = spreads[spreadIndex];
-  const currentSpreadLastPage = activeSpread === undefined ? 0 : Math.max(...activeSpread.pages);
-  const atLastPage = pageCount > 0 && currentSpreadLastPage === pageCount - 1;
   const activeChapterId = chapter?.id ?? chapterId;
 
   // One live region announces page position and page failures. Only the very
@@ -357,16 +355,6 @@ export function Reader(props: ReaderProps) {
     messages.pageStalled,
     pageStates,
   ]);
-
-  // A new chapter or leaving the final page re-arms the end-of-chapter card.
-  const chapterKey = chapter?.id ?? null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chapterKey intentionally re-arms the dismissed card when the chapter changes.
-  useEffect(() => {
-    setEndCardDismissed(false);
-  }, [chapterKey]);
-  useEffect(() => {
-    if (!atLastPage) setEndCardDismissed(false);
-  }, [atLastPage]);
 
   // Load the chapter list when the panel opens and refresh it when the host
   // changes chapters while it stays open. Requests abort on close or change.
@@ -822,22 +810,18 @@ export function Reader(props: ReaderProps) {
           <TransferBanner transfer={chapter.transfer} messages={messages} />
         ) : null}
 
-        {chapterError === null &&
-        chapterReady &&
-        hasPages &&
-        chapter !== null &&
-        atLastPage &&
-        !endCardDismissed ? (
+        {chapterError === null && chapterReady && hasPages && chapter !== null && endCardOpen ? (
           <Suspense fallback={null}>
             <ChunkErrorBoundary fallback={null}>
+              {/* Closing the card steps back from the virtual end step. */}
               <LazyEndCard
                 chapter={chapter}
-                currentPage={currentSpreadLastPage}
+                currentPage={pageCount - 1}
                 pageCount={pageCount}
                 messages={messages}
                 onPrev={handleEndCardPrev}
                 onNext={handleEndCardNext}
-                onDismiss={() => setEndCardDismissed(true)}
+                onDismiss={() => turn("prev")}
                 endCard={props.slots?.endCard}
               />
             </ChunkErrorBoundary>

@@ -230,7 +230,7 @@ Every string is host-overridable via `messages`. Templates use `{page}` and `{to
 | `toolbarExtra` | `ReactNode` | Appended to the toolbar rail. |
 | `comments` | `ReactNode` | Body of the comments panel (`M`). |
 | `empty` | `ReactNode` | Replaces the "no pages" message. |
-| `endCard` | `(ctx: { chapter: ReaderChapter }) => ReactNode` | Replaces the built-in end-of-chapter card when supplied; it renders on the last spread until the reader leaves it or a new chapter loads. |
+| `endCard` | `(ctx: { chapter: ReaderChapter }) => ReactNode` | Replaces the built-in end-of-chapter card in paged modes when supplied. The card appears after the reader advances past the last spread and closes on back, close, or a chapter change. |
 
 ## DOM contract
 

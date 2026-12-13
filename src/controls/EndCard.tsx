@@ -22,7 +22,7 @@ export interface EndCardProps {
   onPrev: (ref: ChapterRef) => void;
   /** Request the next chapter, receiving its ref. */
   onNext: (ref: ChapterRef) => void;
-  /** Hide the card until the reader leaves and returns to the last page. */
+  /** Hide the card; advancing past the chapter again reopens it. */
   onDismiss: () => void;
   /** Replaces the built-in card when supplied. */
   endCard?: ((ctx: { chapter: ReaderChapter }) => ReactNode) | undefined;
@@ -49,11 +49,14 @@ function chapterMeta(chapter: ReaderChapter): string | undefined {
 }
 
 /**
- * Full-stage card shown when the reader reaches the last page of a chapter.
+ * Full-stage card shown after the reader advances past the last page of a
+ * chapter.
  *
  * Renders the chapter label with its volume/number, previous and next chapter
- * buttons (disabled when the chapter has no ref) and a dismiss button. It only
- * appears when `currentPage` is the final page of a non-empty chapter.
+ * buttons (disabled when the chapter has no ref) and a dismiss button. The
+ * Reader mounts it when the final spread is left, so the last page always stays
+ * visible; it only appears when `currentPage` is the final page of a non-empty
+ * chapter.
  *
  * @example
  * ```tsx

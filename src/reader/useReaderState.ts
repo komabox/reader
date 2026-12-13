@@ -191,6 +191,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const [attempts, setAttempts] = useState<Map<number, number>>(() => new Map());
   const [chromeVisible, setChromeVisible] = useState(true);
   const [panel, setPanel] = useState<ReaderPanel | null>(null);
+  const [endCardOpen, setEndCardOpen] = useState(false);
   const panelRef = useRef<ReaderPanel | null>(panel);
   panelRef.current = panel;
   // Remember when a panel replaced the rail so closing it can return to the
@@ -307,11 +308,27 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const turn = useCallback(
     (direction: "prev" | "next") => {
       if (spreads.length === 0) return;
+      // The end card is a virtual step after the final spread: forward from the
+      // last spread opens it, and back returns to that spread.
+      if (endCardOpen) {
+        if (direction === "prev") setEndCardOpen(false);
+        return;
+      }
+      if (direction === "next" && spreadIndex === spreads.length - 1) {
+        setEndCardOpen(true);
+        return;
+      }
       const delta = direction === "next" ? 1 : -1;
       jumpToSpread(spreadIndex + delta);
     },
-    [spreads.length, spreadIndex, jumpToSpread],
+    [endCardOpen, jumpToSpread, spreadIndex, spreads.length],
   );
+
+  // Changing chapter or jumping to another spread dismisses the card.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chapterKey and spreadIndex intentionally re-trigger the dismissal.
+  useEffect(() => {
+    setEndCardOpen(false);
+  }, [chapterKey, spreadIndex]);
 
   // Emit for every actual reading-page change (turn, chapter/placeholder reset,
   // or controlled page update) while skipping the initial mount. Comparing
@@ -466,6 +483,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     panel,
     openPanel,
     closePanel,
+    endCardOpen,
     jumpToSpread,
     turn,
     retryChapter,
