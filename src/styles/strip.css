@@ -11,6 +11,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+
+/* Long strip uses the reader's own progress track instead of a native bar. */
+.kx-reader .kx-strip::-webkit-scrollbar {
+  display: none;
 }
 
 .kx-reader .kx-strip[data-scroll-style="instant"] {

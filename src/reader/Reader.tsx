@@ -544,12 +544,21 @@ export function Reader(props: ReaderProps) {
       `.kx-strip-page[data-page="${pageIndex + 1}"]`,
     );
     if (target === null) return false;
-    if (typeof target.scrollIntoView === "function") {
-      target.scrollIntoView({ behavior, block: "start" });
+    // The strip sets `scroll-behavior: smooth` for gesture-friendly scrolling,
+    // which can also animate chapter jumps. Force auto around instant moves so
+    // selecting a chapter always lands on the new page immediately.
+    const previousScrollBehavior = container.style.scrollBehavior;
+    if (behavior === "instant") container.style.scrollBehavior = "auto";
+    try {
+      if (typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ behavior, block: "start" });
+        return true;
+      }
+      container.scrollTop = target.offsetTop;
       return true;
+    } finally {
+      if (behavior === "instant") container.style.scrollBehavior = previousScrollBehavior;
     }
-    container.scrollTop = target.offsetTop;
-    return true;
   }, []);
   // Position the strip for a controlled page, `initialPage`, or a chapter
   // change. Observer-driven updates already set `visiblePageRef` to the page
@@ -765,6 +774,7 @@ export function Reader(props: ReaderProps) {
       data-theme={theme}
       data-mode={settings.mode}
       data-direction={settings.direction}
+      data-progress={settings.progressBar}
       data-chrome={chromeVisible ? "visible" : "hidden"}
       data-panel={panel ?? undefined}
       data-fullscreen={fullscreen ? "true" : undefined}

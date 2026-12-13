@@ -151,6 +151,7 @@ describe("Reader", () => {
     expect(root).toHaveAttribute("data-mode", "double");
     expect(root).toHaveAttribute("data-direction", "ltr");
     expect(root).toHaveAttribute("data-chrome", "visible");
+    expect(root).toHaveAttribute("data-progress", "left");
   });
 
   it("does not reload the chapter when an inline source identity changes", async () => {
@@ -771,10 +772,22 @@ describe("Reader", () => {
   it("positions the strip at initialPage on mount", async () => {
     TestIntersectionObserver.instances = [];
     vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
-    const scrolled: Element[] = [];
+    const scrolled: Array<{
+      element: Element;
+      behavior: ScrollBehavior | undefined;
+      scrollBehavior: string;
+    }> = [];
     const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
-      scrolled.push(this);
+    Element.prototype.scrollIntoView = vi.fn(function (
+      this: Element,
+      arg?: boolean | ScrollIntoViewOptions,
+    ) {
+      scrolled.push({
+        element: this,
+        behavior: typeof arg === "object" ? arg.behavior : undefined,
+        scrollBehavior:
+          (this.closest(".kx-strip") as HTMLElement | null)?.style.scrollBehavior ?? "",
+      });
     });
 
     try {
@@ -789,7 +802,10 @@ describe("Reader", () => {
 
       await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
       await waitFor(() => expect(scrolled).toHaveLength(1));
-      expect(scrolled[0]?.getAttribute("data-page")).toBe("3");
+      expect(scrolled[0]?.element.getAttribute("data-page")).toBe("3");
+      // The strip CSS smooths scrolling, but positioning must still snap.
+      expect(scrolled[0]?.behavior).toBe("instant");
+      expect(scrolled[0]?.scrollBehavior).toBe("auto");
 
       // An observer reporting the same page must not trigger another scroll.
       const viewport = TestIntersectionObserver.instances.find(
@@ -801,6 +817,61 @@ describe("Reader", () => {
         viewport.emit([{ target, isIntersecting: true }]);
       });
       expect(scrolled).toHaveLength(1);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it("jumps to the top without a smooth scroll when the chapter changes", async () => {
+    TestIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
+    const source = makeSource();
+    const scrolled: Array<{
+      page: string | null;
+      behavior: ScrollBehavior | undefined;
+      scrollBehavior: string;
+    }> = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn(function (
+      this: Element,
+      arg?: boolean | ScrollIntoViewOptions,
+    ) {
+      scrolled.push({
+        page: this.getAttribute("data-page"),
+        behavior: typeof arg === "object" ? arg.behavior : undefined,
+        scrollBehavior:
+          (this.closest(".kx-strip") as HTMLElement | null)?.style.scrollBehavior ?? "",
+      });
+    });
+
+    try {
+      const { container, rerender } = render(
+        <Reader
+          source={source}
+          storage={null}
+          chapterId="c1"
+          settings={{ mode: "strip", scrollStyle: "smooth" }}
+        />,
+      );
+
+      await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+      scrolled.length = 0;
+
+      rerender(
+        <Reader
+          source={source}
+          storage={null}
+          chapterId="c2"
+          settings={{ mode: "strip", scrollStyle: "smooth" }}
+        />,
+      );
+
+      await waitFor(() => expect(scrolled.length).toBeGreaterThan(0));
+      expect(scrolled[0]).toMatchObject({
+        page: "1",
+        behavior: "instant",
+        scrollBehavior: "auto",
+      });
     } finally {
       Element.prototype.scrollIntoView = original;
     }

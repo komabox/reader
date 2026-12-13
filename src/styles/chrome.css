@@ -212,6 +212,13 @@
   }
 }
 
+/* A right-hand progress track owns the right edge, so shift both pills inward
+   past its hit area instead of letting them cover the segments. */
+.kx-reader[data-progress="right"] .kx-chapter-selector,
+.kx-reader[data-progress="right"] .kx-toolbar-rail {
+  right: calc(var(--kx-progress-size) + 24px);
+}
+
 /* Below a host header the selector also drops down, so the rail follows it. */
 .kx-reader .kx-toolbar-rail--below-header {
   top: calc(var(--kx-chrome-size) + 56px);
