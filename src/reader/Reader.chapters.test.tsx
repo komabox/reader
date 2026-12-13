@@ -247,4 +247,30 @@ describe("Reader chapters", () => {
     expect(screen.queryByRole("region", { name: "End of chapter" })).not.toBeInTheDocument();
     expect(endCard).toHaveBeenCalledWith(expect.objectContaining({ chapter }));
   });
+
+  it("uses host messages for the chapter search and sort controls", async () => {
+    const refs: ChapterRef[] = [
+      { id: "c1", number: 1, name: "Chapter 1" },
+      { id: "c2", number: 2, name: "Chapter 2" },
+    ];
+    const loadChapterList = vi.fn<NonNullable<ReaderSource["loadChapterList"]>>(async () => refs);
+    const source = makeSource({ loadChapterList });
+
+    render(
+      <Reader
+        source={source}
+        storage={null}
+        messages={{ searchChapters: "Rechercher", sortNewest: "Récents", sortOldest: "Anciens" }}
+      />,
+    );
+
+    await screen.findByAltText("page-1.jpg");
+    fireEvent.keyDown(window, { key: "c" });
+
+    const sortButton = await screen.findByRole("button", { name: "Récents" });
+    const dialog = screen.getByRole("dialog", { name: "Chapters" });
+
+    expect(within(dialog).getByRole("searchbox", { name: "Rechercher" })).toBeInTheDocument();
+    expect(sortButton).toBeInTheDocument();
+  });
 });

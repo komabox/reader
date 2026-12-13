@@ -44,6 +44,13 @@ export interface ChapterRef {
   number?: string | number;
   name?: string;
   url?: string;
+  /**
+   * Optional rich content rendered in the chapter panel instead of the
+   * `name`/`number`/`id` label, for example badges for volume or scanlator.
+   * The label stays the button's accessible name, so keep `name` meaningful.
+   * Content is not serializable; omit it when refs cross storage or workers.
+   */
+  content?: ReactNode;
 }
 
 /**

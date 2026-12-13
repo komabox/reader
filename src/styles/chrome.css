@@ -730,6 +730,82 @@
 }
 
 /* Chapter list panel. */
+/* Chapter controls: search and newest/oldest sort above the scrolling list. */
+.kx-reader .kx-chapter-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--kx-border);
+}
+
+.kx-reader .kx-chapter-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kx-reader .kx-chapter-search svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--kx-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.kx-reader .kx-chapter-search input {
+  width: 100%;
+  padding: 8px 10px 8px 32px;
+  color: var(--kx-fg);
+  background: transparent;
+  border: 1px solid var(--kx-border);
+  border-radius: var(--kx-radius);
+}
+
+.kx-reader .kx-chapter-search input::placeholder {
+  color: var(--kx-muted);
+}
+
+.kx-reader .kx-chapter-search input:focus-visible,
+.kx-reader .kx-chapter-sort:focus-visible {
+  outline: 2px solid var(--kx-accent);
+  outline-offset: 1px;
+}
+
+.kx-reader .kx-chapter-sort {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  color: var(--kx-fg);
+  background: transparent;
+  border: 1px solid var(--kx-border);
+  border-radius: var(--kx-radius);
+  cursor: pointer;
+}
+
+.kx-reader .kx-chapter-sort:hover {
+  background: var(--kx-border);
+}
+
+.kx-reader .kx-chapter-sort svg {
+  width: 14px;
+  height: 14px;
+  color: var(--kx-muted);
+}
+
+.kx-reader .kx-panel__empty {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--kx-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
 .kx-reader .kx-chapter-list {
   display: flex;
   flex-direction: column;

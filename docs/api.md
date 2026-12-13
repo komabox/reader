@@ -80,7 +80,7 @@ Corrupt JSON, blocked storage, and stale versions fall back silently to defaults
 | `resolvePageUrl`  | `(page, chapter) => string`                          | yes      | Used only when `page.url` is absent.                                                                                                                                                                                         |
 | `refreshChapter`  | `({ chapterId?, signal }) => Promise<ReaderChapter>` | no       | Polled every `pollIntervalMs` while the loaded chapter has `ready: false`. When `ready` flips, the reader switches to page 0 if `page` is uncontrolled.                                                                      |
 | `fetchPage`       | `(url, { signal }) => Promise<Blob>`                 | no       | Fetch page bytes yourself, for auth headers or local decoding. Without it the reader calls `fetch(url, { signal })` and requires `response.ok`. Bytes are cached as object URLs, so credentials never appear in `<img src>`. |
-| `loadChapterList` | `(signal) => Promise<ChapterRef[]>`                  | no       | Fills the chapter panel. Without it the panel shows an empty list.                                                                                                                                                           |
+| `loadChapterList` | `(signal) => Promise<ChapterRef[]>`                  | no       | Fills the chapter panel, which filters by label and sorts newest-first by default. Without it the panel shows an empty list.                                                                                                 |
 
 Honour the `AbortSignal` in every request. Page retries append `?retry=N` (or `&retry=N`) to the resolved URL, preserving existing query strings and hash fragments.
 
@@ -99,7 +99,7 @@ Honour the `AbortSignal` in every request. Page retries append `?retry=N` (or `&
 
 ### `ChapterRef`
 
-`{ id: string; number?: string | number; name?: string; url?: string }`. Chapter panel labels prefer `name`, then `number`, then `id`.
+`{ id: string; number?: string | number; name?: string; url?: string; content?: ReactNode }`. The chapter panel renders `content` when present and otherwise labels entries by `name`, then `number`, then `id`. The resolved label stays the button's accessible name, so keep it meaningful when supplying custom content.
 
 ### `TransferStatus`
 
@@ -196,6 +196,9 @@ Every string is host-overridable via `messages`. Templates use `{page}` and `{to
 | `prevPage` / `nextPage`              | `"Previous page"` / `"Next page"`          |
 | `prevChapter` / `nextChapter`        | `"Previous chapter"` / `"Next chapter"`    |
 | `settings` / `chapters` / `comments` | `"Settings"` / `"Chapters"` / `"Comments"` |
+| `searchChapters`                     | `"Search chapters"`                        |
+| `sortNewest` / `sortOldest`          | `"Newest"` / `"Oldest"`                    |
+| `noChaptersMatch`                    | `"No chapters match your search."`         |
 | `home` / `book`                      | `"Home"` / `"Book details"`                |
 | `fullscreen` / `exitFullscreen`      | `"Enter fullscreen"` / `"Exit fullscreen"` |
 | `close`                              | `"Close"`                                  |

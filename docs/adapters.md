@@ -170,3 +170,28 @@ function RoutedReader() {
 ```
 
 The reader decides whether a selection is `prev` or `next` from the list order and calls `onChapterRequest` with that direction, so the same handler serves the toolbar, end card, `[`/`]` keys, and the panel.
+
+The panel filters entries by their `name`/`number`/`id` label and sorts by chapter number, newest first by default. Override the control copy with `messages.searchChapters`, `messages.sortNewest`, `messages.sortOldest`, and `messages.noChaptersMatch`.
+
+### Rich chapter rows
+
+`ChapterRef.content` renders custom markup inside the chapter button while `name` stays the accessible and serializable label. This is how a flat list can show volume and scanlator badges:
+
+```tsx
+async loadChapterList(signal) {
+  const releases = await fetchReleases(signal);
+  return releases.map((release) => ({
+    id: `${release.volume}:${release.number}:${release.group}`,
+    number: release.number,
+    name: `Vol. ${release.volume} Ch. ${release.number} — ${release.group}`,
+    content: (
+      <span className="my-chapter-row">
+        <strong>Ch. {release.number}</strong>
+        <span className="my-chapter-row__group">{release.group}</span>
+      </span>
+    ),
+  }));
+}
+```
+
+`content` is a `ReactNode`, so it is not serializable. Keep it out of refs that you persist, send to a worker, or store in a cache; the flat `name`/`number`/`id` label covers those cases.

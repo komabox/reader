@@ -235,6 +235,14 @@ export interface ReaderMessages {
   settings: string;
   chapters: string;
   comments: string;
+  /** Chapter panel search placeholder and accessible label. */
+  searchChapters: string;
+  /** Chapter panel sort button while newest-first order is active. */
+  sortNewest: string;
+  /** Chapter panel sort button while oldest-first order is active. */
+  sortOldest: string;
+  /** Chapter panel empty state when a search matches no chapters. */
+  noChaptersMatch: string;
   /** Toolbar home button; only rendered when `onHome` is supplied. */
   home: string;
   /** Toolbar book-details button; only rendered when `onBook` is supplied. */
