@@ -31,6 +31,8 @@ export default defineConfig({
     // Stored settings, API payloads, and test fakes are untyped dictionaries
     // until they cross a validation boundary.
     "quality/no-unsafe-dictionary-type": "off",
+    // Latest-value refs are synced during render to keep gesture and
+    // navigation handlers stable across renders.
     "react/refs": "off",
     "react/set-state-in-effect": "off",
     // Public types and tests consistently use `T[]` / `readonly T[]`.
