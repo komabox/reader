@@ -89,6 +89,8 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   );
   const storageKey = props.storageKey ?? SETTINGS_KEY;
   const defaultsKey = JSON.stringify(props.defaultSettings ?? null);
+  const controlledSettings = props.settings;
+  const onSettingsChange = props.onSettingsChange;
 
   const sourceRef = useRef(props.source);
   sourceRef.current = props.source;
@@ -130,10 +132,10 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   }, [defaultsKey, storageKey]);
 
   const settings = useMemo(() => {
-    if (props.settings === undefined) return storedSettings;
+    if (controlledSettings === undefined) return storedSettings;
     // Controlled settings override both host defaults and stored values.
-    return normalizeSettings({ ...storedSettings, ...props.settings }, device);
-  }, [props.settings, storedSettings, device]);
+    return normalizeSettings({ ...storedSettings, ...controlledSettings }, device);
+  }, [controlledSettings, storedSettings, device]);
 
   const updateSettings = useCallback(
     (patch: Partial<ReaderSettings>) => {
@@ -143,12 +145,12 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
       );
       storedSettingsRef.current = next;
       setStoredSettings(next);
-      if (props.settings === undefined) {
+      if (controlledSettings === undefined) {
         saveSettings(activeStorageRef.current, storageKeyRef.current, next);
       }
-      props.onSettingsChange?.(next);
+      onSettingsChange?.(next);
     },
-    [props.onSettingsChange, props.settings],
+    [controlledSettings, onSettingsChange],
   );
 
   const pages = chapter?.pages ?? EMPTY_PAGES;
@@ -196,13 +198,13 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const watchdogMs = props.watchdogMs ?? DEFAULT_WATCHDOG_MS;
   const chapterKey = chapter?.id ?? null;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chapterKey intentionally drops page states when the chapter changes.
   const tracker = useMemo(() => {
     const next = new PageLoadTracker({
       watchdogMs,
       onChange: () => setPageStates(next.snapshot()),
     });
     return next;
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- chapterKey intentionally drops page states when the chapter changes.
   }, [chapterKey, watchdogMs]);
 
   // A new chapter resets page load bookkeeping.

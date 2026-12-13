@@ -471,6 +471,7 @@ export function Reader(props: ReaderProps) {
   );
 
   const theme = props.theme ?? "dark";
+  const onChapterRequest = props.onChapterRequest;
   const hasHeader = props.slots?.header !== undefined && props.slots?.header !== null;
   // The rail and chapter selector are part of the visible chrome; only the
   // chrome toggle hides them, and they never pop out on their own.
@@ -486,9 +487,9 @@ export function Reader(props: ReaderProps) {
           : chapter.id;
   const requestChapter = useCallback(
     (ref: ChapterRef, direction: "prev" | "next") => {
-      props.onChapterRequest?.(ref, direction);
+      onChapterRequest?.(ref, direction);
     },
-    [props.onChapterRequest],
+    [onChapterRequest],
   );
   const handlePrevChapter = useCallback(() => {
     if (prevChapter === null) return;
@@ -544,7 +545,7 @@ export function Reader(props: ReaderProps) {
       }
       container.scrollTop = top;
     },
-    [prefersReducedMotion, settings, settings.scrollStyle],
+    [prefersReducedMotion, settings],
   );
 
   const jumpStripTo = useCallback(
