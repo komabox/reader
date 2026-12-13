@@ -60,7 +60,7 @@ function mockRect(element: Element, width: number, height: number): void {
     width,
     height,
     toJSON: () => ({}),
-  } as DOMRect);
+  });
 }
 
 function swipe(

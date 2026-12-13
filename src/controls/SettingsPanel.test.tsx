@@ -124,13 +124,13 @@ describe("SettingsPanel", () => {
     const settings = makeSettings({ mode: "strip", stripWidth: 70, gap: 4 });
     const { rerenderPanel } = renderPanel(settings);
 
-    expect((screen.getByLabelText("Strip width") as HTMLInputElement).value).toBe("70");
+    expect(screen.getByLabelText<HTMLInputElement>("Strip width").value).toBe("70");
     expect(screen.getByText("70%")).toBeInTheDocument();
     expect(screen.getByText("4px")).toBeInTheDocument();
 
     rerenderPanel(makeSettings({ mode: "strip", stripWidth: 45, gap: 4 }));
 
-    expect((screen.getByLabelText("Strip width") as HTMLInputElement).value).toBe("45");
+    expect(screen.getByLabelText<HTMLInputElement>("Strip width").value).toBe("45");
     expect(screen.getByText("45%")).toBeInTheDocument();
   });
 
@@ -187,7 +187,7 @@ describe("SettingsPanel", () => {
     rerenderPanel(makeSettings({ mode: "strip", offsetDoublePage: false, gap: 12 }));
 
     expect(screen.getByLabelText("Reading mode")).toHaveValue("strip");
-    expect((screen.getByLabelText("Gap between pages") as HTMLInputElement).value).toBe("12");
+    expect(screen.getByLabelText<HTMLInputElement>("Gap between pages").value).toBe("12");
 
     rerenderPanel(makeSettings({ mode: "double", offsetDoublePage: true }));
 
@@ -253,7 +253,7 @@ describe("SettingsPanel", () => {
       </>,
     );
 
-    const modes = screen.getAllByLabelText("Reading mode") as HTMLSelectElement[];
+    const modes = screen.getAllByLabelText<HTMLSelectElement>("Reading mode");
     const first = modes[0];
     const second = modes[1];
 

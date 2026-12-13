@@ -57,7 +57,7 @@ function mockRect(element: Element, width: number, height: number): void {
     width,
     height,
     toJSON: () => ({}),
-  } as DOMRect);
+  });
 }
 
 function tap(element: HTMLElement, clientX: number, pointerId = 1): void {
@@ -124,7 +124,7 @@ class TestIntersectionObserver implements IntersectionObserver {
           intersectionRect: rect,
           rootBounds: null,
           time: 0,
-        } as IntersectionObserverEntry;
+        };
       }),
       this,
     );
@@ -771,8 +771,7 @@ describe("Reader", () => {
       scrolled.push({
         element: this,
         behavior: typeof arg === "object" ? arg.behavior : undefined,
-        scrollBehavior:
-          (this.closest(".kx-strip") as HTMLElement | null)?.style.scrollBehavior ?? "",
+        scrollBehavior: this.closest<HTMLElement>(".kx-strip")?.style.scrollBehavior ?? "",
       });
     });
 
@@ -825,8 +824,7 @@ describe("Reader", () => {
       scrolled.push({
         page: this.getAttribute("data-page"),
         behavior: typeof arg === "object" ? arg.behavior : undefined,
-        scrollBehavior:
-          (this.closest(".kx-strip") as HTMLElement | null)?.style.scrollBehavior ?? "",
+        scrollBehavior: this.closest<HTMLElement>(".kx-strip")?.style.scrollBehavior ?? "",
       });
     });
 

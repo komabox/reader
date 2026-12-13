@@ -130,7 +130,7 @@ export function ProgressBar({
   };
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    if (event.currentTarget.contains(event.relatedTarget)) return;
     setHovered(null);
   };
 

@@ -66,7 +66,7 @@ class FakeIntersectionObserver implements IntersectionObserver {
           intersectionRect: rect,
           rootBounds: null,
           time: 0,
-        } as IntersectionObserverEntry;
+        };
       }),
       this,
     );

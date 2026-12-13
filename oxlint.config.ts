@@ -19,7 +19,6 @@ export default defineConfig({
     "react/refs": "off",
     "react/set-state-in-effect": "off",
     "typescript/array-type": "off",
-    "typescript/no-unnecessary-type-assertion": "off",
     "typescript/no-unsafe-type-assertion": "off",
     "typescript/unbound-method": "off",
     "unicorn/consistent-function-scoping": "off",
