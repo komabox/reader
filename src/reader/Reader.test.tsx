@@ -898,7 +898,9 @@ describe("Reader", () => {
     // Let the scroll sampler record the centered page before resizing.
     strip.dispatchEvent(new Event("scroll"));
     await act(async () => {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
     });
 
     rerender(view(80));

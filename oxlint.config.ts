@@ -13,7 +13,6 @@ export default defineConfig({
     "import/consistent-type-specifier-style": "off",
     "import/no-namespace": "off",
     "no-console": "off",
-    "no-promise-executor-return": "off",
     "quality/no-chained-type-assertions": "off",
     "quality/no-conditional-empty-object-spread": "off",
     "quality/no-unknown-returns": "off",
