@@ -152,7 +152,10 @@
   align-items: center;
   width: 40px;
   max-height: calc(100% - var(--kx-chrome-size) - 16px);
-  padding: 4px 0;
+  /* No vertical padding: the buttons run edge to edge so their hover and focus
+     surfaces are clipped into the pill's rounded caps instead of stopping short
+     of them. */
+  padding: 0;
   overflow-y: auto;
   background: var(--kx-panel);
   border: 1px solid var(--kx-border);
