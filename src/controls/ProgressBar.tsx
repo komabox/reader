@@ -3,7 +3,7 @@
 
 // biome-ignore-all lint/suspicious/noArrayIndexKey: progress segments are fixed by spread position and never reordered.
 
-import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { segmentAtPoint } from "../layout/progress";
 import type { PageDirection, ProgressBarPosition, ReaderMessages } from "../settings/types";
@@ -73,12 +73,15 @@ export function ProgressBar({
   const scrubbingRef = useRef(false);
   const suppressClickRef = useRef(false);
   const [preview, setPreview] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
   const [roving, setRoving] = useState<number | null>(null);
 
   const vertical = position === "left" || position === "right";
   const mirrored = direction === "rtl" && (position === "top" || position === "bottom");
   const active = clampIndex(preview ?? currentSpread, spreadCount);
   const tabStop = clampIndex(roving ?? active, spreadCount);
+  const readThrough = clampIndex(currentSpread, spreadCount);
+  const labelIndex = preview ?? hovered;
 
   // A page turn moves the roving tab stop to the new active segment unless the
   // user is currently moving focus with the arrow keys.
@@ -104,6 +107,7 @@ export function ProgressBar({
     if (spreadCount <= 0) return;
     suppressClickRef.current = false;
     scrubbingRef.current = true;
+    setHovered(null);
     setPreview(segmentFromPointer(event));
     onScrubStart?.();
     const target = event.currentTarget;
@@ -113,8 +117,21 @@ export function ProgressBar({
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!scrubbingRef.current) return;
-    setPreview(segmentFromPointer(event));
+    if (scrubbingRef.current) {
+      setPreview(segmentFromPointer(event));
+      return;
+    }
+    setHovered(segmentFromPointer(event));
+  };
+
+  const handlePointerLeave = () => {
+    if (scrubbingRef.current) return;
+    setHovered(null);
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setHovered(null);
   };
 
   const endScrub = (event: PointerEvent<HTMLDivElement>) => {
@@ -123,6 +140,7 @@ export function ProgressBar({
     scrubbingRef.current = false;
     suppressClickRef.current = true;
     setPreview(null);
+    setHovered(target);
     onJump(target);
     onScrubEnd?.();
     const element = event.currentTarget;
@@ -135,6 +153,7 @@ export function ProgressBar({
     if (!scrubbingRef.current) return;
     scrubbingRef.current = false;
     setPreview(null);
+    setHovered(null);
     onScrubEnd?.();
   };
 
@@ -179,6 +198,12 @@ export function ProgressBar({
     { length: spreadCount },
     (_, index) => pageStarts?.[index] ?? index,
   );
+  const labelPage = labelIndex === null ? null : (segmentStarts[labelIndex] ?? labelIndex) + 1;
+  const renderedLabelIndex =
+    labelIndex === null ? 0 : mirrored ? spreadCount - 1 - labelIndex : labelIndex;
+  const labelStyle = vertical
+    ? { top: `${((renderedLabelIndex + 0.5) / spreadCount) * 100}%` }
+    : { left: `${((renderedLabelIndex + 0.5) / spreadCount) * 100}%` };
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the surface is a pointer scrub area; its segment buttons are the keyboard controls.
@@ -186,11 +211,14 @@ export function ProgressBar({
       className={["kx-progress", className].filter(Boolean).join(" ")}
       data-position={position}
       data-direction={direction}
+      data-previewing={preview === null ? undefined : "true"}
       ref={surfaceRef}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endScrub}
       onPointerCancel={handlePointerCancel}
+      onPointerLeave={handlePointerLeave}
+      onBlur={handleBlur}
       onKeyDown={handleKeyDown}
     >
       <div className="kx-progress__track">
@@ -199,17 +227,27 @@ export function ProgressBar({
             key={index}
             type="button"
             className="kx-progress__segment"
+            data-read={index < readThrough ? "true" : undefined}
+            data-hovered={index === hovered ? "true" : undefined}
             tabIndex={index === tabStop ? 0 : -1}
             aria-label={formatMessage(messages.jumpToPage, { page: pageStart + 1 })}
             aria-current={index === active ? "true" : undefined}
             ref={(element) => {
               buttonRefs.current[index] = element;
             }}
-            onFocus={() => setRoving(index)}
+            onFocus={() => {
+              setRoving(index);
+              setHovered(index);
+            }}
             onClick={(event) => handleClick(index, event)}
           />
         ))}
       </div>
+      {labelIndex === null || labelPage === null ? null : (
+        <span className="kx-progress__label" aria-hidden="true" style={labelStyle}>
+          {labelPage}
+        </span>
+      )}
     </div>
   );
 }

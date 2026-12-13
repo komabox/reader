@@ -221,8 +221,17 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  /* The visible track thickens on hover, focus, and scrub without moving the
+     wider pointer surface around it. */
+  --kx-progress-track-size: var(--kx-progress-size);
   /* The surface owns pointer scrubbing; native scroll must not cancel touches. */
   touch-action: none;
+}
+
+.kx-reader .kx-progress:hover,
+.kx-reader .kx-progress:focus-within,
+.kx-reader .kx-progress[data-previewing="true"] {
+  --kx-progress-track-size: calc(var(--kx-progress-size) * 4);
 }
 
 .kx-reader .kx-progress[data-position="left"],
@@ -235,10 +244,15 @@
 
 .kx-reader .kx-progress[data-position="left"] {
   left: 0;
+  /* Anchor the track to its idle offset and grow inward, away from the edge. */
+  align-items: flex-start;
+  padding-left: 8px;
 }
 
 .kx-reader .kx-progress[data-position="right"] {
   right: 0;
+  align-items: flex-end;
+  padding-right: 8px;
 }
 
 .kx-reader .kx-progress[data-position="top"],
@@ -251,10 +265,14 @@
 
 .kx-reader .kx-progress[data-position="top"] {
   top: 0;
+  align-items: flex-start;
+  padding-top: 8px;
 }
 
 .kx-reader .kx-progress[data-position="bottom"] {
   bottom: 0;
+  align-items: flex-end;
+  padding-bottom: 8px;
 }
 
 .kx-reader .kx-progress[data-position="off"] {
@@ -267,17 +285,20 @@
   gap: 1px;
   overflow: hidden;
   border-radius: var(--kx-radius);
+  transition:
+    width 120ms ease,
+    height 120ms ease;
 }
 
 .kx-reader .kx-progress[data-position="left"] .kx-progress__track,
 .kx-reader .kx-progress[data-position="right"] .kx-progress__track {
   flex-direction: column;
-  width: var(--kx-progress-size);
+  width: var(--kx-progress-track-size);
 }
 
 .kx-reader .kx-progress[data-position="top"] .kx-progress__track,
 .kx-reader .kx-progress[data-position="bottom"] .kx-progress__track {
-  height: var(--kx-progress-size);
+  height: var(--kx-progress-track-size);
 }
 
 /* RTL horizontal tracks run right-to-left so pointer math and visuals agree. */
@@ -296,8 +317,57 @@
   cursor: pointer;
 }
 
+/* Earlier spreads keep a dim accent trail so the read position is visible at a
+   glance; the hovered segment brightens, and the active one stays solid. */
+.kx-reader .kx-progress__segment[data-read="true"] {
+  background: color-mix(in srgb, var(--kx-accent) 45%, var(--kx-border));
+}
+
+.kx-reader .kx-progress__segment[data-hovered="true"] {
+  background: color-mix(in srgb, var(--kx-accent) 70%, var(--kx-border));
+}
+
 .kx-reader .kx-progress__segment[aria-current="true"] {
   background: var(--kx-accent);
+}
+
+/* Floating page label pinned to the segment under the pointer or keyboard
+   focus. It sits inside the stage, clear of the thin track. */
+.kx-reader .kx-progress__label {
+  position: absolute;
+  z-index: 1;
+  padding: 2px 8px;
+  color: var(--kx-fg);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--kx-panel);
+  border: 1px solid var(--kx-border);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.kx-reader .kx-progress[data-position="left"] .kx-progress__label {
+  left: calc(100% + 8px);
+  transform: translateY(-50%);
+}
+
+.kx-reader .kx-progress[data-position="right"] .kx-progress__label {
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+}
+
+.kx-reader .kx-progress[data-position="top"] .kx-progress__label {
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+}
+
+.kx-reader .kx-progress[data-position="bottom"] .kx-progress__label {
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
 }
 
 /* Panels slide over the stage from the inline end. */

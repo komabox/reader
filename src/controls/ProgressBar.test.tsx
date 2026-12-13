@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ProgressBar } from "./ProgressBar";
 
@@ -51,6 +52,68 @@ describe("ProgressBar", () => {
     const active = container.querySelectorAll('[aria-current="true"]');
     expect(active).toHaveLength(1);
     expect(buttons[2]).toHaveAttribute("aria-current", "true");
+  });
+
+  it("marks spreads before the current one as read", () => {
+    const { container } = renderBar();
+    const segments = container.querySelectorAll(".kx-progress__segment");
+
+    expect(segments[0]).toHaveAttribute("data-read", "true");
+    expect(segments[1]).toHaveAttribute("data-read", "true");
+    expect(segments[2]).not.toHaveAttribute("data-read");
+    expect(segments[3]).not.toHaveAttribute("data-read");
+    expect(segments[4]).not.toHaveAttribute("data-read");
+  });
+
+  it("previews the hovered segment and its page number without jumping", () => {
+    const { container, onJump } = renderBar();
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
+    if (surface === null) throw new Error("progress surface not rendered");
+    mockRect(surface, 20, 500);
+
+    fireEvent.pointerMove(surface, { clientX: 10, clientY: 450, pointerId: 1 });
+
+    const segments = container.querySelectorAll(".kx-progress__segment");
+    expect(segments[4]).toHaveAttribute("data-hovered", "true");
+    expect(container.querySelector(".kx-progress__label")).toHaveTextContent("5");
+    expect(segments[2]).toHaveAttribute("aria-current", "true");
+    expect(onJump).not.toHaveBeenCalled();
+  });
+
+  it("clears the hover preview when the pointer leaves", () => {
+    const { container } = renderBar();
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
+    if (surface === null) throw new Error("progress surface not rendered");
+    mockRect(surface, 20, 500);
+
+    fireEvent.pointerMove(surface, { clientX: 10, clientY: 450, pointerId: 1 });
+    fireEvent.pointerOut(surface, { relatedTarget: document.body });
+
+    expect(container.querySelector(".kx-progress__label")).toBeNull();
+    expect(container.querySelector('[data-hovered="true"]')).toBeNull();
+  });
+
+  it("shows the hover preview for keyboard focus", () => {
+    const { container } = renderBar();
+    const buttons = container.querySelectorAll<HTMLButtonElement>(".kx-progress__segment");
+
+    act(() => {
+      buttons[1]?.focus();
+    });
+
+    expect(container.querySelector(".kx-progress__label")).toHaveTextContent("2");
+    expect(buttons[1]).toHaveAttribute("data-hovered", "true");
+  });
+
+  it("mirrors the hover label position on RTL horizontal tracks", () => {
+    const { container } = renderBar({ position: "bottom", direction: "rtl" });
+    const surface = container.querySelector<HTMLElement>(".kx-progress");
+    if (surface === null) throw new Error("progress surface not rendered");
+    mockRect(surface, 500, 20);
+
+    fireEvent.pointerMove(surface, { clientX: 450, clientY: 10, pointerId: 1 });
+
+    expect(container.querySelector(".kx-progress__label")).toHaveStyle({ left: "90%" });
   });
 
   it("jumps to the clicked segment", () => {
@@ -153,10 +216,12 @@ describe("ProgressBar", () => {
 
     const segments = container.querySelectorAll(".kx-progress__segment");
     expect(segments[2]).toHaveAttribute("aria-current", "true");
+    expect(container.querySelector(".kx-progress__label")).toHaveTextContent("3");
     expect(onJump).not.toHaveBeenCalled();
 
     fireEvent.pointerMove(track, { clientX: 450, clientY: 20, pointerId: 1 });
     expect(segments[4]).toHaveAttribute("aria-current", "true");
+    expect(container.querySelector(".kx-progress__label")).toHaveTextContent("5");
 
     fireEvent.pointerUp(track, { clientX: 450, clientY: 20, pointerId: 1 });
     expect(onJump).toHaveBeenCalledWith(4);
