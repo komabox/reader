@@ -11,7 +11,7 @@ import { useAutoAdvance } from "./useAutoAdvance";
 interface HarnessProps {
   settings: ReaderSettings;
   enabled?: boolean;
-  // biome-ignore lint/suspicious/noConfusingVoidType: an omitted return value means "continue".
+  // An omitted return value means "continue".
   onPageTurn?: () => boolean | void;
   onReachEnd?: () => void;
   onStep?: (amount: number) => void;
@@ -339,7 +339,7 @@ describe("useAutoAdvance step strip", () => {
 
 describe("useAutoAdvance paged", () => {
   it("turns a page every page-turn interval and stops when it cannot continue", () => {
-    // biome-ignore lint/suspicious/noConfusingVoidType: an omitted return value means "continue".
+    // An omitted return value means "continue".
     const onPageTurn = vi.fn<() => boolean | void>();
     onPageTurn.mockReturnValueOnce(true).mockReturnValueOnce(false);
     render(

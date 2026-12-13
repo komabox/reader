@@ -257,7 +257,7 @@ export function StripView({
   // mounted indexes so new pages cannot briefly mount (and fetch) against them.
   const visibleMounted = chapterIdRef.current === chapter.id ? mounted : NO_MOUNTED_PAGES;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-observe when the chapter or page count changes.
+  // Re-observe when the chapter or page count changes.
   useEffect(() => {
     const root = scrollRef.current;
     if (root === null || typeof IntersectionObserver === "undefined") return undefined;

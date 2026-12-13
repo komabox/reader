@@ -26,7 +26,7 @@ export interface UseAutoAdvanceOptions {
   /** Whether a chapter with pages is ready; defaults to `true`. */
   enabled?: boolean | undefined;
   /** Advance to the next page; return `false` to stop auto-advance. */
-  // biome-ignore lint/suspicious/noConfusingVoidType: an omitted return value means "continue".
+  // An omitted return value means "continue".
   onPageTurn: () => boolean | void;
   /**
    * Called once when a strip reaches its maximum scroll offset. Not called when

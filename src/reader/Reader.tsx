@@ -406,7 +406,7 @@ export function Reader(props: ReaderProps) {
 
   // Load the chapter list when the panel opens and refresh it when the host
   // changes chapters while it stays open. Requests abort on close or change.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chapterId intentionally refreshes the list while the panel stays open.
+  // chapterId intentionally refreshes the list while the panel stays open.
   useEffect(() => {
     if (panel !== "chapters") return undefined;
     const source = sourceRef.current;
@@ -874,7 +874,7 @@ export function Reader(props: ReaderProps) {
     ) : null;
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the public contract requires a .kx-reader div with role="region".
+    // The public contract requires a .kx-reader div with role="region".
     <div
       ref={rootRef}
       className={className}

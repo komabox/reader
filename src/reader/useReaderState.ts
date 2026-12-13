@@ -118,7 +118,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
 
   // D11: host defaults layer over device defaults before storage is read.
   // Runs in an effect so localStorage is only touched on the client.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: storageKey/defaultsKey intentionally reload persisted settings through refs.
+  // storageKey/defaultsKey intentionally reload persisted settings through refs.
   useEffect(() => {
     const nextDevice = detectDeviceClass();
     const storage =
@@ -213,7 +213,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     setAttempts(new Map());
   }, [tracker]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reloadToken intentionally re-runs the chapter request for retry.
+  // reloadToken intentionally re-runs the chapter request for retry.
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -320,7 +320,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   );
 
   // Changing chapter or jumping to another spread dismisses the card.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chapterKey and spreadIndex intentionally re-trigger the dismissal.
+  // chapterKey and spreadIndex intentionally re-trigger the dismissal.
   useEffect(() => {
     setEndCardOpen(false);
   }, [chapterKey, spreadIndex]);

@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-// biome-ignore-all lint/suspicious/noArrayIndexKey: progress segments are fixed by spread position and never reordered.
+// Progress segments are fixed by spread position and never reordered.
 
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -85,7 +85,7 @@ export function ProgressBar({
 
   // A page turn moves the roving tab stop to the new active segment unless the
   // user is currently moving focus with the arrow keys.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: currentSpread intentionally resets the roving tab stop.
+  // currentSpread intentionally resets the roving tab stop.
   useEffect(() => {
     setRoving(null);
   }, [currentSpread]);
@@ -206,7 +206,7 @@ export function ProgressBar({
     : { left: `${((renderedLabelIndex + 0.5) / spreadCount) * 100}%` };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the surface is a pointer scrub area; its segment buttons are the keyboard controls.
+    // The surface is a pointer scrub area; its segment buttons are the keyboard controls.
     <div
       className={["kx-progress", className].filter(Boolean).join(" ")}
       data-position={position}

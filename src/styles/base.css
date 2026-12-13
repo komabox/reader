@@ -75,13 +75,13 @@
   .kx-reader *,
   .kx-reader *::before,
   .kx-reader *::after {
-    /* biome-ignore lint/complexity/noImportantStyles: reduced motion overrides component transitions */
+    /* Reduced motion overrides component transitions. */
     scroll-behavior: auto !important;
-    /* biome-ignore lint/complexity/noImportantStyles: reduced motion overrides component transitions */
+    /* Reduced motion overrides component transitions. */
     transition-duration: 0.01ms !important;
-    /* biome-ignore lint/complexity/noImportantStyles: reduced motion overrides component transitions */
+    /* Reduced motion overrides component transitions. */
     animation-duration: 0.01ms !important;
-    /* biome-ignore lint/complexity/noImportantStyles: reduced motion overrides component transitions */
+    /* Reduced motion overrides component transitions. */
     animation-iteration-count: 1 !important;
   }
 }
