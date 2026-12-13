@@ -1000,7 +1000,7 @@ describe("Reader", () => {
     expect(screen.queryByRole("dialog", { name: "Chapters" })).not.toBeInTheDocument();
   });
 
-  it("shows a top chapter selector and requests previous or next chapters", async () => {
+  it("shows a top chapter selector alongside the rail and requests previous or next chapters", async () => {
     const chapter = makeChapter({
       name: "Chapter 2",
       prev: { id: "c1", name: "Chapter 1" },
@@ -1008,9 +1008,19 @@ describe("Reader", () => {
     });
     const onChapterRequest = vi.fn();
     const source = makeSource({ loadChapter: vi.fn(async () => chapter) });
-
-    render(<Reader source={source} storage={null} onChapterRequest={onChapterRequest} />);
+    const { container } = render(
+      <Reader source={source} storage={null} onChapterRequest={onChapterRequest} />,
+    );
     await screen.findByAltText("page-1.jpg");
+
+    // The selector only appears with the rail, never floating on its own.
+    expect(screen.queryByRole("button", { name: "Previous chapter" })).not.toBeInTheDocument();
+
+    const stage = container.querySelector<HTMLElement>(".kx-paged");
+    if (stage === null) throw new Error("paged stage not rendered");
+    mockRect(stage, 900, 600);
+    fireEvent.click(stage, { clientX: 450, detail: 1 });
+    fireEvent.click(stage, { clientX: 450, detail: 2 });
 
     const prev = await screen.findByRole("button", { name: "Previous chapter" });
     const selector = prev.closest(".kx-chapter-selector");

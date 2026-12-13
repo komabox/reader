@@ -433,6 +433,10 @@ export function Reader(props: ReaderProps) {
 
   const theme = props.theme ?? "dark";
   const hasHeader = props.slots?.header !== undefined && props.slots?.header !== null;
+  // The rail and the chapter selector share one reveal: both stay hidden until
+  // the reader opens the rail (double middle tap), so chapter navigation never
+  // floats on its own above the page.
+  const railVisible = panel !== null;
   const prevChapter = chapter?.prev ?? null;
   const nextChapter = chapter?.next ?? null;
   const chapterLabel =
@@ -862,7 +866,7 @@ export function Reader(props: ReaderProps) {
         visible={chromeVisible}
         header={props.slots?.header}
         toolbar={
-          panel !== null ? (
+          railVisible ? (
             <ChunkErrorBoundary fallback={null}>
               <Suspense fallback={null}>
                 <LazyToolbarRail
@@ -880,7 +884,7 @@ export function Reader(props: ReaderProps) {
           ) : undefined
         }
       >
-        {chapter === null ? null : (
+        {chapter === null || !railVisible ? null : (
           <ChunkErrorBoundary fallback={null}>
             <Suspense fallback={null}>
               <LazyChapterSelector
