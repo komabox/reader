@@ -205,7 +205,8 @@ package. It resolves `@erid3/komabox-reader` through `workspace:*` and the built
   matching `v<version>` tag. The build injects that version into the bundle and
   `scripts/check-version.mjs` verifies it.
 - Publishing runs in the `Release` workflow from a tag on `main`, using npm
-  trusted publishing (OIDC); no npm token is stored in the repository.
+  trusted publishing (OIDC) and staged publishing; no npm token is stored in the
+  repository and a maintainer approves each version with 2FA.
 - `CI` runs on every push and pull request by calling the reusable
   `verify.yml`; `Release` calls the same workflow before publishing.
 
@@ -227,16 +228,42 @@ Releases are tag-driven; there is no automated versioning.
    - runs the full verification from `verify.yml` (install, build, lint, format
      check, typecheck, tests with coverage, `publint`, `attw`, the example
      consumer, and the website)
-   - publishes with `npm publish --provenance` through npm trusted publishing
-   - creates the GitHub release with generated notes
+   - stages the package with `npm stage publish --provenance` through npm
+     trusted publishing; nothing is installable yet
 
-   Re-running a failed workflow skips the publish when the version already
-   exists on the registry, so it can finish the remaining steps.
+4. Approve the staged version with 2FA, from the **Staged Packages** tab on
+   npmjs.com or the CLI:
+
+   ```bash
+   npm stage list
+   npm stage approve <stage-id>
+   ```
+
+5. Re-run the `Release` workflow (`gh run rerun <run-id>`) to create the GitHub
+   release with generated notes. Staging is skipped because the version is now
+   live.
+
+A staged version occupies its semver slot and cannot be re-staged: reject a bad
+one with `npm stage reject <stage-id>` before tagging a fixed version. Re-running
+the workflow before approval fails at the stage step for the same reason.
 
 One-time setup: on npmjs.com, open the package's **Settings → Trusted
 publisher → GitHub Actions** and allow repository `komabox/reader`, workflow
-`release.yml`. Trusted publishing needs npm 11.5+, which is why the publish job
-runs on Node 24 even though the package supports Node 22.18.
+`release.yml`, with the **stage publish** permission. From the CLI:
+
+```bash
+npm login
+npm trust github @erid3/komabox-reader \
+  --repo komabox/reader \
+  --file release.yml \
+  --allow-stage-publish
+```
+
+`--allow-publish` (direct `npm publish`) is not enough. The registry allows one
+trust per package, so replace an existing configuration with `npm trust list`
+then `npm trust revoke --id <id>` before creating the staged one. Staged and
+trusted publishing both need npm 11.15+, which is why the publish job runs on
+Node 24 even though the package supports Node 22.18.
 
 Manual publishing is the break-glass path only: run `pnpm release`
 (`pnpm build && pnpm publish`) from a clean `main` checkout with npm credentials

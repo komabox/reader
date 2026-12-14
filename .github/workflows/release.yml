@@ -1,8 +1,9 @@
 name: Release
 
 # Tag-driven releases: `git tag v0.3.0 && git push origin main v0.3.0`.
-# Publishing authenticates through npm trusted publishing (OIDC), so no npm
-# token is stored in the repository. See "Releasing" in AGENTS.md.
+# CI stages the package through npm trusted publishing (OIDC); a maintainer
+# approves the staged version on npm, then re-running this workflow creates the
+# GitHub release. See "Releasing" in AGENTS.md.
 on:
   push:
     tags: ["v*"]
@@ -56,8 +57,9 @@ jobs:
             exit 1
           fi
 
-      # Lets a re-run after a partial failure finish the GitHub Release without
-      # republishing, while still failing fast on a forgotten version bump.
+      # Staged versions are invisible to this check, so a re-run after approval
+      # skips staging and only creates the GitHub Release, while a forgotten
+      # version bump still fails fast.
       - name: Check the version against the registry
         id: registry
         env:
@@ -66,7 +68,7 @@ jobs:
           published="$(npm view "${PACKAGE_NAME}@${VERSION}" version 2>/dev/null || true)"
           if [ "$published" = "$VERSION" ]; then
             echo "already-published=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::${PACKAGE_NAME}@${VERSION} is already published; publish will be skipped and the release resumed."
+            echo "::notice::${PACKAGE_NAME}@${VERSION} is already live; staging is skipped and the GitHub Release can be created."
           else
             echo "already-published=false" >> "$GITHUB_OUTPUT"
           fi
@@ -77,7 +79,7 @@ jobs:
     uses: ./.github/workflows/verify.yml
 
   publish:
-    name: Publish to npm
+    name: Stage on npm
     needs: [preflight, verify]
     if: needs.preflight.outputs.already-published != 'true'
     runs-on: ubuntu-latest
@@ -95,8 +97,9 @@ jobs:
           version: 10.15.0
           run_install: false
 
-      # Node 24 ships npm 11.5+, which is required for trusted publishing.
-      # pnpm still owns the install and build; only the publish uses npm.
+      # Node 24 ships npm 11.15+, which staged publishing and trusted
+      # publishing both require. pnpm still owns the install and build; only
+      # the stage step uses npm.
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -109,13 +112,17 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Publish with provenance
-        run: npm publish --provenance
+      # Staged publishing defers proof-of-presence (2FA) to the approval in
+      # AGENTS.md, so this step never needs a token or an OTP.
+      - name: Stage on npm
+        run: npm stage publish --provenance
 
   release:
     name: Create GitHub release
     needs: [preflight, verify, publish]
-    if: always() && needs.preflight.result == 'success' && needs.verify.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    # A staged version is not live until a maintainer approves it, so the
+    # release is only created once the registry reports the version published.
+    if: always() && needs.preflight.result == 'success' && needs.verify.result == 'success' && needs.preflight.outputs.already-published == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

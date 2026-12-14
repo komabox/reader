@@ -95,7 +95,7 @@ git tag v0.3.0
 git push origin main v0.3.0
 ```
 
-The `Release` workflow checks the tag, reruns the CI suite, publishes with npm trusted publishing (OIDC) and provenance, and creates the GitHub release. No npm token is stored in the repository; the one-time npm trusted-publisher setup is documented in [`AGENTS.md`](AGENTS.md#releasing).
+The `Release` workflow checks the tag, reruns the CI suite, and stages the package with npm trusted publishing (OIDC). Nothing is public yet: a maintainer approves the staged version with 2FA (`npm stage list`, then `npm stage approve <stage-id>`, or the Staged Packages tab on npmjs.com), and re-running the workflow creates the GitHub release. No npm token is stored in the repository; the one-time trusted-publisher setup is documented in [`AGENTS.md`](AGENTS.md#releasing).
 
 ## License
 
