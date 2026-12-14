@@ -14,7 +14,7 @@ new data layer.
 
 ## Product Purpose
 
-`@erid3/komabox-reader` provides the reading surface: paged and long-strip layouts, RTL
+`komabox-reader` provides the reading surface: paged and long-strip layouts, RTL
 progression, gestures, keyboard navigation, settings, progress, chapter navigation, and
 accessible load/error states. Success is a developer trying the real reader, believing it
 handles the hard interaction work, and continuing to the quickstart.

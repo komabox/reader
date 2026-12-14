@@ -127,8 +127,8 @@ const LazyStripView = lazy(async () => {
  *
  * @example
  * ```tsx
- * import { Reader } from "@erid3/komabox-reader";
- * import "@erid3/komabox-reader/styles.css";
+ * import { Reader } from "komabox-reader";
+ * import "komabox-reader/styles.css";
  *
  * <Reader
  *   source={source}

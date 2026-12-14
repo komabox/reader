@@ -15,8 +15,8 @@ const SOURCE_SNIPPET = `const source: ReaderSource = {
   resolvePageUrl: (page) => \`/api/pages/\${page.name}\`,
 };`;
 
-const READER_SNIPPET = `import { Reader } from "@erid3/komabox-reader";
-import "@erid3/komabox-reader/styles.css";
+const READER_SNIPPET = `import { Reader } from "komabox-reader";
+import "komabox-reader/styles.css";
 
 export function MangaReader() {
   return (

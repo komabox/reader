@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./InstallCommand.module.css";
 
-const COMMAND = "pnpm add @erid3/komabox-reader";
+const COMMAND = "pnpm add komabox-reader";
 
 export default function InstallCommand() {
   const [copied, setCopied] = useState(false);

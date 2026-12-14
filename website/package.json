@@ -1,5 +1,5 @@
 {
-  "name": "@erid3/komabox-reader-website",
+  "name": "komabox-reader-website",
   "version": "0.0.0",
   "private": true,
   "scripts": {
@@ -13,7 +13,7 @@
   "dependencies": {
     "@docusaurus/core": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",
-    "@erid3/komabox-reader": "workspace:*",
+    "komabox-reader": "workspace:*",
     "@mdx-js/react": "^3.0.0",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.2.0",

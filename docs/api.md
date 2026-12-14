@@ -1,12 +1,12 @@
 # API reference
 
-`Reader`, `version`, `SETTINGS_VERSION`, and the public types below are exported from the package root. The Komabox adapter is the exception: it lives at `@erid3/komabox-reader/komabox`.
+`Reader`, `version`, `SETTINGS_VERSION`, and the public types below are exported from the package root. The Komabox adapter is the exception: it lives at `komabox-reader/komabox`.
 
 ```ts
 import {
   Reader, // also the default export
   version,
-} from "@erid3/komabox-reader";
+} from "komabox-reader";
 import type {
   ChapterRef,
   ReaderChapter,
@@ -19,8 +19,8 @@ import type {
   ReaderSource,
   ReaderStorage,
   TransferStatus,
-} from "@erid3/komabox-reader";
-import "@erid3/komabox-reader/styles.css";
+} from "komabox-reader";
+import "komabox-reader/styles.css";
 ```
 
 `Reader` renders `role="region"` and fills its container (`height: 100%`), so the host must give that container a height.
@@ -263,4 +263,4 @@ CSS variables are documented in [theming.md](theming.md).
 - `version`: package version string, injected from `package.json` at build time.
 - `SETTINGS_VERSION`: persisted settings schema version (`1`).
 - `Reader` is both the named and default export.
-- `createKomaboxSource` is available from `@erid3/komabox-reader/komabox`; see [adapters.md](adapters.md).
+- `createKomaboxSource` is available from `komabox-reader/komabox`; see [adapters.md](adapters.md).

@@ -8,13 +8,13 @@ title: Quickstart
 ## Install
 
 ```bash
-pnpm add @erid3/komabox-reader
+pnpm add komabox-reader
 ```
 
 ## Implement a source
 
 ```ts
-import type { ChapterRef, ReaderChapter, ReaderSource } from "@erid3/komabox-reader";
+import type { ChapterRef, ReaderChapter, ReaderSource } from "komabox-reader";
 
 export const source: ReaderSource = {
   async loadChapter({ chapterId, signal }): Promise<ReaderChapter> {
@@ -33,8 +33,8 @@ export const source: ReaderSource = {
 ## Render the reader
 
 ```tsx
-import { Reader } from "@erid3/komabox-reader";
-import "@erid3/komabox-reader/styles.css";
+import { Reader } from "komabox-reader";
+import "komabox-reader/styles.css";
 import { source } from "./source";
 
 export function MangaReader() {

@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@erid3/komabox-reader": "workspace:*",
+    "komabox-reader": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

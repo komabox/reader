@@ -5,7 +5,7 @@ title: Introduction
 
 # Introduction
 
-`@erid3/komabox-reader` is a React 19 manga reader that stays out of your data layer.
+`komabox-reader` is a React 19 manga reader that stays out of your data layer.
 It renders the reading surface while your app supplies chapters and page bytes through a
 small `ReaderSource` interface.
 

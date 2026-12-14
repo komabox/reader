@@ -1,4 +1,4 @@
-# @erid3/komabox-reader
+# komabox-reader
 
 A React manga reader library, utilized in [Komabox](https://github.com/Komabox/Komabox). It provides a full-featured reading surface for any host that can supply a chapter list and page URLs.
 
@@ -14,15 +14,15 @@ It is built for hosts that already have a library, API, or torrent stream and ju
 ## Install
 
 ```bash
-npm i @erid3/komabox-reader
+npm i komabox-reader
 ```
 
 ## Quickstart
 
 ```tsx
-import { Reader } from "@erid3/komabox-reader";
-import type { ChapterRef, ReaderChapter, ReaderSource } from "@erid3/komabox-reader";
-import "@erid3/komabox-reader/styles.css";
+import { Reader } from "komabox-reader";
+import type { ChapterRef, ReaderChapter, ReaderSource } from "komabox-reader";
+import "komabox-reader/styles.css";
 
 const source: ReaderSource = {
   async loadChapter({ chapterId, signal }): Promise<ReaderChapter> {

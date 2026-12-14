@@ -1,6 +1,6 @@
 {
-  "name": "@erid3/komabox-reader",
-  "version": "0.3.2",
+  "name": "komabox-reader",
+  "version": "0.1.0",
   "description": "Headless-friendly React manga reader: paged and long-strip layouts, RTL, auto-scroll, pluggable data sources.",
   "license": "MIT",
   "repository": {

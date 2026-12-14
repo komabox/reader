@@ -1,6 +1,6 @@
-# @erid3/komabox-reader website
+# komabox-reader website
 
-Docusaurus 3.10 homepage and starter docs for `@erid3/komabox-reader`.
+Docusaurus 3.10 homepage and starter docs for `komabox-reader`.
 
 ```bash
 # Run from the repository root.

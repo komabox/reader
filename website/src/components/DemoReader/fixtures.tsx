@@ -1,4 +1,4 @@
-import type { ChapterRef, ReaderChapter, ReaderPage, ReaderSource } from "@erid3/komabox-reader";
+import type { ChapterRef, ReaderChapter, ReaderPage, ReaderSource } from "komabox-reader";
 import ChapterRow from "./ChapterRow";
 
 const PAGE_WIDTH = 900;

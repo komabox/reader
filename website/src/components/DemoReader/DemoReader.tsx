@@ -1,5 +1,5 @@
-import "@erid3/komabox-reader/styles.css";
-import { Reader } from "@erid3/komabox-reader";
+import "komabox-reader/styles.css";
+import { Reader } from "komabox-reader";
 import { useMemo, useState } from "react";
 import { createDemoSource } from "./fixtures";
 import styles from "./DemoReader.module.css";

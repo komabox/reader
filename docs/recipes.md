@@ -7,9 +7,9 @@ Short, complete patterns for common host integrations. Each one uses only the pu
 Keep the chapter in the URL and let `chapterId` control the reader. `onChapterRequest` is where navigation happens, so the same handler covers the toolbar, end card, chapter panel, and `[`/`]` keys.
 
 ```tsx
-import { Reader } from "@erid3/komabox-reader";
-import type { ReaderSource } from "@erid3/komabox-reader";
-import "@erid3/komabox-reader/styles.css";
+import { Reader } from "komabox-reader";
+import type { ReaderSource } from "komabox-reader";
+import "komabox-reader/styles.css";
 import { useNavigate, useParams } from "react-router-dom";
 
 export function MangaRoute({ source }: { source: ReaderSource }) {
@@ -39,8 +39,8 @@ For Next.js, `useParams` and `useRouter` come from `next/navigation`, and the co
 Pass `settings` to take control; the reader stops writing `localStorage`. Pass `storage={null}` too when the server is the only source of truth, so omitted fields do not inherit previously persisted values. `onSettingsChange` always returns the complete normalized object, which is exactly what you should store.
 
 ```tsx
-import { Reader } from "@erid3/komabox-reader";
-import type { ReaderSettings, ReaderSource } from "@erid3/komabox-reader";
+import { Reader } from "komabox-reader";
+import type { ReaderSettings, ReaderSource } from "komabox-reader";
 import { useEffect, useRef, useState } from "react";
 
 export function ServerSettingsReader({ source }: { source: ReaderSource }) {
@@ -154,7 +154,7 @@ The package entry carries a `"use client"` banner, but your wrapper still needs 
 // app/read/[chapterId]/ReaderClient.tsx
 "use client";
 
-import { Reader } from "@erid3/komabox-reader";
+import { Reader } from "komabox-reader";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { createSource } from "@/lib/source"; // a client-safe module
@@ -188,7 +188,7 @@ export default async function Page({ params }: { params: Promise<{ chapterId: st
 Import the stylesheet once, in `app/layout.tsx` (App Router) or `pages/_app.tsx` (Pages Router):
 
 ```ts
-import "@erid3/komabox-reader/styles.css";
+import "komabox-reader/styles.css";
 ```
 
 If a source needs `window` during construction, build it inside an effect or import the wrapper with `dynamic(() => import("./ReaderClient"), { ssr: false })`. The reader itself guards browser globals, so simple sources need no special handling.

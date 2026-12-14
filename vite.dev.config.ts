@@ -20,15 +20,15 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@erid3\/komabox-reader\/styles\.css$/,
+        find: /^komabox-reader\/styles\.css$/,
         replacement: resolveFromRoot("./src/styles.css"),
       },
       {
-        find: /^@erid3\/komabox-reader\/komabox$/,
+        find: /^komabox-reader\/komabox$/,
         replacement: resolveFromRoot("./src/komabox/index.ts"),
       },
       {
-        find: /^@erid3\/komabox-reader$/,
+        find: /^komabox-reader$/,
         replacement: resolveFromRoot("./src/index.ts"),
       },
     ],

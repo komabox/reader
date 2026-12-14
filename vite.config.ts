@@ -28,7 +28,7 @@ export default defineConfig({
       output: {
         // The directive must remain the first bytes for Next.js consumers; the
         // SPDX banner follows it for license tooling.
-        banner: `"use client";\n/*! @erid3/komabox-reader v${version} | MIT License | SPDX-License-Identifier: MIT */`,
+        banner: `"use client";\n/*! komabox-reader v${version} | MIT License | SPDX-License-Identifier: MIT */`,
         // Vite keeps whitespace in ES library output so `#__PURE__` annotations
         // survive for consumers' tree-shaking. The bundle budget prefers the
         // smaller output; annotation comments are still kept on purpose.

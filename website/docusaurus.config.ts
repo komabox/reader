@@ -8,10 +8,7 @@ import type {
 } from "@docusaurus/preset-classic";
 
 const require = createRequire(import.meta.url);
-const readerDist = path.join(
-  path.dirname(require.resolve("@erid3/komabox-reader/package.json")),
-  "dist",
-);
+const readerDist = path.join(path.dirname(require.resolve("komabox-reader/package.json")), "dist");
 
 /**
  * The package ships ESM with code-split lazy panels. During static generation,
@@ -98,7 +95,7 @@ const config: Config = {
           position: "right",
         },
         {
-          href: "https://www.npmjs.com/package/@erid3/komabox-reader",
+          href: "https://www.npmjs.com/package/komabox-reader",
           label: "npm",
           position: "right",
         },
@@ -117,7 +114,7 @@ const config: Config = {
           title: "Project",
           items: [
             { label: "GitHub", href: "https://github.com/komabox/reader" },
-            { label: "npm", href: "https://www.npmjs.com/package/@erid3/komabox-reader" },
+            { label: "npm", href: "https://www.npmjs.com/package/komabox-reader" },
           ],
         },
         {

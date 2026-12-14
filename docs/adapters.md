@@ -7,9 +7,9 @@ A `ReaderSource` is the only integration point. It answers two questions: which 
 For images served from the same origin, return pages and resolve their URLs. The default page loader fetches each URL, so the URL must return image bytes and must be CORS-readable when it is cross-origin.
 
 ```tsx
-import { Reader } from "@erid3/komabox-reader";
-import type { ReaderSource } from "@erid3/komabox-reader";
-import "@erid3/komabox-reader/styles.css";
+import { Reader } from "komabox-reader";
+import type { ReaderSource } from "komabox-reader";
+import "komabox-reader/styles.css";
 
 const source: ReaderSource = {
   async loadChapter({ chapterId }) {
@@ -40,7 +40,7 @@ export function ReaderPage() {
 If the pages are data URLs or Blobs you already hold, set `page.url` or return a data URL from `resolvePageUrl`, and supply a local loader:
 
 ```ts
-import type { ReaderSource } from "@erid3/komabox-reader";
+import type { ReaderSource } from "komabox-reader";
 
 const source: ReaderSource = {
   // ...loadChapter and resolvePageUrl...
@@ -58,7 +58,7 @@ A complete generated-SVG version lives in [`examples/basic/src/fixtures.ts`](../
 Use `fetchPage` whenever credentials, signed URLs, or decoding are needed. Page bytes are turned into object URLs by the reader, so an `Authorization` header never has to be placed in an `<img src>`.
 
 ```tsx
-import type { ReaderChapter, ReaderSource } from "@erid3/komabox-reader";
+import type { ReaderChapter, ReaderSource } from "komabox-reader";
 
 function createApiSource(token: string): ReaderSource {
   const headers = { Authorization: `Bearer ${token}` };
@@ -99,9 +99,9 @@ return {
 Import from the subpath export, not the package root:
 
 ```tsx
-import { Reader } from "@erid3/komabox-reader";
-import { createKomaboxSource } from "@erid3/komabox-reader/komabox";
-import "@erid3/komabox-reader/styles.css";
+import { Reader } from "komabox-reader";
+import { createKomaboxSource } from "komabox-reader/komabox";
+import "komabox-reader/styles.css";
 
 const source = createKomaboxSource({
   releaseToken: "release-token",
@@ -136,7 +136,7 @@ It requests `GET /api/v1/stream/{releaseToken}/pages` for metadata and `GET /api
 Implement `loadChapterList` and drive the chapter from your own state. The chapter panel calls the source when it opens and passes the selected `ChapterRef` to `onChapterRequest`.
 
 ```tsx
-import type { ReaderChapter, ReaderSource } from "@erid3/komabox-reader";
+import type { ReaderChapter, ReaderSource } from "komabox-reader";
 import { useState } from "react";
 
 const source: ReaderSource = {

@@ -1,4 +1,4 @@
-import "@erid3/komabox-reader/styles.css";
+import "komabox-reader/styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

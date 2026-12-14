@@ -1,5 +1,5 @@
-import type { ReaderSettings } from "@erid3/komabox-reader";
-import { Reader } from "@erid3/komabox-reader";
+import type { ReaderSettings } from "komabox-reader";
+import { Reader } from "komabox-reader";
 import { useState } from "react";
 import { CHAPTER_IDS, createFixtureSource, FIRST_CHAPTER_ID } from "./fixtures";
 

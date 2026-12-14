@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PACKAGE_NAME: "@erid3/komabox-reader"
+  PACKAGE_NAME: "komabox-reader"
 
 jobs:
   preflight:

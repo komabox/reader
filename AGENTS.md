@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for agents working in **@erid3/komabox-reader**, a headless-friendly
+Guidance for agents working in **komabox-reader**, a headless-friendly
 React 19 manga reader. It ships paged and long-strip layouts, RTL progression,
 auto-scroll, gestures, keyboard navigation, settings, progress, chapter
 navigation, and accessible load/error states behind a small `ReaderSource`
@@ -96,7 +96,7 @@ do not start dev servers without checking whether a port is already in use.
 | `src/chrome/`, `src/controls/`          | Chrome, progress bar, toolbar rail, chapter selector, settings/chapter/shortcuts panels, end card, icons.        |
 | `src/auto/`                             | Auto-scroll and auto page-turn logic and hooks.                                                                  |
 | `src/util/`                             | Accessibility, focus trap, fullscreen, orientation lock, reduced motion, i18n.                                   |
-| `src/komabox/`                          | Komabox streaming adapter exposed as `@erid3/komabox-reader/komabox`.                                            |
+| `src/komabox/`                          | Komabox streaming adapter exposed as `komabox-reader/komabox`.                                                   |
 | `src/styles/`                           | Scoped CSS, imported through `src/styles.css`.                                                                   |
 | `examples/basic/`                       | Runnable third-party consumer and its tests.                                                                     |
 | `website/`                              | Docusaurus 3.10 homepage and starter docs; consumes the built package.                                           |
@@ -108,7 +108,7 @@ DOM contract. `README.md` covers install, quickstart, and the `ReaderSource`
 contract.
 
 The Docusaurus site in `website/` is a consumer, not part of the published
-package. It resolves `@erid3/komabox-reader` through `workspace:*` and the built
+package. It resolves `komabox-reader` through `workspace:*` and the built
 `dist/` output.
 
 ## Non-negotiable invariants
@@ -268,7 +268,7 @@ publisher → GitHub Actions** and allow repository `komabox/reader`, workflow
 
 ```bash
 npm login
-npm trust github @erid3/komabox-reader \
+npm trust github komabox-reader \
   --repo komabox/reader \
   --file release.yml \
   --allow-stage-publish
@@ -276,11 +276,13 @@ npm trust github @erid3/komabox-reader \
 
 `--allow-publish` (direct `npm publish`) is not enough. The registry allows one
 trust per package, so replace an existing configuration with `npm trust list`
-then `npm trust revoke --id <id>` before creating the staged one. Staged and
-trusted publishing both need npm 11.15+, which is why the publish job runs on
-Node 24 even though the package supports Node 22.18.
+then `npm trust revoke --id <id>` before creating the staged one. A brand-new
+package must exist on the registry before trusted publishing can be configured,
+so bootstrap it with one manual `pnpm release` first. Staged and trusted
+publishing both need npm 11.15+, which is why the publish job runs on Node 24
+even though the package supports Node 22.18.
 
 Manual publishing is the break-glass path only: run `pnpm release`
 (`pnpm build && pnpm publish`) from a clean `main` checkout with npm credentials
-for the `@erid3` scope. `pnpm release` picks up
-`publishConfig.access: "public"` from `package.json`.
+for the package. `pnpm release` picks up `publishConfig.access: "public"` from
+`package.json`.
