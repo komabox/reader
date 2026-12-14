@@ -18,11 +18,17 @@ describe("basic example", () => {
         "false",
       );
     });
-    expect(screen.getByRole("button", { name: /jump to page 1/i })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /jump to page 1/i })).toBeInTheDocument();
   });
 
-  it("keeps the controlled settings in sync with the host readout", () => {
+  it("keeps the controlled settings in sync with the host readout", async () => {
     render(<App />);
+    await waitFor(() => {
+      expect(screen.getByRole("region", { name: /comic reader/i })).toHaveAttribute(
+        "aria-busy",
+        "false",
+      );
+    });
 
     fireEvent.click(screen.getByRole("button", { name: /toggle rtl/i }));
 
