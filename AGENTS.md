@@ -57,11 +57,11 @@ pnpm --dir examples/basic test
 Run the CI-equivalent sequence, in this order, and report actual output:
 
 ```bash
+pnpm build
 pnpm lint
 pnpm format:check
 pnpm typecheck
 pnpm test --coverage
-pnpm build
 pnpm exec publint
 pnpm exec attw --pack .
 pnpm --dir examples/basic build
@@ -69,6 +69,10 @@ pnpm --dir examples/basic test
 pnpm --dir website typecheck
 pnpm --dir website build
 ```
+
+`pnpm build` runs first because the website imports the package through its
+`dist/` exports and oxlint type-checks those imports; linting a fresh checkout
+without `dist/` fails to resolve the package.
 
 `pnpm build` also runs `scripts/check-version.mjs` and
 `scripts/check-closure.mjs`, so it can fail on version drift or the bundle

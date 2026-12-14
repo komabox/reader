@@ -36,6 +36,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The website imports the package through its `dist/` exports, and oxlint
+      # type-checks those imports, so the library must exist before linting.
+      - name: Build
+        run: pnpm build
+
       - name: Lint
         run: pnpm lint
 
@@ -47,9 +52,6 @@ jobs:
 
       - name: Test with coverage
         run: pnpm test --coverage
-
-      - name: Build
-        run: pnpm build
 
       - name: Check package exports (publint)
         run: pnpm exec publint
