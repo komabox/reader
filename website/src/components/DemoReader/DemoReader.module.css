@@ -12,6 +12,32 @@
   border-radius: 14px;
 }
 
+/* Custom chapter row passed through `ChapterRef.content`; colors inherit so
+   the current chapter keeps the reader's accent treatment. */
+.chapterRow {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.chapterNumber {
+  flex: none;
+  min-width: 3.2rem;
+  color: inherit;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  opacity: 0.6;
+}
+
+.chapterName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .controls {
   position: absolute;
   bottom: 0.8rem;

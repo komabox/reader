@@ -1,4 +1,5 @@
 import type { ChapterRef, ReaderChapter, ReaderPage, ReaderSource } from "@erid3/komabox-reader";
+import ChapterRow from "./ChapterRow";
 
 const PAGE_WIDTH = 900;
 const PAGE_HEIGHT = 1300;
@@ -107,7 +108,12 @@ export function createDemoSource(): ReaderSource {
 
     async loadChapterList(signal) {
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-      return CHAPTERS.map(refFor);
+      // `content` is host-rendered markup: the demo rows show the chapter
+      // number next to the name, while the flat label stays accessible.
+      return CHAPTERS.map((chapter) => ({
+        ...refFor(chapter),
+        content: <ChapterRow number={chapter.number} name={chapter.name} />,
+      }));
     },
   };
 }
