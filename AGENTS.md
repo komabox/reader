@@ -201,40 +201,44 @@ package. It resolves `@erid3/komabox-reader` through `workspace:*` and the built
 - Follow the existing Conventional Commit style (`feat:`, `fix:`, `docs:`,
   `chore:`, `test:`).
 - Do not commit or push unless the user asks. Never commit ignored files.
-- Versioning is manual: bump `version` in `package.json`, then run
-  `pnpm release` (`pnpm build && pnpm publish`) from a clean `main` checkout.
-  The build injects that version into the bundle and
+- Versioning is manual: bump `version` in `package.json` by hand and push a
+  matching `v<version>` tag. The build injects that version into the bundle and
   `scripts/check-version.mjs` verifies it.
-- Publishing requires npm credentials for the `@erid3` scope and should only
-  happen from merged `main`, never from a feature branch.
-- CI runs on every push and pull request; there is no release workflow.
+- Publishing runs in the `Release` workflow from a tag on `main`, using npm
+  trusted publishing (OIDC); no npm token is stored in the repository.
+- `CI` runs on every push and pull request by calling the reusable
+  `verify.yml`; `Release` calls the same workflow before publishing.
 
 ### Releasing
 
-Releases are manual; there is no automated versioning or publish workflow.
+Releases are tag-driven; there is no automated versioning.
 
-1. Bump `version` in `package.json` by hand (semver).
-2. From a clean `main` checkout, run the full verification sequence:
-
-   ```bash
-   pnpm install --frozen-lockfile
-   pnpm lint
-   pnpm format:check
-   pnpm typecheck
-   pnpm test --coverage
-   pnpm build
-   pnpm exec publint
-   pnpm exec attw --pack .
-   pnpm --dir examples/basic build
-   pnpm --dir examples/basic test
-   ```
-
-3. Publish:
+1. Bump `version` in `package.json` by hand (semver) and commit it on `main`.
+2. Tag the commit and push the branch and tag together:
 
    ```bash
-   pnpm release
+   git tag v0.3.0
+   git push origin main v0.3.0
    ```
 
-   `pnpm release` builds the package and runs `pnpm publish`, which picks up `publishConfig.access: "public"` from `package.json`.
+3. The `Release` workflow then:
 
-`CI` runs on every push and pull request: install, lint, format check, typecheck, tests with coverage, build, `publint`, `attw`, and the example consumer's build and tests.
+   - checks the tag matches `package.json` and that the commit is on `main`
+   - runs the full verification from `verify.yml` (install, build, lint, format
+     check, typecheck, tests with coverage, `publint`, `attw`, the example
+     consumer, and the website)
+   - publishes with `npm publish --provenance` through npm trusted publishing
+   - creates the GitHub release with generated notes
+
+   Re-running a failed workflow skips the publish when the version already
+   exists on the registry, so it can finish the remaining steps.
+
+One-time setup: on npmjs.com, open the package's **Settings → Trusted
+publisher → GitHub Actions** and allow repository `komabox/reader`, workflow
+`release.yml`. Trusted publishing needs npm 11.5+, which is why the publish job
+runs on Node 24 even though the package supports Node 22.18.
+
+Manual publishing is the break-glass path only: run `pnpm release`
+(`pnpm build && pnpm publish`) from a clean `main` checkout with npm credentials
+for the `@erid3` scope. `pnpm release` picks up
+`publishConfig.access: "public"` from `package.json`.

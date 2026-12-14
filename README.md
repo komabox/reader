@@ -86,9 +86,16 @@ Targets evergreen Chrome, Edge, Firefox, and Safari, plus iOS Safari 16 and newe
 
 The package entry stays under the 45 kB entry/initial-closure budget enforced by `scripts/check-closure.mjs`. `ProgressBar`, the settings/chapters/shortcuts panels, the toolbar rail, the chapter selector, the end card, and the long-strip layout are lazy chunks loaded on first use, so that literal budget is not the total JavaScript fetched on first paint. The comments panel is rendered inline because its body is a host slot.
 
-### Authentication
+## Releasing
 
-Publishing requires npm credentials with rights for the `@erid3` scope, for example through `npm login` or an `NPM_TOKEN` in your local `.npmrc`. Never commit tokens or credentials.
+Releases are tag-driven. Bump `version` in `package.json`, commit it on `main`, and push a matching tag:
+
+```bash
+git tag v0.3.0
+git push origin main v0.3.0
+```
+
+The `Release` workflow checks the tag, reruns the CI suite, publishes with npm trusted publishing (OIDC) and provenance, and creates the GitHub release. No npm token is stored in the repository; the one-time npm trusted-publisher setup is documented in [`AGENTS.md`](AGENTS.md#releasing).
 
 ## License
 

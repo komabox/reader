@@ -1,0 +1,137 @@
+name: Release
+
+# Tag-driven releases: `git tag v0.3.0 && git push origin main v0.3.0`.
+# Publishing authenticates through npm trusted publishing (OIDC), so no npm
+# token is stored in the repository. See "Releasing" in AGENTS.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One release at a time; never cancel a half-finished publish.
+  group: release
+  cancel-in-progress: false
+
+env:
+  PACKAGE_NAME: "@erid3/komabox-reader"
+
+jobs:
+  preflight:
+    name: Check tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      already-published: ${{ steps.registry.outputs.already-published }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.18.0
+
+      - name: Match tag to package.json
+        id: version
+        run: |
+          tagged="${GITHUB_REF_NAME#v}"
+          version="$(node -p "require('./package.json').version")"
+          if [ "$tagged" != "$version" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}. Bump the version, commit, and tag again."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Require the tag to be on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::${GITHUB_REF_NAME} points at a commit that is not on main. Release from merged main only."
+            exit 1
+          fi
+
+      # Lets a re-run after a partial failure finish the GitHub Release without
+      # republishing, while still failing fast on a forgotten version bump.
+      - name: Check the version against the registry
+        id: registry
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          published="$(npm view "${PACKAGE_NAME}@${VERSION}" version 2>/dev/null || true)"
+          if [ "$published" = "$VERSION" ]; then
+            echo "already-published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${PACKAGE_NAME}@${VERSION} is already published; publish will be skipped and the release resumed."
+          else
+            echo "already-published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  verify:
+    name: Verify package
+    needs: preflight
+    uses: ./.github/workflows/verify.yml
+
+  publish:
+    name: Publish to npm
+    needs: [preflight, verify]
+    if: needs.preflight.outputs.already-published != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.15.0
+          run_install: false
+
+      # Node 24 ships npm 11.5+, which is required for trusted publishing.
+      # pnpm still owns the install and build; only the publish uses npm.
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Publish with provenance
+        run: npm publish --provenance
+
+  release:
+    name: Create GitHub release
+    needs: [preflight, verify, publish]
+    if: always() && needs.preflight.result == 'success' && needs.verify.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Create release if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Release $TAG already exists."
+            exit 0
+          fi
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --generate-notes \
+            --title "$TAG"
