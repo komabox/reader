@@ -20,11 +20,100 @@
   padding: 0;
 }
 
-.kx-reader .kx-spread[aria-hidden="true"],
-.kx-reader .kx-spread[data-active="false"] {
+.kx-reader .kx-spread[aria-hidden="true"]:not([data-transition]),
+.kx-reader .kx-spread[data-active="false"]:not([data-transition]) {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
+}
+
+/* Paged turns slide the outgoing and incoming spreads together. The Reader
+   clears the transient data attributes once the animation settles. */
+@media (prefers-reduced-motion: no-preference) {
+  .kx-reader .kx-spread[data-transition],
+  .kx-reader .kx-paged:has([data-transition]) .kx-spread[data-active="true"] {
+    animation-duration: 240ms;
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+    animation-fill-mode: both;
+    will-change: transform;
+  }
+
+  .kx-reader .kx-spread[data-transition="out-next"] {
+    animation-name: kx-turn-out-to-left;
+  }
+
+  .kx-reader .kx-paged:has([data-transition="out-next"]) .kx-spread[data-active="true"] {
+    animation-name: kx-turn-in-from-right;
+  }
+
+  .kx-reader .kx-spread[data-transition="out-prev"] {
+    animation-name: kx-turn-out-to-right;
+  }
+
+  .kx-reader .kx-paged:has([data-transition="out-prev"]) .kx-spread[data-active="true"] {
+    animation-name: kx-turn-in-from-left;
+  }
+
+  /* Right-to-left reading mirrors the slide so "next" still advances. */
+  .kx-reader[data-direction="rtl"] .kx-spread[data-transition="out-next"] {
+    animation-name: kx-turn-out-to-right;
+  }
+
+  .kx-reader[data-direction="rtl"]
+    .kx-paged:has([data-transition="out-next"])
+    .kx-spread[data-active="true"] {
+    animation-name: kx-turn-in-from-left;
+  }
+
+  .kx-reader[data-direction="rtl"] .kx-spread[data-transition="out-prev"] {
+    animation-name: kx-turn-out-to-left;
+  }
+
+  .kx-reader[data-direction="rtl"]
+    .kx-paged:has([data-transition="out-prev"])
+    .kx-spread[data-active="true"] {
+    animation-name: kx-turn-in-from-right;
+  }
+
+  @keyframes kx-turn-in-from-right {
+    from {
+      transform: translateX(100%);
+    }
+
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes kx-turn-in-from-left {
+    from {
+      transform: translateX(-100%);
+    }
+
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes kx-turn-out-to-left {
+    from {
+      transform: translateX(0);
+    }
+
+    to {
+      transform: translateX(-100%);
+    }
+  }
+
+  @keyframes kx-turn-out-to-right {
+    from {
+      transform: translateX(0);
+    }
+
+    to {
+      transform: translateX(100%);
+    }
+  }
 }
 
 .kx-reader .kx-page {

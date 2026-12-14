@@ -10,6 +10,7 @@ describe("defaultSettingsFor", () => {
     expect(s.stripWidth).toBe(70);
     expect(s.direction).toBe("ltr");
     expect(s.gap).toBe(0);
+    expect(s.pageTurnAnimation).toBe(true);
     expect(s.progressBar).toBe("left");
     expect(s.scrollStep).toEqual({ unit: "percent", percent: 80, pixels: 600 });
     expect(s.scrollStyle).toBe("smooth");
@@ -74,6 +75,13 @@ describe("normalizeSettings", () => {
   it("ignores non-object input", () => {
     expect(normalizeSettings(null, "phone").mode).toBe("single");
     expect(normalizeSettings("nope", "phone").mode).toBe("single");
+  });
+
+  it("keeps page turn animation on unless it is explicitly disabled", () => {
+    expect(normalizeSettings({ pageTurnAnimation: false }, "desktop").pageTurnAnimation).toBe(
+      false,
+    );
+    expect(normalizeSettings({ pageTurnAnimation: "off" }, "desktop").pageTurnAnimation).toBe(true);
   });
 
   it("keeps unknown and removed keys out", () => {

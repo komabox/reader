@@ -268,4 +268,44 @@ describe("Reader pointer navigation", () => {
     fireEvent.click(stage, { clientX: 200, detail: 1 });
     expect(activeSpread(container)).toBe("1");
   });
+
+  it("slides a tap turn by default and settles afterwards", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
+
+    vi.useFakeTimers();
+    try {
+      tap(stage, 810);
+
+      expect(activeSpread(container)).toBe("1");
+      expect(container.querySelector('[data-spread="0"]')).toHaveAttribute(
+        "data-transition",
+        "out-next",
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(container.querySelector("[data-transition]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("turns instantly when pageTurnAnimation is off", async () => {
+    const { container } = render(
+      <Reader source={makeSource()} storage={null} settings={{ pageTurnAnimation: false }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
+
+    tap(stage, 810);
+
+    expect(activeSpread(container)).toBe("1");
+    expect(container.querySelector("[data-transition]")).toBeNull();
+  });
 });

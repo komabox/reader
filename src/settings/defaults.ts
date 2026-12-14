@@ -14,6 +14,7 @@ export function defaultSettingsFor(device: DeviceClass): ReaderSettings {
     direction: "ltr",
     gap: 0,
     offsetDoublePage: false,
+    pageTurnAnimation: true,
     pagedImageSize: "fit-screen",
     stripImageSize: "fit-width",
     stripWidth: phone ? 100 : 70,

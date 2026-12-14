@@ -4,7 +4,16 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { advance, flushPromises, makeSource, readerRoot } from "../test/readerFixtures";
+import {
+  activeSpread,
+  advance,
+  flushPromises,
+  getStage,
+  makeSource,
+  mockRect,
+  readerRoot,
+  tap,
+} from "../test/readerFixtures";
 import type { ReaderSource } from "../types";
 import { Reader } from "./Reader";
 
@@ -160,6 +169,21 @@ describe("Reader accessibility", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jump to page 3" }));
 
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
+  });
+
+  it("skips the page turn slide when reduced motion is preferred", async () => {
+    stubReducedMotion(true);
+    const { container } = render(
+      <Reader source={makeSource()} storage={null} settings={{ mode: "single" }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
+
+    tap(stage, 810);
+
+    expect(activeSpread(container)).toBe("1");
+    expect(container.querySelector("[data-transition]")).toBeNull();
   });
 
   it("announces an active page failure once and keeps it stable across rerenders", async () => {

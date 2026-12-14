@@ -3,6 +3,7 @@
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { buildSpreads } from "../layout/spreads";
 import { defaultSettingsFor } from "../settings/defaults";
@@ -60,6 +61,7 @@ function makeProps(overrides: Partial<PagedViewProps> = {}): PagedViewProps {
     resolveUrl,
     fetchPage: pendingFetch(),
     onSwipe: vi.fn(),
+    animateTurns: true,
     onTapZone: vi.fn(),
     pointerHandlers: {
       onPointerDown: vi.fn(),
@@ -120,7 +122,7 @@ describe("PagedView", () => {
 
     const active = container.querySelector<HTMLElement>('[data-spread="4"]');
     expect(active).toHaveAttribute("data-active", "true");
-    expect(active).not.toHaveAttribute("aria-hidden");
+    expect(active).toHaveAttribute("aria-hidden", "false");
     expect(container.querySelector('[data-spread="3"]')).toHaveAttribute("data-active", "false");
     expect(container.querySelector('[data-spread="3"]')).toHaveAttribute("aria-hidden", "true");
   });
@@ -236,6 +238,73 @@ describe("PagedView", () => {
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 200, clientY: 102, button: 0 });
 
     expect(onSwipe).toHaveBeenCalledWith("next");
+  });
+
+  it("slides the outgoing spread out and the incoming spread in", () => {
+    vi.useFakeTimers();
+    try {
+      const props = makeProps({ spreadIndex: 0 });
+      const { container, rerender } = render(<PagedView {...props} />);
+
+      rerender(<PagedView {...props} spreadIndex={1} />);
+
+      expect(container.querySelector('[data-spread="0"]')).toHaveAttribute(
+        "data-transition",
+        "out-next",
+      );
+      expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-active", "true");
+
+      // The slide state clears on a timer that matches the CSS duration.
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(container.querySelector("[data-transition]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("marks a backward turn so the slide runs the other way", () => {
+    const props = makeProps({ spreadIndex: 1 });
+    const { container, rerender } = render(<PagedView {...props} />);
+
+    rerender(<PagedView {...props} spreadIndex={0} />);
+
+    expect(container.querySelector('[data-spread="1"]')).toHaveAttribute(
+      "data-transition",
+      "out-prev",
+    );
+  });
+
+  it("turns instantly when the page turn animation is disabled", () => {
+    const props = makeProps({ spreadIndex: 0, animateTurns: false });
+    const { container, rerender } = render(<PagedView {...props} />);
+
+    rerender(<PagedView {...props} spreadIndex={1} />);
+
+    expect(container.querySelector("[data-transition]")).toBeNull();
+  });
+
+  it("does not animate jumps across several spreads", () => {
+    const props = makeProps({ chapter: makeChapter(10), spreadIndex: 0 });
+    const { container, rerender } = render(<PagedView {...props} />);
+
+    rerender(<PagedView {...props} spreadIndex={4} />);
+
+    expect(container.querySelector("[data-transition]")).toBeNull();
+  });
+
+  it("keeps the outgoing spread mounted during the slide outside the mount window", () => {
+    const props = makeProps({ spreadIndex: 0, mountWindow: 0 });
+    const { container, rerender } = render(<PagedView {...props} />);
+
+    rerender(<PagedView {...props} spreadIndex={1} />);
+
+    expect(container.querySelector('[data-spread="0"]')).toHaveAttribute(
+      "data-transition",
+      "out-next",
+    );
   });
 
   it("forwards all supplied pointer handlers", () => {

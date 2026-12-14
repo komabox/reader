@@ -967,6 +967,7 @@ export function Reader(props: ReaderProps) {
               resolveUrl={resolveUrl}
               fetchPage={fetchPage}
               onSwipe={handleSwipe}
+              animateTurns={settings.pageTurnAnimation && !prefersReducedMotion}
               onTapZone={handleTapZone}
               pointerHandlers={pointerHandlers}
               ownGestures={false}

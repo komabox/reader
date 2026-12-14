@@ -204,6 +204,13 @@ export function visibleFields(
       when: (current) => current.mode === "double",
     },
     {
+      type: "toggle",
+      key: "pageTurnAnimation",
+      label: "Page turn animation",
+      group: "Layout",
+      when: (current) => current.mode !== "strip",
+    },
+    {
       type: "select",
       key: "pagedImageSize",
       label: "Image size (paged)",

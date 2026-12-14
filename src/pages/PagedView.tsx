@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { MouseEvent, PointerEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readerCssVars } from "../layout/cssVars";
 import type { Spread } from "../layout/spreads";
 import { resolveSwipe, tapZone } from "../navigation/swipe";
@@ -46,6 +46,8 @@ export interface PagedViewProps {
   settings: ReaderSettings;
   messages: ReaderMessages;
   mountWindow: number;
+  /** Whether adjacent spread changes animate with a horizontal slide. */
+  animateTurns: boolean;
   pageStates: Map<number, PageLoadState>;
   attempts: Map<number, number>;
   onPageLoad: (page: number) => void;
@@ -79,6 +81,9 @@ interface PointerSession {
   y: number;
   startedAt: number;
 }
+
+/** Must match the slide duration in `paged.css`. */
+const TURN_ANIMATION_MS = 240;
 
 function isAbortError(error: unknown): boolean {
   if (typeof DOMException !== "undefined" && error instanceof DOMException) {
@@ -202,6 +207,7 @@ export function PagedView({
   settings,
   messages,
   mountWindow,
+  animateTurns,
   pageStates,
   attempts,
   onPageLoad,
@@ -223,6 +229,23 @@ export function PagedView({
   fetchPageRef.current = fetchPage;
   const { getOrLoad, peek } = useBlobCache();
   const [pageAspect, setPageAspect] = useState<number | null>(null);
+  const [slideFrom, setSlideFrom] = useState<number | null>(null);
+  const previousSpreadRef = useRef(spreadIndex);
+
+  // Animate only adjacent turns. Jumps (progress seek, chapter change, layout
+  // change) stay instant so the stage never slides across unseen spreads.
+  useLayoutEffect(() => {
+    const from = previousSpreadRef.current;
+    previousSpreadRef.current = spreadIndex;
+    if (!animateTurns || Math.abs(spreadIndex - from) !== 1) {
+      setSlideFrom(null);
+      return undefined;
+    }
+
+    setSlideFrom(from);
+    const timer = setTimeout(() => setSlideFrom(null), TURN_ANIMATION_MS);
+    return () => clearTimeout(timer);
+  }, [animateTurns, spreadIndex]);
 
   const applyAspect = useCallback((img: HTMLImageElement | null) => {
     if (img === null || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
@@ -349,6 +372,11 @@ export function PagedView({
     const last = Math.min(spreads.length - 1, spreadIndex + mountWindow);
     for (let index = first; index <= last; index += 1) mountedSpreads.push(index);
   }
+  // The outgoing spread may sit outside the mount window; keep it rendered for
+  // the length of the slide so there is something to animate away.
+  if (slideFrom !== null && !mountedSpreads.includes(slideFrom)) {
+    mountedSpreads.push(slideFrom);
+  }
 
   // When the Reader owns gestures it supplies finalized pointer handlers; the
   // internal swipe/tap layer is skipped so a page turn never fires twice.
@@ -379,7 +407,10 @@ export function PagedView({
             className="kx-spread"
             data-spread={index}
             data-active={active}
-            aria-hidden={active ? undefined : true}
+            data-transition={
+              index === slideFrom ? (spreadIndex > slideFrom ? "out-next" : "out-prev") : undefined
+            }
+            aria-hidden={!active}
           >
             {spread.pages.map((pageIndex) => {
               const page = chapter.pages[pageIndex];

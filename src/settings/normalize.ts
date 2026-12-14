@@ -41,6 +41,7 @@ export function normalizeSettings(raw: unknown, device: DeviceClass): ReaderSett
     direction: oneOf(raw.direction, DIRECTIONS, base.direction),
     gap: clamp(Math.round(num(raw.gap, base.gap)), 0, 32),
     offsetDoublePage: bool(raw.offsetDoublePage, base.offsetDoublePage),
+    pageTurnAnimation: bool(raw.pageTurnAnimation, true),
     pagedImageSize: oneOf(raw.pagedImageSize, PAGED_SIZES, base.pagedImageSize),
     stripImageSize: oneOf(raw.stripImageSize, STRIP_SIZES, base.stripImageSize),
     stripWidth: snap(num(raw.stripWidth, base.stripWidth), 10, 100, 5),
