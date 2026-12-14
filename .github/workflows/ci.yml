@@ -62,3 +62,9 @@ jobs:
 
       - name: Test example consumer
         run: pnpm --dir examples/basic test
+
+      - name: Typecheck website
+        run: pnpm --dir website typecheck
+
+      - name: Build website
+        run: pnpm --dir website build

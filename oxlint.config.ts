@@ -4,7 +4,14 @@ import { defineConfig } from "oxlint";
 export default defineConfig({
   extends: [cloudflare],
   env: { ...cloudflare.env, vitest: true },
-  ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "coverage/**", "examples/*/dist/**"],
+  ignorePatterns: [
+    ...cloudflare.ignorePatterns,
+    "dist/**",
+    "coverage/**",
+    "examples/*/dist/**",
+    "website/.docusaurus/**",
+    "website/build/**",
+  ],
   overrides: [
     {
       files: ["scripts/**"],

@@ -34,6 +34,10 @@ pnpm build                       # vite build + d.ts emit + guards
 pnpm pack:check                  # build + npm pack --dry-run
 pnpm exec publint                # package export check
 pnpm exec attw --pack .          # published types check
+pnpm website:dev                 # build library, then start Docusaurus
+pnpm website:build               # build library, then the site
+pnpm website:typecheck           # build library, then tsc --noEmit for the site
+pnpm website:serve               # serve the built site
 ```
 
 The example consumer builds against the built package via `workspace:*`.
@@ -62,6 +66,8 @@ pnpm exec publint
 pnpm exec attw --pack .
 pnpm --dir examples/basic build
 pnpm --dir examples/basic test
+pnpm --dir website typecheck
+pnpm --dir website build
 ```
 
 `pnpm build` also runs `scripts/check-version.mjs` and
@@ -89,12 +95,17 @@ do not start dev servers without checking whether a port is already in use.
 | `src/komabox/`                          | Komabox streaming adapter exposed as `@erid3/komabox-reader/komabox`.                                            |
 | `src/styles/`                           | Scoped CSS, imported through `src/styles.css`.                                                                   |
 | `examples/basic/`                       | Runnable third-party consumer and its tests.                                                                     |
+| `website/`                              | Docusaurus 3.10 homepage and starter docs; consumes the built package.                                           |
 | `vite.dev.config.ts`                    | Root `pnpm dev`: serves `examples/basic` against `src/` with aliases and the version define.                     |
 | `docs/`                                 | API, adapters, theming, keyboard, recipes.                                                                       |
 
 `docs/api.md` is the reference for the full prop/type/settings surface and the
 DOM contract. `README.md` covers install, quickstart, the `ReaderSource`
 contract, and releasing.
+
+The Docusaurus site in `website/` is a consumer, not part of the published
+package. It resolves `@erid3/komabox-reader` through `workspace:*` and the built
+`dist/` output.
 
 ## Non-negotiable invariants
 

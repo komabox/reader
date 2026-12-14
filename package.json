@@ -5,9 +5,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/erid3/komabox-reader.git"
+    "url": "git+https://github.com/komabox/reader.git"
   },
-  "homepage": "https://github.com/erid3/komabox-reader#readme",
+  "homepage": "https://github.com/komabox/reader#readme",
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -46,7 +46,11 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "pack:check": "pnpm build && npm pack --dry-run",
-    "release": "pnpm build && pnpm publish"
+    "release": "pnpm build && pnpm publish",
+    "website:dev": "pnpm build && pnpm --dir website start",
+    "website:build": "pnpm build && pnpm --dir website build",
+    "website:typecheck": "pnpm build && pnpm --dir website typecheck",
+    "website:serve": "pnpm --dir website serve"
   },
   "peerDependencies": {
     "react": ">=19",

@@ -1,0 +1,115 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../fonts/bricolage-grotesque-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --ifm-color-primary: #19a66f;
+  --ifm-color-primary-dark: #168f5f;
+  --ifm-color-primary-darker: #148457;
+  --ifm-color-primary-darkest: #106f49;
+  --ifm-color-primary-light: #28b67e;
+  --ifm-color-primary-lighter: #35bd87;
+  --ifm-color-primary-lightest: #66cda5;
+  --ifm-font-family-base: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ifm-font-family-monospace: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ifm-heading-font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  --ifm-code-font-size: 0.875rem;
+  --kb-ink: #0d100e;
+  --kb-surface: #141814;
+  --kb-edge: #f2eee3;
+  --kb-green: #19a66f;
+  --kb-green-hover: #35bd87;
+  --kb-on-green: #06130d;
+  --kb-line: rgba(242, 238, 227, 0.16);
+  --kb-muted: #a6b0a8;
+}
+
+[data-theme="dark"] {
+  --ifm-background-color: #0d100e;
+  --ifm-background-surface-color: #141814;
+  --ifm-font-color-base: #f2eee3;
+  --ifm-heading-color: #f2eee3;
+  --ifm-color-emphasis-700: #b9c2ba;
+  --ifm-navbar-background-color: #0d100e;
+  --ifm-footer-background-color: #070908;
+  --ifm-toc-border-color: rgba(242, 238, 227, 0.16);
+}
+
+[data-theme="light"] {
+  --kb-ink: #f4f1e8;
+  --kb-surface: #fffdf7;
+  --kb-edge: #cfc8b9;
+  --kb-green: #0b6b47;
+  --kb-green-hover: #0e8056;
+  --kb-on-green: #fffdf7;
+  --kb-line: rgba(18, 22, 18, 0.16);
+  --kb-muted: #56615a;
+  --ifm-color-primary: #0b6b47;
+  --ifm-color-primary-dark: #0a6040;
+  --ifm-color-primary-darker: #095a3c;
+  --ifm-color-primary-darkest: #074a31;
+  --ifm-color-primary-light: #0d7d52;
+  --ifm-color-primary-lighter: #0e8456;
+  --ifm-color-primary-lightest: #169c67;
+  --ifm-link-color: var(--kb-green);
+  --ifm-menu-color-active: var(--kb-green);
+  --ifm-navbar-link-active-color: var(--kb-green);
+  --ifm-background-color: #f4f1e8;
+  --ifm-font-color-base: #121612;
+  --ifm-heading-color: #121612;
+  --ifm-navbar-background-color: #f4f1e8;
+  --ifm-footer-background-color: #e8e4d9;
+}
+
+html {
+  scroll-padding-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  text-rendering: optimizeLegibility;
+}
+
+.navbar {
+  border-bottom: 1px solid var(--kb-line);
+  box-shadow: none;
+}
+
+.navbar__brand {
+  font-family: var(--ifm-heading-font-family);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.navbar__link {
+  font-size: 0.9rem;
+}
+
+.footer {
+  background: var(--ifm-footer-background-color);
+  border-top: 1px solid var(--kb-line);
+}

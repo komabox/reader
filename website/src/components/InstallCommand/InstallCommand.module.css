@@ -1,0 +1,73 @@
+.command {
+  position: relative;
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  max-width: 35rem;
+  padding: 0.7rem 0.75rem 0.7rem 0.95rem;
+  margin-top: 1.8rem;
+  background: var(--kb-surface);
+  border: 1px solid var(--kb-line);
+  border-radius: 9px;
+}
+
+.prompt {
+  color: var(--kb-green);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.9rem;
+}
+
+.code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ifm-font-color-base);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+}
+
+.copy {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.5rem;
+  color: var(--kb-muted);
+  font-size: 0.72rem;
+  background: transparent;
+  border: 1px solid var(--kb-line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.copy:hover {
+  color: var(--ifm-font-color-base);
+  border-color: var(--kb-green);
+}
+
+.copy:focus-visible {
+  outline: 2px solid var(--kb-green);
+  outline-offset: 2px;
+}
+
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+  .command {
+    max-width: none;
+  }
+
+  .code {
+    font-size: 0.7rem;
+  }
+}

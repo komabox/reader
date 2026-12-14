@@ -76,6 +76,10 @@ A runnable third-party consumer lives in [`examples/basic`](examples/basic). Run
 
 Copy that lives outside `ReaderMessages` is overridable through `labels`: the shortcut sheet (`labels.shortcuts`) and the settings panel's schema labels (`labels.settings`). See [the API reference](docs/api.md#copy-labels-and-slots).
 
+## Website
+
+The Docusaurus homepage and starter docs live in [`website`](website). Run `pnpm website:dev` from the repo root to build the library and start the site.
+
 ## Browser support
 
 Targets evergreen Chrome, Edge, Firefox, and Safari, plus iOS Safari 16 and newer. The reader relies on CSS custom properties, `aspect-ratio`, Pointer Events, `ResizeObserver`, and `AbortController`. Fullscreen and screen-orientation lock are feature-detected; rotation lock is only offered where the browser exposes it, and a failed lock is reported inline.

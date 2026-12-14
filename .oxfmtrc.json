@@ -12,5 +12,12 @@
   "bracketSameLine": false,
   "bracketSpacing": true,
   "sortPackageJson": false,
-  "ignorePatterns": ["dist/**", "coverage/**", "examples/*/dist/**", "examples/*/node_modules/**"]
+  "ignorePatterns": [
+    "dist/**",
+    "coverage/**",
+    "examples/*/dist/**",
+    "examples/*/node_modules/**",
+    "website/.docusaurus/**",
+    "website/build/**"
+  ]
 }
