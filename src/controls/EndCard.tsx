@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import type { ReaderMessages } from "../settings/types";
 import type { ChapterRef, ReaderChapter } from "../types";
-import { DEFAULT_MESSAGES } from "../util/i18n";
+import { DEFAULT_MESSAGES, formatMessage } from "../util/i18n";
 import { ChevronLeftIcon, ChevronRightIcon } from "./Icons";
 
 /** Props for {@link EndCard}. */
@@ -17,7 +17,10 @@ export interface EndCardProps {
   pageCount: number;
   /** User-visible copy; defaults to {@link DEFAULT_MESSAGES}. */
   messages?:
-    | Pick<ReaderMessages, "endOfChapter" | "prevChapterShort" | "nextChapterShort" | "close">
+    | Pick<
+        ReaderMessages,
+        "endOfChapter" | "prevChapterShort" | "nextChapterShort" | "close" | "chapterNumber"
+      >
     | undefined;
   /** Request the previous chapter, receiving its ref. */
   onPrev: (ref: ChapterRef) => void;
@@ -47,11 +50,16 @@ function chapterRefLabel(ref: ChapterRef): string {
   return ref.id;
 }
 
-function chapterMeta(chapter: ReaderChapter): string | undefined {
+function chapterMeta(
+  chapter: ReaderChapter,
+  messages: Pick<ReaderMessages, "chapterNumber">,
+): string | undefined {
   const parts: string[] = [];
   if (hasText(chapter.volume)) parts.push(String(chapter.volume));
-  // The name already carries the title; show the number alongside it.
-  if (hasText(chapter.name) && hasText(chapter.number)) parts.push(String(chapter.number));
+  // The name carries the title; label the number so the line reads as metadata.
+  if (hasText(chapter.name) && hasText(chapter.number)) {
+    parts.push(formatMessage(messages.chapterNumber, { number: String(chapter.number) }));
+  }
   return parts.length === 0 ? undefined : parts.join(" · ");
 }
 
@@ -95,7 +103,7 @@ export function EndCard({
 
   const prev = chapter.prev ?? null;
   const next = chapter.next ?? null;
-  const meta = chapterMeta(chapter);
+  const meta = chapterMeta(chapter, messages);
   const navItems = [
     {
       direction: "prev",

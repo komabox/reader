@@ -255,6 +255,10 @@ export interface ReaderMessages {
   exitFullscreen: string;
   close: string;
   endOfChapter: string;
+  /** Template: `"Chapter {number}"`. */
+  chapterNumber: string;
+  /** Template: `"Ch. {number}: {name}"` for the top chapter selector. */
+  chapterLabel: string;
   transferInProgress: string;
   play: string;
   pause: string;

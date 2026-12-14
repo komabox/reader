@@ -495,7 +495,12 @@ export function Reader(props: ReaderProps) {
     chapter === null
       ? ""
       : chapter.name !== undefined && chapter.name.length > 0
-        ? chapter.name
+        ? chapter.number !== undefined && String(chapter.number).length > 0
+          ? formatMessage(messages.chapterLabel, {
+              number: String(chapter.number),
+              name: chapter.name,
+            })
+          : chapter.name
         : chapter.number !== undefined
           ? String(chapter.number)
           : chapter.id;

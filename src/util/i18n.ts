@@ -40,6 +40,8 @@ export const DEFAULT_MESSAGES: ReaderMessages = {
   exitFullscreen: "Exit fullscreen",
   close: "Close",
   endOfChapter: "End of chapter",
+  chapterNumber: "Chapter {number}",
+  chapterLabel: "Ch. {number}: {name}",
   transferInProgress: "Transfer in progress",
   play: "Play",
   pause: "Pause",

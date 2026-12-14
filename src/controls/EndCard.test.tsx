@@ -78,7 +78,7 @@ describe("EndCard", () => {
     renderCard(makeChapter({ name: "The Duel", number: 7, volume: "2" }), 3, 4);
 
     expect(screen.getByRole("heading", { name: "The Duel" })).toBeInTheDocument();
-    expect(screen.getByText("2 · 7")).toBeInTheDocument();
+    expect(screen.getByText("2 · Chapter 7")).toBeInTheDocument();
   });
 
   it("falls back to the chapter number and then the id", () => {
@@ -186,6 +186,7 @@ describe("EndCard", () => {
           prevChapterShort: "Préc.",
           nextChapterShort: "Suiv.",
           close: "Fermer",
+          chapterNumber: "Chapitre {number}",
         }}
         onPrev={vi.fn()}
         onNext={vi.fn()}

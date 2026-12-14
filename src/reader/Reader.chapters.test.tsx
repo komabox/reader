@@ -175,6 +175,18 @@ describe("Reader chapters", () => {
     expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
   });
 
+  it("labels the chapter selector with the chapter number and name", async () => {
+    const chapter = makeChapter({ number: 1, name: "Ichi" });
+    const source = makeSource({ loadChapter: vi.fn(async () => chapter) });
+    render(<Reader source={source} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    const prev = await screen.findByRole("button", { name: "Previous chapter" });
+    const selector = prev.closest(".kx-chapter-selector");
+    if (selector === null) throw new Error("chapter selector not rendered");
+    expect(within(selector as HTMLElement).getByText("Ch. 1: Ichi")).toBeInTheDocument();
+  });
+
   it("keeps the last spread visible and shows the end-of-chapter card after advancing past it", async () => {
     const chapter = makeChapter({
       prev: { id: "c0", name: "Prologue" },

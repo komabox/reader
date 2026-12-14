@@ -183,7 +183,7 @@ Each page box becomes one full strip/stage height: the strip is absolutely inset
 
 ### `ReaderMessages`
 
-Every string is host-overridable via `messages`. Templates use `{page}` and `{total}`.
+Every string is host-overridable via `messages`. Templates use `{page}`, `{total}`, `{number}`, and `{name}`.
 
 | Key                                     | Default                                    |
 | --------------------------------------- | ------------------------------------------ |
@@ -204,6 +204,8 @@ Every string is host-overridable via `messages`. Templates use `{page}` and `{to
 | `fullscreen` / `exitFullscreen`         | `"Enter fullscreen"` / `"Exit fullscreen"` |
 | `close`                                 | `"Close"`                                  |
 | `endOfChapter`                          | `"End of chapter"`                         |
+| `chapterNumber`                         | `"Chapter {number}"`                       |
+| `chapterLabel`                          | `"Ch. {number}: {name}"`                   |
 | `transferInProgress`                    | `"Transfer in progress"`                   |
 | `play` / `pause`                        | `"Play"` / `"Pause"`                       |
 | `retryConnection`                       | `"Retry connection"`                       |
