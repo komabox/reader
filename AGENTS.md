@@ -193,3 +193,33 @@ contract, and releasing.
 - Publishing requires npm credentials for the `@erid3` scope and should only
   happen from merged `main`, never from a feature branch.
 - CI runs on every push and pull request; there is no release workflow.
+
+### Releasing
+
+Releases are manual; there is no automated versioning or publish workflow.
+
+1. Bump `version` in `package.json` by hand (semver).
+2. From a clean `main` checkout, run the full verification sequence:
+
+   ```bash
+   pnpm install --frozen-lockfile
+   pnpm lint
+   pnpm format:check
+   pnpm typecheck
+   pnpm test --coverage
+   pnpm build
+   pnpm exec publint
+   pnpm exec attw --pack .
+   pnpm --dir examples/basic build
+   pnpm --dir examples/basic test
+   ```
+
+3. Publish:
+
+   ```bash
+   pnpm release
+   ```
+
+   `pnpm release` builds the package and runs `pnpm publish`, which picks up `publishConfig.access: "public"` from `package.json`.
+
+`CI` runs on every push and pull request: install, lint, format check, typecheck, tests with coverage, build, `publint`, `attw`, and the example consumer's build and tests.
