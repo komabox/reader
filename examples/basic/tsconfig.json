@@ -11,7 +11,11 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vitest/globals", "@testing-library/jest-dom"]
+    "types": ["vitest/globals", "@testing-library/jest-dom"],
+    // Built types when available, else source (lint runs before build).
+    "paths": {
+      "@erid3/komabox-reader": ["../../dist/index.d.ts", "../../src/index.ts"]
+    }
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts"]
 }
