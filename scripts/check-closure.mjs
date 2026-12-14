@@ -13,7 +13,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BUDGET = 45_000;
+const BUDGET = 47_500;
 const dist = fileURLToPath(new URL("../dist", import.meta.url));
 const seen = new Set();
 

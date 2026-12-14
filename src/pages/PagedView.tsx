@@ -1,11 +1,11 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import type { MouseEvent, PointerEvent } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readerCssVars } from "../layout/cssVars";
 import type { Spread } from "../layout/spreads";
-import { resolveSwipe, tapZone } from "../navigation/swipe";
+import type { DragPreview } from "../navigation/drag";
+import { useSwipe } from "../navigation/useSwipe";
 import type { ReaderMessages, ReaderSettings } from "../settings/types";
 import type { ReaderChapter, ReaderPage } from "../types";
 import { cacheBustUrl } from "./cacheBust";
@@ -35,7 +35,6 @@ import type { BlobCache } from "./useBlobCache";
  *   fetchPage={(url, { signal }) => fetch(url, { signal }).then((res) => res.blob())}
  *   onSwipe={turn}
  *   onTapZone={tap}
- *   pointerHandlers={pointerHandlers}
  * />
  * ```
  */
@@ -59,28 +58,10 @@ export interface PagedViewProps {
   fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
   onSwipe: (dir: "prev" | "next") => void;
   onTapZone: (zone: "left" | "middle" | "right", detail: number) => void;
-  /** Pointer handlers are supplied by the Reader (wired in Task 17). */
-  pointerHandlers: {
-    onPointerDown: (e: PointerEvent) => void;
-    onPointerMove: (e: PointerEvent) => void;
-    onPointerUp: (e: PointerEvent) => void;
-    onPointerCancel: (e: PointerEvent) => void;
-    onClick: (e: MouseEvent) => void;
-  };
-  /**
-   * Whether this view wires its own tap/swipe handling. Set `false` when the
-   * Reader owns gestures and supplies `pointerHandlers`; defaults to `true` so
-   * PagedView stays usable on its own.
-   */
-  ownGestures?: boolean | undefined;
 }
 
-interface PointerSession {
-  pointerId: number;
-  x: number;
-  y: number;
-  startedAt: number;
-}
+/** Duration of the snap-back transition; mirrored in `paged.css`. */
+const SNAP_MS = 160;
 
 /** Must match the slide duration in `paged.css`. */
 const TURN_ANIMATION_MS = 240;
@@ -194,8 +175,8 @@ function MountedPage({
 
 /**
  * Paged layout: renders the current spread plus a window of neighbours so page
- * turns stay instant, preloads the adjacent spread, and maps pointer gestures
- * to swipe and tap-zone callbacks.
+ * turns stay instant, preloads the adjacent spread, and follows pointer drags
+ * with a live slide before committing a turn or snapping back.
  *
  * Spreads arrive in visual order (RTL pages already reversed), so this
  * component never reorders pages itself.
@@ -218,34 +199,108 @@ export function PagedView({
   fetchPage,
   onSwipe,
   onTapZone,
-  pointerHandlers,
-  ownGestures = true,
 }: PagedViewProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const pointerRef = useRef<PointerSession | null>(null);
-  const didSwipeRef = useRef(false);
   const prefetchedRef = useRef(new Set<string>());
   const fetchPageRef = useRef(fetchPage);
   fetchPageRef.current = fetchPage;
   const { getOrLoad, peek } = useBlobCache();
   const [pageAspect, setPageAspect] = useState<number | null>(null);
   const [slideFrom, setSlideFrom] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
   const previousSpreadRef = useRef(spreadIndex);
+  const pendingStartRef = useRef(0);
+  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Animate only adjacent turns. Jumps (progress seek, chapter change, layout
   // change) stay instant so the stage never slides across unseen spreads.
   useLayoutEffect(() => {
     const from = previousSpreadRef.current;
     previousSpreadRef.current = spreadIndex;
+    const stage = stageRef.current;
     if (!animateTurns || Math.abs(spreadIndex - from) !== 1) {
       setSlideFrom(null);
+      stage?.style.removeProperty("--kx-turn-start");
       return undefined;
     }
 
+    const start = pendingStartRef.current;
+    pendingStartRef.current = 0;
     setSlideFrom(from);
-    const timer = setTimeout(() => setSlideFrom(null), TURN_ANIMATION_MS);
+    stage?.style.setProperty("--kx-turn-start", String(start));
+    const timer = setTimeout(() => {
+      setSlideFrom(null);
+      stage?.style.removeProperty("--kx-turn-start");
+    }, TURN_ANIMATION_MS);
     return () => clearTimeout(timer);
   }, [animateTurns, spreadIndex]);
+
+  useEffect(() => {
+    return () => {
+      if (snapTimerRef.current !== null) clearTimeout(snapTimerRef.current);
+    };
+  }, []);
+
+  const handleDragPreview = (preview: DragPreview) => {
+    const stage = stageRef.current;
+    if (stage === null) return;
+    if (preview.offset === 0) {
+      stage.removeAttribute("data-drag");
+      stage.style.removeProperty("--kx-drag-current");
+      stage.style.removeProperty("--kx-drag-neighbor");
+      setDragging(false);
+      return;
+    }
+    stage.removeAttribute("data-snap");
+    stage.dataset.drag = preview.target ?? "edge";
+    stage.style.setProperty("--kx-drag-current", `${preview.offset}px`);
+    if (preview.target === null) {
+      stage.style.removeProperty("--kx-drag-neighbor");
+    } else {
+      stage.style.setProperty("--kx-drag-neighbor", `${preview.neighbor}px`);
+    }
+    setDragging(true);
+  };
+
+  const handleDragEnd = (preview: DragPreview, committed: "prev" | "next" | null) => {
+    const stage = stageRef.current;
+    if (stage === null) return;
+    if (committed !== null) {
+      pendingStartRef.current = preview.progress;
+      // The paged index update commits synchronously; clear any stale handoff.
+      setTimeout(() => {
+        pendingStartRef.current = 0;
+      }, 0);
+    } else if (preview.offset !== 0) {
+      stage.dataset.snap = "true";
+      if (snapTimerRef.current !== null) clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = setTimeout(() => {
+        stage.removeAttribute("data-snap");
+        snapTimerRef.current = null;
+      }, SNAP_MS);
+    }
+    stage.removeAttribute("data-drag");
+    stage.style.removeProperty("--kx-drag-current");
+    stage.style.removeProperty("--kx-drag-neighbor");
+    setDragging(false);
+  };
+
+  const pointerHandlers = useSwipe({
+    enabled: true,
+    direction: settings.direction,
+    onSwipe,
+    onTapZone,
+    drag: animateTurns
+      ? {
+          canPreviewPrev: spreadIndex > 0,
+          canPreviewNext: spreadIndex < spreads.length - 1,
+          canTurnPrev: spreadIndex > 0,
+          canTurnNext: true,
+          onPreview: handleDragPreview,
+          onEnd: handleDragEnd,
+        }
+      : undefined,
+  });
 
   const applyAspect = useCallback((img: HTMLImageElement | null) => {
     if (img === null || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
@@ -313,59 +368,6 @@ export function PagedView({
     return () => observer.disconnect();
   }, [spreads, spreadIndex, applyAspect]);
 
-  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    didSwipeRef.current = false;
-    if (event.button === 0) {
-      pointerRef.current = {
-        pointerId: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        startedAt: performance.now(),
-      };
-    }
-    pointerHandlers.onPointerDown(event);
-  };
-
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    pointerHandlers.onPointerMove(event);
-  };
-
-  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    const start = pointerRef.current;
-    if (start !== null && start.pointerId === event.pointerId) {
-      pointerRef.current = null;
-      const direction = resolveSwipe({
-        dx: event.clientX - start.x,
-        dy: event.clientY - start.y,
-        durationMs: performance.now() - start.startedAt,
-        direction: settings.direction,
-      });
-      if (direction !== null) {
-        didSwipeRef.current = true;
-        onSwipe(direction);
-      }
-    }
-    pointerHandlers.onPointerUp(event);
-  };
-
-  const handlePointerCancel = (event: PointerEvent<HTMLDivElement>) => {
-    pointerRef.current = null;
-    didSwipeRef.current = false;
-    pointerHandlers.onPointerCancel(event);
-  };
-
-  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-    const wasSwipe = didSwipeRef.current;
-    didSwipeRef.current = false;
-    const rect = stageRef.current?.getBoundingClientRect();
-    const target = event.target;
-    const fromButton = target instanceof Element && target.closest("button") !== null;
-    if (!wasSwipe && !fromButton && rect !== undefined) {
-      onTapZone(tapZone(event.clientX - rect.left, rect.width), event.detail);
-    }
-    pointerHandlers.onClick(event);
-  };
-
   const mountedSpreads: number[] = [];
   if (spreads.length > 0) {
     const first = Math.max(0, spreadIndex - mountWindow);
@@ -378,24 +380,22 @@ export function PagedView({
     mountedSpreads.push(slideFrom);
   }
 
-  // When the Reader owns gestures it supplies finalized pointer handlers; the
-  // internal swipe/tap layer is skipped so a page turn never fires twice.
-  const gestureHandlers = ownGestures
-    ? {
-        onPointerDown: handlePointerDown,
-        onPointerMove: handlePointerMove,
-        onPointerUp: handlePointerUp,
-        onPointerCancel: handlePointerCancel,
-        onClick: handleClick,
+  // Keep both neighbours mounted during a drag so the preview can follow the
+  // finger even outside the normal mount window.
+  if (dragging) {
+    for (const index of [spreadIndex - 1, spreadIndex + 1]) {
+      if (index >= 0 && index < spreads.length && !mountedSpreads.includes(index)) {
+        mountedSpreads.push(index);
       }
-    : pointerHandlers;
+    }
+  }
 
   return (
     <div
       ref={stageRef}
       className="kx-paged"
       style={readerCssVars(settings, pageAspect === null ? {} : { pageAspect })}
-      {...gestureHandlers}
+      {...pointerHandlers}
     >
       {mountedSpreads.map((index) => {
         const spread = spreads[index];
@@ -407,6 +407,9 @@ export function PagedView({
             className="kx-spread"
             data-spread={index}
             data-active={active}
+            data-neighbor={
+              index === spreadIndex - 1 ? "prev" : index === spreadIndex + 1 ? "next" : undefined
+            }
             data-transition={
               index === slideFrom ? (spreadIndex > slideFrom ? "out-next" : "out-prev") : undefined
             }

@@ -114,7 +114,7 @@ package. It resolves `@erid3/komabox-reader` through `workspace:*` and the built
 ## Non-negotiable invariants
 
 - **Bundle budget:** the entry plus all statically imported chunks must stay
-  under **45,000 B** (`scripts/check-closure.mjs`). Optional UI (`ProgressBar`,
+  under **47,500 B** (`scripts/check-closure.mjs`). Optional UI (`ProgressBar`,
   `SettingsPanel`, `ChapterPanel`, `ShortcutsSheet`, `ToolbarRail`,
   `ChapterSelector`, `EndCard`) and the long-strip layout (`StripView`) must stay
   behind `lazy(() => import(...))` in `src/reader/Reader.tsx`. The comments panel

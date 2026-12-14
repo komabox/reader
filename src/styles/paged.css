@@ -6,6 +6,9 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* Let horizontal drags reach the pointer handlers instead of the browser
+     claiming them as a pan. Vertical pan and pinch zoom stay native. */
+  touch-action: pan-y pinch-zoom;
 }
 
 .kx-reader .kx-spread {
@@ -25,6 +28,25 @@
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
+}
+
+/* Live paged drag: the current spread follows the finger and the selected
+   neighbour enters from the opposite edge. */
+.kx-reader .kx-paged[data-drag] .kx-spread[data-active="true"] {
+  transform: translate3d(var(--kx-drag-current, 0px), 0, 0);
+  will-change: transform;
+}
+
+.kx-reader .kx-paged[data-drag="next"] .kx-spread[data-neighbor="next"],
+.kx-reader .kx-paged[data-drag="prev"] .kx-spread[data-neighbor="prev"] {
+  visibility: visible;
+  opacity: 1;
+  transform: translate3d(var(--kx-drag-neighbor, 0px), 0, 0);
+  will-change: transform;
+}
+
+.kx-reader .kx-paged[data-snap] .kx-spread {
+  transition: transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 /* Paged turns slide the outgoing and incoming spreads together. The Reader
@@ -77,7 +99,7 @@
 
   @keyframes kx-turn-in-from-right {
     from {
-      transform: translateX(100%);
+      transform: translateX(calc((1 - var(--kx-turn-start, 0)) * 100%));
     }
 
     to {
@@ -87,7 +109,7 @@
 
   @keyframes kx-turn-in-from-left {
     from {
-      transform: translateX(-100%);
+      transform: translateX(calc((1 - var(--kx-turn-start, 0)) * -100%));
     }
 
     to {
@@ -97,7 +119,7 @@
 
   @keyframes kx-turn-out-to-left {
     from {
-      transform: translateX(0);
+      transform: translateX(calc(var(--kx-turn-start, 0) * -100%));
     }
 
     to {
@@ -107,7 +129,7 @@
 
   @keyframes kx-turn-out-to-right {
     from {
-      transform: translateX(0);
+      transform: translateX(calc(var(--kx-turn-start, 0) * 100%));
     }
 
     to {

@@ -5,6 +5,8 @@ import type { MouseEvent, PointerEvent } from "react";
 import { useCallback, useRef } from "react";
 import type { PageDirection } from "../settings/types";
 import { usePointerTap } from "./pointer";
+import { dragPreview, resolveDragEnd } from "./drag";
+import type { DragPreview } from "./drag";
 import { resolveSwipe, tapZone } from "./swipe";
 
 /** Maximum pointer travel for a gesture to still count as a tap. */
@@ -13,18 +15,43 @@ const TAP_MAX_DISTANCE = 8;
 /** Maximum gesture length for a tap; longer presses do not toggle. */
 const TAP_MAX_DURATION_MS = 250;
 
-/** Movement is measured on pointer release, so this handler is intentionally inert. */
-const noopPointerMove = () => {};
-
 interface PointerSession {
   pointerId: number;
   x: number;
   y: number;
   startedAt: number;
+  width: number;
+  dragging: boolean;
+  preview: DragPreview | null;
 }
 
 interface GestureOutcome {
   wasTap: boolean;
+}
+
+const STILL_DRAG: DragPreview = { offset: 0, neighbor: 0, progress: 0, target: null };
+
+/**
+ * Optional live drag behaviour layered over the swipe handlers.
+ *
+ * @example
+ * ```tsx
+ * useSwipe({ ...gestures, drag: { canPreviewPrev, canPreviewNext, canTurnPrev, canTurnNext, onPreview, onEnd } });
+ * ```
+ */
+export interface SwipeDragOptions {
+  /** A previous spread exists to reveal while dragging. */
+  canPreviewPrev: boolean;
+  /** A next spread exists to reveal while dragging. */
+  canPreviewNext: boolean;
+  /** A previous turn is possible. */
+  canTurnPrev: boolean;
+  /** A forward turn is possible, including the end card. */
+  canTurnNext: boolean;
+  /** Called on every pointer move once a horizontal drag starts. */
+  onPreview: (preview: DragPreview) => void;
+  /** Called when the drag ends; `committed` is `null` when it snaps back. */
+  onEnd: (preview: DragPreview, committed: "prev" | "next" | null) => void;
 }
 
 /**
@@ -53,13 +80,16 @@ export interface UseSwipeOptions {
    * report `detail` 1 (single) or 2 (double).
    */
   onTapZone: (zone: "left" | "middle" | "right", detail: number) => void;
+  /** Enables finger-following previews for paged layouts. */
+  drag?: SwipeDragOptions | undefined;
 }
 
 /**
- * Pointer handlers for a paged stage. Tracks pointer down/up, resolves swipes
- * through {@link resolveSwipe}, maps taps through {@link tapZone}, suppresses
- * the browser's synthesized click after a swipe, and defers middle-zone taps so
- * a double tap can toggle the chrome without also firing the single action.
+ * Pointer handlers for a paged stage. Tracks pointer down/move/up, previews
+ * horizontal drags through {@link dragPreview}, resolves releases, maps taps
+ * through {@link tapZone}, suppresses the browser's synthesized click after a
+ * swipe, and defers middle-zone taps so a double tap can toggle the chrome
+ * without also firing the single action.
  *
  * @example
  * ```tsx
@@ -92,6 +122,7 @@ export function useSwipe({
   direction,
   onSwipe,
   onTapZone,
+  drag,
 }: UseSwipeOptions): SwipeHandlers {
   const sessionRef = useRef<PointerSession | null>(null);
   const outcomeRef = useRef<GestureOutcome | null>(null);
@@ -105,6 +136,8 @@ export function useSwipe({
   onSwipeRef.current = onSwipe;
   const onTapZoneRef = useRef(onTapZone);
   onTapZoneRef.current = onTapZone;
+  const dragRef = useRef(drag);
+  dragRef.current = drag;
 
   const handleSingleTap = useCallback(() => {
     onTapZoneRef.current("middle", 1);
@@ -138,7 +171,30 @@ export function useSwipe({
       x: event.clientX,
       y: event.clientY,
       startedAt: performance.now(),
+      width: event.currentTarget.getBoundingClientRect().width,
+      dragging: false,
+      preview: null,
     };
+  };
+
+  const onPointerMove = (event: PointerEvent<Element>) => {
+    const session = sessionRef.current;
+    const options = dragRef.current;
+    if (session === null || session.pointerId !== event.pointerId) return;
+    if (!enabledRef.current || options === undefined) return;
+
+    const preview = dragPreview({
+      dx: event.clientX - session.x,
+      dy: event.clientY - session.y,
+      width: session.width,
+      direction: directionRef.current,
+      canPrev: options.canPreviewPrev,
+      canNext: options.canPreviewNext,
+    });
+    if (!session.dragging && preview.offset === 0 && preview.target === null) return;
+    session.dragging = true;
+    session.preview = preview;
+    options.onPreview(preview);
   };
 
   const onPointerUp = (event: PointerEvent<Element>) => {
@@ -160,14 +216,32 @@ export function useSwipe({
       cancelMiddleTap();
     }
 
-    if (!enabledRef.current) return;
-    const turnDirection = resolveSwipe({
-      dx,
-      dy,
-      durationMs,
-      direction: directionRef.current,
-    });
+    const options = dragRef.current;
+    let turnDirection: "prev" | "next" | null = null;
+    if (enabledRef.current) {
+      turnDirection =
+        options === undefined
+          ? resolveSwipe({ dx, dy, durationMs, direction: directionRef.current })
+          : resolveDragEnd({
+              dx,
+              dy,
+              durationMs,
+              width: start.width,
+              direction: directionRef.current,
+              canPrev: options.canTurnPrev,
+              canNext: options.canTurnNext,
+            });
+    }
+
+    if (options !== undefined) {
+      options.onEnd(start.preview ?? STILL_DRAG, turnDirection);
+    }
+    if (start.dragging) {
+      swipeHandledRef.current = true;
+      cancelMiddleTap();
+    }
     if (turnDirection === null) return;
+
     outcomeRef.current = { wasTap: false };
     swipeHandledRef.current = true;
     cancelMiddleTap();
@@ -175,6 +249,10 @@ export function useSwipe({
   };
 
   const onPointerCancel = () => {
+    const session = sessionRef.current;
+    if (session !== null && dragRef.current !== undefined) {
+      dragRef.current.onEnd(session.preview ?? STILL_DRAG, null);
+    }
     cancelMiddleTap();
     sweepReset();
   };
@@ -200,5 +278,5 @@ export function useSwipe({
     onTapZoneRef.current(zone, event.detail);
   };
 
-  return { onPointerDown, onPointerMove: noopPointerMove, onPointerUp, onPointerCancel, onClick };
+  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClick };
 }

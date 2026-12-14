@@ -969,8 +969,6 @@ export function Reader(props: ReaderProps) {
               onSwipe={handleSwipe}
               animateTurns={settings.pageTurnAnimation && !prefersReducedMotion}
               onTapZone={handleTapZone}
-              pointerHandlers={pointerHandlers}
-              ownGestures={false}
             />
           )
         ) : null}

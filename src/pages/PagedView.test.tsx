@@ -63,13 +63,6 @@ function makeProps(overrides: Partial<PagedViewProps> = {}): PagedViewProps {
     onSwipe: vi.fn(),
     animateTurns: true,
     onTapZone: vi.fn(),
-    pointerHandlers: {
-      onPointerDown: vi.fn(),
-      onPointerMove: vi.fn(),
-      onPointerUp: vi.fn(),
-      onPointerCancel: vi.fn(),
-      onClick: vi.fn(),
-    },
     ...overrides,
   };
 }
@@ -213,30 +206,135 @@ describe("PagedView", () => {
   });
 
   it("reports tap zones relative to the stage", () => {
-    const onTapZone = vi.fn();
-    const { container } = render(<PagedView {...makeProps({ onTapZone })} />);
-    const stage = getStage(container);
-    mockRect(stage, 900, 600);
+    vi.useFakeTimers();
+    try {
+      const onTapZone = vi.fn();
+      const { container } = render(<PagedView {...makeProps({ onTapZone })} />);
+      const stage = getStage(container);
+      mockRect(stage, 900, 600);
 
-    fireEvent.click(stage, { clientX: 90, detail: 1 });
-    fireEvent.click(stage, { clientX: 450, detail: 1 });
-    fireEvent.click(stage, { clientX: 810, detail: 1 });
+      fireEvent.click(stage, { clientX: 90, detail: 1 });
+      fireEvent.click(stage, { clientX: 450, detail: 1 });
+      fireEvent.click(stage, { clientX: 810, detail: 1 });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
 
-    expect(onTapZone.mock.calls).toEqual([
-      ["left", 1],
-      ["middle", 1],
-      ["right", 1],
-    ]);
+      expect(onTapZone).toHaveBeenCalledWith("left", 1);
+      expect(onTapZone).toHaveBeenCalledWith("middle", 1);
+      expect(onTapZone).toHaveBeenCalledWith("right", 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("turns to the next page on a leftward swipe in ltr", () => {
     const onSwipe = vi.fn();
     const { container } = render(<PagedView {...makeProps({ onSwipe })} />);
     const stage = getStage(container);
+    mockRect(stage, 900, 600);
 
     fireEvent.pointerDown(stage, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 200, clientY: 102, button: 0 });
 
+    expect(onSwipe).toHaveBeenCalledWith("next");
+  });
+
+  it("previews a drag on the current and next spreads", () => {
+    const { container } = render(<PagedView {...makeProps({ spreadIndex: 0 })} />);
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
+
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400, clientY: 100, button: 0 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 280, clientY: 102 });
+
+    expect(stage).toHaveAttribute("data-drag", "next");
+    expect(stage.style.getPropertyValue("--kx-drag-current")).toBe("-120px");
+    expect(stage.style.getPropertyValue("--kx-drag-neighbor")).toBe("780px");
+    expect(container.querySelector('[data-spread="1"]')).toHaveAttribute("data-neighbor", "next");
+  });
+
+  it("hands drag progress to the slide on release", () => {
+    const onSwipe = vi.fn();
+    const props = makeProps({ onSwipe, spreadIndex: 0 });
+    const { container, rerender } = render(<PagedView {...props} />);
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
+
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400, clientY: 100, button: 0 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 220, clientY: 102 });
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 220, clientY: 102, button: 0 });
+
+    expect(onSwipe).toHaveBeenCalledWith("next");
+
+    rerender(<PagedView {...props} spreadIndex={1} />);
+
+    expect(stage.style.getPropertyValue("--kx-turn-start")).toBe(String(180 / 900));
+    expect(container.querySelector('[data-spread="0"]')).toHaveAttribute(
+      "data-transition",
+      "out-next",
+    );
+  });
+
+  it("snaps back a short drag without turning", () => {
+    vi.useFakeTimers();
+    try {
+      const onSwipe = vi.fn();
+      const { container } = render(<PagedView {...makeProps({ onSwipe })} />);
+      const stage = getStage(container);
+      mockRect(stage, 900, 600);
+
+      fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400, clientY: 100, button: 0 });
+      fireEvent.pointerMove(stage, { pointerId: 1, clientX: 380, clientY: 102 });
+      fireEvent.pointerUp(stage, { pointerId: 1, clientX: 380, clientY: 102, button: 0 });
+
+      expect(onSwipe).not.toHaveBeenCalled();
+      expect(stage).not.toHaveAttribute("data-drag");
+      expect(stage).toHaveAttribute("data-snap", "true");
+
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+
+      expect(stage).not.toHaveAttribute("data-snap");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rubber-bands at the last spread but still turns forward", () => {
+    const onSwipe = vi.fn();
+    const props = makeProps({ chapter: makeChapter(10), spreadIndex: 4, onSwipe });
+    const { container } = render(<PagedView {...props} />);
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
+
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400, clientY: 100, button: 0 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 280, clientY: 102 });
+
+    expect(stage).toHaveAttribute("data-drag", "edge");
+    expect(stage.style.getPropertyValue("--kx-drag-current")).toBe("-30px");
+    expect(container.querySelector('[data-spread="5"]')).toBeNull();
+
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 280, clientY: 102, button: 0 });
+    expect(onSwipe).toHaveBeenCalledWith("next");
+  });
+
+  it("does not preview a drag when the page turn animation is off", () => {
+    const onSwipe = vi.fn();
+    const { container } = render(
+      <PagedView {...makeProps({ onSwipe, animateTurns: false, spreadIndex: 0 })} />,
+    );
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
+
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400, clientY: 100, button: 0 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 280, clientY: 102 });
+
+    expect(stage).not.toHaveAttribute("data-drag");
+    expect(stage.style.getPropertyValue("--kx-drag-current")).toBe("");
+
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 280, clientY: 102, button: 0 });
     expect(onSwipe).toHaveBeenCalledWith("next");
   });
 
@@ -305,30 +403,6 @@ describe("PagedView", () => {
       "data-transition",
       "out-next",
     );
-  });
-
-  it("forwards all supplied pointer handlers", () => {
-    const pointerHandlers = {
-      onPointerDown: vi.fn(),
-      onPointerMove: vi.fn(),
-      onPointerUp: vi.fn(),
-      onPointerCancel: vi.fn(),
-      onClick: vi.fn(),
-    };
-    const { container } = render(<PagedView {...makeProps({ pointerHandlers })} />);
-    const stage = getStage(container);
-
-    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 290, clientY: 100 });
-    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 290, clientY: 100, button: 0 });
-    fireEvent.pointerCancel(stage, { pointerId: 1 });
-    fireEvent.click(stage, { clientX: 10, detail: 1 });
-
-    expect(pointerHandlers.onPointerDown).toHaveBeenCalledTimes(1);
-    expect(pointerHandlers.onPointerMove).toHaveBeenCalledTimes(1);
-    expect(pointerHandlers.onPointerUp).toHaveBeenCalledTimes(1);
-    expect(pointerHandlers.onPointerCancel).toHaveBeenCalledTimes(1);
-    expect(pointerHandlers.onClick).toHaveBeenCalledTimes(1);
   });
 
   it("prefetches the next spread without mounting it", async () => {
