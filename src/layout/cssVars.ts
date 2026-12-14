@@ -44,7 +44,7 @@ export function readerCssVars(settings: ReaderSettings, env: ReaderCssEnv): Read
     "--kx-strip-width":
       env.stripWidthPx === undefined ? `${settings.stripWidth}%` : `${env.stripWidthPx}px`,
     "--kx-page-aspect": env.pageAspect === undefined ? "2 / 3" : String(env.pageAspect),
-    // Reserved in v0.1 (D14): `zoom` is always 1 until the feature ships.
+    // Reserved for a future zoom feature: `zoom` is always 1 until it ships.
     "--kx-zoom": String(settings.zoom),
     // Runtime contract: the first loaded page replaces this with a pixel width.
     "--kx-natural-width": "0px",

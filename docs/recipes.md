@@ -119,7 +119,7 @@ There is no need to render fake pages. Use the copy and state channels the reade
 />
 ```
 
-**Transfer placeholders.** Return `ready: false` with a `transfer` object. The built-in banner shows progress and the reader polls `refreshChapter`; there is no transfer slot to replace in v0.1.
+**Transfer placeholders.** Return `ready: false` with a `transfer` object. The built-in banner shows progress and the reader polls `refreshChapter`; there is currently no transfer slot to replace.
 
 ```ts
 return {

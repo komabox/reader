@@ -159,7 +159,7 @@ export interface ReaderStorage {
 export interface ReaderLabels {
   /** Shortcuts sheet headings and row copy keyed by stable row id. */
   shortcuts?: ShortcutsSheetLabels;
-  /** Settings panel group, field and select-option labels keyed by schema id. */
+  /** Settings panel group, field and choice-option labels keyed by schema id. */
   settings?: SettingsPanelLabels;
 }
 

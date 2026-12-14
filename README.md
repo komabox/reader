@@ -61,7 +61,7 @@ interface ReaderSource {
 | ---------------------------- | ------------------------------------------------------------------------------- |
 | [API reference](docs/api.md) | Every `<Reader>` prop, source method, data type, setting, and default           |
 | [Adapters](docs/adapters.md) | Static images, authenticated APIs, the Komabox streaming adapter, chapter lists |
-| [Theming](docs/theming.md)   | Full `--kx-*` table, dark/light, `data-theme`, scoped CSS                       |
+| [Theming](docs/theming.md)   | Public `--kx-*` token table, dark/light, `data-theme`, scoped CSS               |
 | [Keyboard](docs/keyboard.md) | Appendix A keymap and how to override the shortcut sheet copy                   |
 | [Recipes](docs/recipes.md)   | Routers, server-persisted settings, placeholders, Next.js `use client`          |
 
@@ -73,7 +73,7 @@ Copy that lives outside `ReaderMessages` is overridable through `labels`: the sh
 
 Targets evergreen Chrome, Edge, Firefox, and Safari, plus iOS Safari 16 and newer. The reader relies on CSS custom properties, `aspect-ratio`, Pointer Events, `ResizeObserver`, and `AbortController`. Fullscreen and screen-orientation lock are feature-detected; rotation lock is only offered where the browser exposes it, and a failed lock is reported inline.
 
-The package entry stays under the 45 kB entry/initial-closure budget enforced by `scripts/check-closure.mjs`. Optional UI, including `ProgressBar`, the settings/chapters/comments/shortcuts panels, the toolbar rail, and the end card, is a lazy chunk loaded on first use, so that literal budget is not the total JavaScript fetched on first paint.
+The package entry stays under the 45 kB entry/initial-closure budget enforced by `scripts/check-closure.mjs`. `ProgressBar`, the settings/chapters/shortcuts panels, the toolbar rail, the chapter selector, the end card, and the long-strip layout are lazy chunks loaded on first use, so that literal budget is not the total JavaScript fetched on first paint. The comments panel is rendered inline because its body is a host slot.
 
 ## Releasing
 
@@ -103,7 +103,7 @@ Releases are manual; there is no automated versioning or publish workflow.
 
    `pnpm release` builds the package and runs `pnpm publish`, which picks up `publishConfig.access: "public"` from `package.json`.
 
-`CI` runs on every push and pull request: install, lint, typecheck, tests with coverage, build, `publint`, `attw`, and the example consumer's build and tests.
+`CI` runs on every push and pull request: install, lint, format check, typecheck, tests with coverage, build, `publint`, `attw`, and the example consumer's build and tests.
 
 ### Authentication
 

@@ -83,7 +83,7 @@ do not start dev servers without checking whether a port is already in use.
 | `src/layout/`                           | Pure math: spreads, progress, CSS vars. Prefer pure, unit-tested functions here.                                 |
 | `src/navigation/`                       | Keyboard/tap/swipe resolution and hooks.                                                                         |
 | `src/settings/`                         | Defaults, normalization, device detection, storage precedence, schema version.                                   |
-| `src/chrome/`, `src/controls/`          | Chrome, progress bar, toolbar rail, settings/chapter/shortcuts panels, end card, icons.                          |
+| `src/chrome/`, `src/controls/`          | Chrome, progress bar, toolbar rail, chapter selector, settings/chapter/shortcuts panels, end card, icons.        |
 | `src/auto/`                             | Auto-scroll and auto page-turn logic and hooks.                                                                  |
 | `src/util/`                             | Accessibility, focus trap, fullscreen, orientation lock, reduced motion, i18n.                                   |
 | `src/komabox/`                          | Komabox streaming adapter exposed as `@erid3/komabox-reader/komabox`.                                            |
@@ -100,10 +100,11 @@ contract, and releasing.
 
 - **Bundle budget:** the entry plus all statically imported chunks must stay
   under **45,000 B** (`scripts/check-closure.mjs`). Optional UI (`ProgressBar`,
-  `SettingsPanel`, `ChapterPanel`, `ShortcutsSheet`, `ToolbarRail`, `EndCard`)
-  must stay behind `lazy(() => import(...))` in `src/reader/Reader.tsx`. The
-  comments panel is the inline slot-driven exception. Adding a static import
-  from the entry can break the budget.
+  `SettingsPanel`, `ChapterPanel`, `ShortcutsSheet`, `ToolbarRail`,
+  `ChapterSelector`, `EndCard`) and the long-strip layout (`StripView`) must stay
+  behind `lazy(() => import(...))` in `src/reader/Reader.tsx`. The comments panel
+  is the inline slot-driven exception. Adding a static import from the entry can
+  break the budget.
 - **ESM-only:** no CommonJS output. Do not add `require`-based entrypoints.
   Source-relative imports stay extensionless; `scripts/fix-dts-imports.mjs`
   adds `.js` to emitted declarations. Config files (`vite.config.ts`,
@@ -149,7 +150,8 @@ contract, and releasing.
 - Reader integration coverage is split by concern: `Reader.test.tsx` for
   loading/error lifecycle, plus `Reader.settings.test.tsx`,
   `Reader.progress.test.tsx`, `Reader.auto.test.tsx`,
-  `Reader.chapters.test.tsx`, and `Reader.strip.test.tsx`. Add new cases to the
+  `Reader.chapters.test.tsx`, `Reader.navigation.test.tsx`,
+  `Reader.panels.test.tsx`, and `Reader.strip.test.tsx`. Add new cases to the
   matching file instead of growing one suite.
 - Favor pure-function tests for `layout/`, `navigation/`, and `settings/`;
   use component tests for rendering, panels, and navigation integration.

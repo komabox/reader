@@ -204,7 +204,7 @@ export interface ReaderSettings {
   progressBar: ProgressBarPosition;
   scrollStep: { unit: ScrollStepUnit; percent: number; pixels: number };
   scrollStyle: ScrollStyle;
-  /** Reserved for a future zoom feature; always `1` in v0.1 (D14). */
+  /** Reserved for a future zoom feature; always `1` for now (D14). */
   zoom: number;
 }
 

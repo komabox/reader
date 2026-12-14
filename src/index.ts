@@ -15,7 +15,7 @@ declare const __KOMABOX_VERSION__: string | undefined;
  * @example
  * ```ts
  * import { version } from "@erid3/komabox-reader";
- * console.log(version); // "0.1.0"
+ * console.log(version); // the published package version
  * ```
  */
 export const version: string =

@@ -2,7 +2,7 @@
 
 The reader ships one scoped stylesheet. Every rule is prefixed `kx-` or scoped under `.kx-reader`, and there is no Tailwind or host-CSS dependency. Colours, type, radii, and layout measurements are exposed as `--kx-*` custom properties.
 
-## `--kx-*` variables
+## Public `--kx-*` variables
 
 | Variable             | Dark default                                       | Light default               | Source | What it controls                                                                                                                                                                              |
 | -------------------- | -------------------------------------------------- | --------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -18,13 +18,15 @@ The reader ships one scoped stylesheet. Every rule is prefixed `kx-` or scoped u
 | `--kx-gap`           | `0px`                                              | `0px`                       | inline | Long-strip gap between pages, from `settings.gap`; paged spreads ignore it.                                                                                                                   |
 | `--kx-strip-width`   | `70%`                                              | `70%`                       | inline | Long-strip page width, from `settings.stripWidth` (70% desktop, 100% phone).                                                                                                                  |
 | `--kx-page-aspect`   | `2 / 3`                                            | `2 / 3`                     | inline | Reserved paged aspect ratio; the first loaded page replaces it with a measured ratio such as `0.7`.                                                                                           |
-| `--kx-zoom`          | `1`                                                | `1`                         | inline | Reserved in v0.1 (always `1`).                                                                                                                                                                |
+| `--kx-zoom`          | `1`                                                | `1`                         | inline | Reserved for a future release (always `1`).                                                                                                                                                   |
 | `--kx-bar-size`      | `44px`                                             | `44px`                      | inline | Icon-button hit target.                                                                                                                                                                       |
 | `--kx-progress-size` | `4px`                                              | `4px`                       | CSS    | Visible progress-track thickness; grows to 4× on hover, keyboard focus, and scrub, extending inward from the reader edge. The track keeps a wider transparent pointer surface along its edge. |
 | `--kx-chrome-size`   | `48px`                                             | `48px`                      | inline | Header height and toolbar/progress offsets.                                                                                                                                                   |
-| `--kx-natural-width` | `0px`                                              | `0px`                       | inline | Reserved layout hook; emitted as `0px` in v0.1.                                                                                                                                               |
+| `--kx-natural-width` | `0px`                                              | `0px`                       | inline | Reserved layout hook; currently emitted as `0px`.                                                                                                                                             |
 
 The root also sets `color-scheme: dark`, switching to `light` with the light theme.
+
+Other `--kx-*` properties in the stylesheet, such as `--kx-panel-progress`, `--kx-panel-shift`, and `--kx-progress-track-size`, are component-internal implementation details and may change between releases.
 
 Variables marked **inline** are written into the root `style` by the component. A CSS rule on `.kx-reader` loses to an inline style, so change those through `settings` (for `--kx-gap`, `--kx-strip-width`, `--kx-page-aspect`) or through the `style` prop, which is merged last and wins. `--kx-bar-size` and `--kx-chrome-size` are also inline; override them with `style={{ "--kx-chrome-size": "64px" }}` rather than a class.
 
