@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveSwipe, tapZone } from "./swipe";
 
-const base = { dy: 4, durationMs: 300, direction: "ltr", enabled: true } as const;
+const base = { dy: 4, durationMs: 300, direction: "ltr" } as const;
 
 describe("resolveSwipe", () => {
   it("turns next on a leftward swipe in ltr", () => {
@@ -11,11 +11,10 @@ describe("resolveSwipe", () => {
     expect(resolveSwipe({ ...base, dx: -80, direction: "rtl" })).toBe("prev");
     expect(resolveSwipe({ ...base, dx: 80, direction: "rtl" })).toBe("next");
   });
-  it("ignores short, slow, vertical and disabled swipes", () => {
+  it("ignores short, slow and vertical swipes", () => {
     expect(resolveSwipe({ ...base, dx: -20 })).toBeNull();
     expect(resolveSwipe({ ...base, dx: -300, durationMs: 2000 })).toBeNull();
     expect(resolveSwipe({ ...base, dx: -80, dy: 200 })).toBeNull();
-    expect(resolveSwipe({ ...base, dx: -80, enabled: false })).toBeNull();
   });
 });
 

@@ -11,7 +11,6 @@ export const INITIAL_SETTINGS: ReaderSettings = {
   direction: "ltr",
   gap: 0,
   offsetDoublePage: false,
-  swipeToTurnPages: true,
   pagedImageSize: "fit-screen",
   stripImageSize: "fit-width",
   stripWidth: 70,

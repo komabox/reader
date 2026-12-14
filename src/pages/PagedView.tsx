@@ -34,7 +34,6 @@ import type { BlobCache } from "./useBlobCache";
  *   resolveUrl={(page) => `/pages/${page.name}`}
  *   fetchPage={(url, { signal }) => fetch(url, { signal }).then((res) => res.blob())}
  *   onSwipe={turn}
- *   swipeEnabled
  *   onTapZone={tap}
  *   pointerHandlers={pointerHandlers}
  * />
@@ -57,7 +56,6 @@ export interface PagedViewProps {
   resolveUrl: (page: ReaderPage) => string;
   fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
   onSwipe: (dir: "prev" | "next") => void;
-  swipeEnabled: boolean;
   onTapZone: (zone: "left" | "middle" | "right", detail: number) => void;
   /** Pointer handlers are supplied by the Reader (wired in Task 17). */
   pointerHandlers: {
@@ -213,7 +211,6 @@ export function PagedView({
   resolveUrl,
   fetchPage,
   onSwipe,
-  swipeEnabled,
   onTapZone,
   pointerHandlers,
   ownGestures = true,
@@ -319,7 +316,6 @@ export function PagedView({
         dy: event.clientY - start.y,
         durationMs: performance.now() - start.startedAt,
         direction: settings.direction,
-        enabled: swipeEnabled,
       });
       if (direction !== null) {
         didSwipeRef.current = true;

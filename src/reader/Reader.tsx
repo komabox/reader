@@ -463,10 +463,10 @@ export function Reader(props: ReaderProps) {
 
   const handleSwipe = useCallback(
     (direction: "prev" | "next") => {
-      if (settings.mode === "strip" || !settings.swipeToTurnPages) return;
+      if (settings.mode === "strip") return;
       turn(direction);
     },
-    [settings.mode, settings.swipeToTurnPages, turn],
+    [settings.mode, turn],
   );
 
   const handleTapZone = useCallback(
@@ -821,7 +821,7 @@ export function Reader(props: ReaderProps) {
     escapeEnabled: fullscreen,
   });
   const pointerHandlers = useSwipe({
-    enabled: settings.mode !== "strip" && settings.swipeToTurnPages,
+    enabled: settings.mode !== "strip",
     direction: settings.direction,
     onSwipe: handleSwipe,
     onTapZone: handleTapZone,
@@ -967,7 +967,6 @@ export function Reader(props: ReaderProps) {
               resolveUrl={resolveUrl}
               fetchPage={fetchPage}
               onSwipe={handleSwipe}
-              swipeEnabled={settings.swipeToTurnPages}
               onTapZone={handleTapZone}
               pointerHandlers={pointerHandlers}
               ownGestures={false}

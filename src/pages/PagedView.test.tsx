@@ -60,7 +60,6 @@ function makeProps(overrides: Partial<PagedViewProps> = {}): PagedViewProps {
     resolveUrl,
     fetchPage: pendingFetch(),
     onSwipe: vi.fn(),
-    swipeEnabled: true,
     onTapZone: vi.fn(),
     pointerHandlers: {
       onPointerDown: vi.fn(),
@@ -261,17 +260,6 @@ describe("PagedView", () => {
     expect(pointerHandlers.onPointerUp).toHaveBeenCalledTimes(1);
     expect(pointerHandlers.onPointerCancel).toHaveBeenCalledTimes(1);
     expect(pointerHandlers.onClick).toHaveBeenCalledTimes(1);
-  });
-
-  it("ignores swipes while swipeEnabled is false", () => {
-    const onSwipe = vi.fn();
-    const { container } = render(<PagedView {...makeProps({ onSwipe, swipeEnabled: false })} />);
-    const stage = getStage(container);
-
-    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 300, clientY: 100, button: 0 });
-    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 200, clientY: 102, button: 0 });
-
-    expect(onSwipe).not.toHaveBeenCalled();
   });
 
   it("prefetches the next spread without mounting it", async () => {

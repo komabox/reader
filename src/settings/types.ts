@@ -165,7 +165,6 @@ export interface AutoScrollSettings {
  *   direction: "ltr",
  *   gap: 0,
  *   offsetDoublePage: false,
- *   swipeToTurnPages: true,
  *   pagedImageSize: "fit-screen",
  *   stripImageSize: "fit-width",
  *   stripWidth: 70,
@@ -193,7 +192,6 @@ export interface ReaderSettings {
   /** Gap between pages in pixels; normalized to 0..32. */
   gap: number;
   offsetDoublePage: boolean;
-  swipeToTurnPages: boolean;
   pagedImageSize: PagedImageSize;
   stripImageSize: StripImageSize;
   /** Long-strip width as a percentage; normalized to 10..100 in steps of 5. */

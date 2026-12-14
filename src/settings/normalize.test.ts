@@ -10,7 +10,6 @@ describe("defaultSettingsFor", () => {
     expect(s.stripWidth).toBe(70);
     expect(s.direction).toBe("ltr");
     expect(s.gap).toBe(0);
-    expect(s.swipeToTurnPages).toBe(true);
     expect(s.progressBar).toBe("left");
     expect(s.scrollStep).toEqual({ unit: "percent", percent: 80, pixels: 600 });
     expect(s.scrollStyle).toBe("smooth");
@@ -77,8 +76,9 @@ describe("normalizeSettings", () => {
     expect(normalizeSettings("nope", "phone").mode).toBe("single");
   });
 
-  it("keeps unknown keys out", () => {
-    const s = normalizeSettings({ bogus: true }, "desktop") as unknown as Record<string, unknown>;
-    expect(s.bogus).toBeUndefined();
+  it("keeps unknown and removed keys out", () => {
+    const s = normalizeSettings({ bogus: true, swipeToTurnPages: false }, "desktop");
+    expect(s).not.toHaveProperty("bogus");
+    expect(s).not.toHaveProperty("swipeToTurnPages");
   });
 });

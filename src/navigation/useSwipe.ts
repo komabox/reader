@@ -33,7 +33,7 @@ interface GestureOutcome {
  * @example
  * ```tsx
  * const handlers = useSwipe({
- *   enabled: settings.swipeToTurnPages,
+ *   enabled: settings.mode !== "strip",
  *   direction: settings.direction,
  *   onSwipe: turn,
  *   onTapZone: handleTapZone,
@@ -166,7 +166,6 @@ export function useSwipe({
       dy,
       durationMs,
       direction: directionRef.current,
-      enabled: true,
     });
     if (turnDirection === null) return;
     outcomeRef.current = { wasTap: false };

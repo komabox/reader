@@ -268,22 +268,4 @@ describe("Reader pointer navigation", () => {
     fireEvent.click(stage, { clientX: 200, detail: 1 });
     expect(activeSpread(container)).toBe("1");
   });
-
-  it("ignores swipes when swipeToTurnPages is off while taps still work", async () => {
-    const { container } = render(
-      <Reader source={makeSource()} storage={null} settings={{ swipeToTurnPages: false }} />,
-    );
-    await screen.findByAltText("page-1.jpg");
-    const stage = getStage(container);
-    mockRect(stage, 900, 600);
-
-    swipe(stage, { x: 300, y: 100 }, { x: 200, y: 102 });
-    expect(activeSpread(container)).toBe("0");
-
-    fireEvent.click(stage, { clientX: 200, detail: 1 });
-    expect(activeSpread(container)).toBe("0");
-
-    tap(stage, 810, 2);
-    expect(activeSpread(container)).toBe("1");
-  });
 });

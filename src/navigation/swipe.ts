@@ -23,7 +23,6 @@ const MIN_HORIZONTAL_RATIO = 1.2;
  *   dy: 6,
  *   durationMs: 240,
  *   direction: "rtl",
- *   enabled: true,
  * };
  * ```
  */
@@ -36,21 +35,18 @@ export interface SwipeInput {
   durationMs: number;
   /** Page progression direction used to invert the gesture. */
   direction: PageDirection;
-  /** Whether the `swipeToTurnPages` setting is on. */
-  enabled: boolean;
 }
 
 /**
  * Map a completed gesture to a page turn, or `null` when it is not a swipe.
- * Short, slow, mostly vertical and disabled gestures are ignored.
+ * Short, slow and mostly vertical gestures are ignored.
  *
  * @example
  * ```ts
- * resolveSwipe({ dx: -80, dy: 4, durationMs: 300, direction: "ltr", enabled: true }); // "next"
+ * resolveSwipe({ dx: -80, dy: 4, durationMs: 300, direction: "ltr" }); // "next"
  * ```
  */
 export function resolveSwipe(input: SwipeInput): "prev" | "next" | null {
-  if (!input.enabled) return null;
   if (input.durationMs > MAX_SWIPE_DURATION_MS) return null;
 
   const horizontal = Math.abs(input.dx);
