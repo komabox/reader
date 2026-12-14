@@ -80,23 +80,6 @@ Copy that lives outside `ReaderMessages` is overridable through `labels`: the sh
 
 The Docusaurus homepage and starter docs live in [`website`](website). Run `pnpm website:dev` from the repo root to build the library and start the site.
 
-## Browser support
-
-Targets evergreen Chrome, Edge, Firefox, and Safari, plus iOS Safari 16 and newer. The reader relies on CSS custom properties, `aspect-ratio`, Pointer Events, `ResizeObserver`, and `AbortController`. Fullscreen and screen-orientation lock are feature-detected; rotation lock is only offered where the browser exposes it, and a failed lock is reported inline.
-
-The package entry stays under the 45 kB entry/initial-closure budget enforced by `scripts/check-closure.mjs`. `ProgressBar`, the settings/chapters/shortcuts panels, the toolbar rail, the chapter selector, the end card, and the long-strip layout are lazy chunks loaded on first use, so that literal budget is not the total JavaScript fetched on first paint. The comments panel is rendered inline because its body is a host slot.
-
-## Releasing
-
-Releases are tag-driven. Bump `version` in `package.json`, commit it on `main`, and push a matching tag:
-
-```bash
-git tag v0.3.0
-git push origin main v0.3.0
-```
-
-The `Release` workflow checks the tag, reruns the CI suite, and stages the package with npm trusted publishing (OIDC). Nothing is public yet: a maintainer approves the staged version with 2FA (`npm stage list`, then `npm stage approve <stage-id>`, or the Staged Packages tab on npmjs.com), and re-running the workflow creates the GitHub release. No npm token is stored in the repository; the one-time trusted-publisher setup is documented in [`AGENTS.md`](AGENTS.md#releasing).
-
 ## License
 
 MIT. See [LICENSE](LICENSE). You can use, modify, and redistribute it, including commercially.

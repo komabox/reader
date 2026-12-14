@@ -104,8 +104,8 @@ do not start dev servers without checking whether a port is already in use.
 | `docs/`                                 | API, adapters, theming, keyboard, recipes.                                                                       |
 
 `docs/api.md` is the reference for the full prop/type/settings surface and the
-DOM contract. `README.md` covers install, quickstart, the `ReaderSource`
-contract, and releasing.
+DOM contract. `README.md` covers install, quickstart, and the `ReaderSource`
+contract.
 
 The Docusaurus site in `website/` is a consumer, not part of the published
 package. It resolves `@erid3/komabox-reader` through `workspace:*` and the built
@@ -195,6 +195,21 @@ package. It resolves `@erid3/komabox-reader` through `workspace:*` and the built
   them. Tracked documentation is `README.md` and `docs/`.
 - If a local plan or ledger exists, it records implementation rulings, but
   the code, tests, and tracked docs are the durable source of truth.
+
+## Browser support
+
+Targets evergreen Chrome, Edge, Firefox, and Safari, plus iOS Safari 16 and
+newer. The reader relies on CSS custom properties, `aspect-ratio`, Pointer
+Events, `ResizeObserver`, and `AbortController`. Fullscreen and
+screen-orientation lock are feature-detected; rotation lock is only offered
+where the browser exposes it, and a failed lock is reported inline.
+
+The package entry stays under the 47,500 B entry/initial-closure budget enforced
+by `scripts/check-closure.mjs`. `ProgressBar`, the settings/chapters/shortcuts
+panels, the toolbar rail, the chapter selector, the end card, and the long-strip
+layout are lazy chunks loaded on first use, so that literal budget is not the
+total JavaScript fetched on first paint. The comments panel is rendered inline
+because its body is a host slot.
 
 ## Git and release
 
