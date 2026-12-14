@@ -41,6 +41,33 @@ function entryLabel(ref: ChapterRef): string {
   return ref.id;
 }
 
+/**
+ * Centers a chapter row inside the panel's own scroll container.
+ *
+ * `scrollIntoView` would also scroll ancestor scrollers. The panel slides in
+ * with a transform, which counts as scrollable overflow on the reader shell, so
+ * the row sits outside the viewport for the length of the entrance animation
+ * and the shell would shift sideways before it clamps back. Scroll the body
+ * directly instead, clamping to its scroll range like the strip does.
+ */
+function centerRow(row: HTMLElement): void {
+  const body = row.closest<HTMLElement>(".kx-panel__body");
+  if (body === null) return;
+  const maxTop = Math.max(0, body.scrollHeight - body.clientHeight);
+  const rowRect = row.getBoundingClientRect();
+  const bodyRect = body.getBoundingClientRect();
+  const rowCenter = body.scrollTop + rowRect.top - bodyRect.top + rowRect.height / 2;
+  const top = rowCenter - body.clientHeight / 2;
+  const nextTop = Math.max(0, Math.min(maxTop, top));
+  const previousScrollBehavior = body.style.scrollBehavior;
+  body.style.scrollBehavior = "auto";
+  try {
+    body.scrollTop = nextTop;
+  } finally {
+    body.style.scrollBehavior = previousScrollBehavior;
+  }
+}
+
 function SearchIcon() {
   return (
     <svg
@@ -128,8 +155,7 @@ export function ChapterPanel({
   useLayoutEffect(() => {
     if (loading) return;
     const current = currentRef.current;
-    if (current === null || typeof current.scrollIntoView !== "function") return;
-    current.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    if (current !== null) centerRow(current);
   }, [currentId, loading, ordered]);
 
   const normalizedQuery = query.trim().toLowerCase();

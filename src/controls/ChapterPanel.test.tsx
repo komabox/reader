@@ -13,24 +13,66 @@ const REFS: ChapterRef[] = [
 ];
 
 const originalScrollIntoView = Element.prototype.scrollIntoView;
-let scrollIntoViewCalls: Array<{
-  element: Element;
-  options: boolean | ScrollIntoViewOptions | undefined;
-}>;
+let scrollIntoView: (arg?: boolean | ScrollIntoViewOptions) => void;
+
+const BODY_HEIGHT = 400;
+const ROW_HEIGHT = 24;
+const ROW_GAP = 8;
+const ROW_TOP = 400;
+const SCROLL_HEIGHT = 2000;
 
 beforeEach(() => {
-  scrollIntoViewCalls = [];
-  Element.prototype.scrollIntoView = function (
-    this: Element,
-    options?: boolean | ScrollIntoViewOptions,
-  ) {
-    scrollIntoViewCalls.push({ element: this, options });
-  };
+  scrollIntoView = vi.fn();
+  Element.prototype.scrollIntoView = scrollIntoView;
 });
 
 afterEach(() => {
   Element.prototype.scrollIntoView = originalScrollIntoView;
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(HTMLElement.prototype, "clientHeight");
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollHeight");
 });
+
+/**
+ * jsdom has no layout: stub the panel body's viewport and stack the rows in DOM
+ * order so the component's centring math has something to measure.
+ */
+function mockPanelGeometry(): void {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (this.classList.contains("kx-panel__body")) {
+      return new DOMRect(0, 0, 360, BODY_HEIGHT);
+    }
+    const rows = Array.from(document.querySelectorAll(".kx-chapter-list__item"));
+    const index = rows.indexOf(this);
+    // Rows are viewport-relative: they ride up with the body's scroll offset.
+    const scrollTop = panelBody().scrollTop;
+    const top = index === -1 ? 0 : ROW_TOP + index * (ROW_HEIGHT + ROW_GAP) - scrollTop;
+    return new DOMRect(0, top, 360, ROW_HEIGHT);
+  });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+    configurable: true,
+    get: () => BODY_HEIGHT,
+  });
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+    configurable: true,
+    get: () => SCROLL_HEIGHT,
+  });
+}
+
+/** Scroll offset that centers the row at `index` in the panel body. */
+function centeredScrollTop(index: number): number {
+  const maxTop = SCROLL_HEIGHT - BODY_HEIGHT;
+  const top = ROW_TOP + index * (ROW_HEIGHT + ROW_GAP) - (BODY_HEIGHT - ROW_HEIGHT) / 2;
+  return Math.max(0, Math.min(maxTop, top));
+}
+
+function panelBody(): HTMLElement {
+  const body = document.querySelector<HTMLElement>(".kx-panel__body");
+  if (body === null) throw new Error("panel body not rendered");
+  return body;
+}
 
 function chapterLabels(): string[] {
   return within(screen.getByRole("list"))
@@ -183,12 +225,24 @@ describe("ChapterPanel", () => {
     expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
   });
 
-  it("scrolls the current chapter into view when the list finishes loading", () => {
+  it("centers the current chapter without scrolling an ancestor", () => {
+    mockPanelGeometry();
+
+    render(<ChapterPanel refs={REFS} currentId="c2" onSelect={vi.fn()} onClose={vi.fn()} />);
+
+    // The panel slides in with a transform, so the shell treats it as scrollable
+    // overflow; scrollIntoView would shift the stage sideways and snap back.
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(panelBody().scrollTop).toBe(centeredScrollTop(0));
+  });
+
+  it("centers the current chapter once the list finishes loading", () => {
+    mockPanelGeometry();
     const { rerender } = render(
       <ChapterPanel refs={[]} loading currentId="c2" onSelect={vi.fn()} onClose={vi.fn()} />,
     );
 
-    expect(scrollIntoViewCalls).toHaveLength(0);
+    expect(panelBody().scrollTop).toBe(0);
 
     rerender(
       <ChapterPanel
@@ -200,53 +254,53 @@ describe("ChapterPanel", () => {
       />,
     );
 
-    expect(scrollIntoViewCalls).toHaveLength(1);
-    expect(scrollIntoViewCalls[0]?.options).toEqual({
-      block: "center",
-      inline: "nearest",
-      behavior: "instant",
-    });
-    expect(scrollIntoViewCalls[0]?.element).toBe(screen.getByRole("button", { name: "Chapter 2" }));
+    expect(panelBody().scrollTop).toBe(centeredScrollTop(0));
   });
 
-  it("scrolls the newly current chapter into view when the current chapter changes", () => {
+  it("follows the current chapter when it changes", () => {
+    mockPanelGeometry();
     const { rerender } = render(
       <ChapterPanel refs={REFS} currentId="c1" onSelect={vi.fn()} onClose={vi.fn()} />,
     );
 
-    expect(scrollIntoViewCalls[0]?.element).toBe(screen.getByRole("button", { name: "Chapter 1" }));
-    scrollIntoViewCalls.length = 0;
+    // Newest first: Chapter 2, Chapter 1, c3.
+    expect(panelBody().scrollTop).toBe(centeredScrollTop(1));
 
     rerender(<ChapterPanel refs={REFS} currentId="c3" onSelect={vi.fn()} onClose={vi.fn()} />);
 
-    expect(scrollIntoViewCalls).toHaveLength(1);
-    expect(scrollIntoViewCalls[0]?.element).toBe(screen.getByRole("button", { name: "c3" }));
+    expect(panelBody().scrollTop).toBe(centeredScrollTop(2));
   });
 
   it("does not scroll when the current chapter is not in the list", () => {
+    mockPanelGeometry();
+
     render(<ChapterPanel refs={REFS} currentId="missing" onSelect={vi.fn()} onClose={vi.fn()} />);
 
-    expect(scrollIntoViewCalls).toHaveLength(0);
+    expect(panelBody().scrollTop).toBe(0);
   });
 
   it("re-centers the current chapter when the sort order changes", () => {
+    mockPanelGeometry();
     render(<ChapterPanel refs={REFS} currentId="c1" onSelect={vi.fn()} onClose={vi.fn()} />);
-    scrollIntoViewCalls.length = 0;
+
+    expect(panelBody().scrollTop).toBe(centeredScrollTop(1));
 
     fireEvent.click(screen.getByRole("button", { name: "Newest" }));
 
-    expect(scrollIntoViewCalls).toHaveLength(1);
-    expect(scrollIntoViewCalls[0]?.element).toBe(screen.getByRole("button", { name: "Chapter 1" }));
+    // Oldest first: Chapter 1, Chapter 2, c3.
+    expect(panelBody().scrollTop).toBe(centeredScrollTop(0));
   });
 
   it("leaves the list scroll position alone while searching", () => {
+    mockPanelGeometry();
     render(<ChapterPanel refs={REFS} currentId="c1" onSelect={vi.fn()} onClose={vi.fn()} />);
-    scrollIntoViewCalls.length = 0;
+
+    panelBody().scrollTop = 1200;
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search chapters" }), {
       target: { value: "chapter" },
     });
 
-    expect(scrollIntoViewCalls).toHaveLength(0);
+    expect(panelBody().scrollTop).toBe(1200);
   });
 });

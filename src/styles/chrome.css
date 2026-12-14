@@ -466,6 +466,10 @@
   position: absolute;
   inset: 0;
   z-index: 10;
+  /* The panel slides in with a transform, which browsers count as scrollable
+     overflow on the shell. Clipping the layer keeps scrolling and focus from
+     shifting the stage sideways for the length of the entrance animation. */
+  overflow: clip;
   /* Animate the layer, not the panel: the Suspense shell and the resolved panel
      are different elements, so a panel-level animation restarts when content
      lands. The layer survives that swap and its progress inherits down. */
