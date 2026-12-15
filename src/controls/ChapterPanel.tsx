@@ -246,3 +246,5 @@ export function ChapterPanel({
     </div>
   );
 }
+
+export default ChapterPanel;

@@ -158,3 +158,5 @@ export function EndCard({
     </section>
   );
 }
+
+export default EndCard;

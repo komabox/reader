@@ -250,9 +250,9 @@ export interface ReaderMessages {
   sortOldest: string;
   /** Chapter panel empty state when a search matches no chapters. */
   noChaptersMatch: string;
-  /** Toolbar home button; only rendered when `onHome` is supplied. */
+  /** Toolbar home action; only rendered when `onHome` or `homeHref` is supplied. */
   home: string;
-  /** Toolbar book-details button; only rendered when `onBook` is supplied. */
+  /** Toolbar book-details action; only rendered when `onBook` or `bookHref` is supplied. */
   book: string;
   fullscreen: string;
   exitFullscreen: string;

@@ -57,6 +57,7 @@
   height: var(--kx-bar-size);
   padding: 0;
   color: var(--kx-fg);
+  text-decoration: none;
   background: transparent;
   border: 0;
   border-radius: var(--kx-radius);

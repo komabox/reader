@@ -1,7 +1,7 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import type { SettingsPanelLabels } from "./controls/SettingsPanel";
 import type { ShortcutsSheetLabels } from "./controls/ShortcutsSheet";
 import type { ReaderMessages, ReaderSettings } from "./settings/types";
@@ -163,6 +163,9 @@ export interface ReaderLabels {
   settings?: SettingsPanelLabels;
 }
 
+/** Click event passed to host toolbar actions; call `preventDefault` to route in-app. */
+export type ReaderHostActionEvent = MouseEvent<HTMLButtonElement | HTMLAnchorElement>;
+
 /**
  * Props accepted by the `<Reader>` component.
  *
@@ -202,10 +205,14 @@ export interface ReaderProps {
    */
   onPageChange?: (page: number, chapter: ReaderChapter) => void;
   onChapterRequest?: (chapter: ChapterRef, direction: "prev" | "next") => void;
-  /** Adds a home button to the toolbar rail; omitted hides it. */
-  onHome?: () => void;
-  /** Adds a book-details button to the toolbar rail; omitted hides it. */
-  onBook?: () => void;
+  /** Adds a home action to the toolbar rail; omitted with `homeHref` hides it. */
+  onHome?: (event: ReaderHostActionEvent) => void;
+  /** Adds a home link to the toolbar rail; omitted with `onHome` hides it. */
+  homeHref?: string;
+  /** Adds a book-details action to the toolbar rail; omitted with `bookHref` hides it. */
+  onBook?: (event: ReaderHostActionEvent) => void;
+  /** Adds a book-details link to the toolbar rail; omitted with `onBook` hides it. */
+  bookHref?: string;
   onError?: (error: ReaderError) => void;
   onNotify?: (message: string, level: "info" | "success" | "error") => void;
   /** Colour theme; defaults to `"dark"`. */

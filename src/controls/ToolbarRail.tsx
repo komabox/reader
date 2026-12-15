@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import type { ReaderMessages } from "../settings/types";
+import type { ReaderHostActionEvent } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import {
   BookIcon,
@@ -22,10 +23,14 @@ export type ToolbarPanel = "settings" | "chapters" | "comments" | "shortcuts";
 
 /** Props for {@link ToolbarRail}. */
 export interface ToolbarRailProps {
-  /** Open the host's home surface; omitted hides the button. */
-  onHome?: (() => void) | undefined;
-  /** Open the host's book details; omitted hides the button. */
-  onBook?: (() => void) | undefined;
+  /** Open the host's home surface; omitted with `homeHref` hides the action. */
+  onHome?: ((event: ReaderHostActionEvent) => void) | undefined;
+  /** Link to the host's home surface; renders a link instead of a button. */
+  homeHref?: string | undefined;
+  /** Open the host's book details; omitted with `bookHref` hides the action. */
+  onBook?: ((event: ReaderHostActionEvent) => void) | undefined;
+  /** Link to the host's book details; renders a link instead of a button. */
+  bookHref?: string | undefined;
   /** Open a panel in the reader's shared panel layer. */
   onOpen?: ((panel: ToolbarPanel) => void) | undefined;
   /** Whether to render the comments button; defaults to `true`. */
@@ -52,6 +57,32 @@ export interface ToolbarRailProps {
   className?: string | undefined;
 }
 
+function HostAction({
+  href,
+  onAction,
+  label,
+  children,
+}: {
+  href: string | undefined;
+  onAction: ((event: ReaderHostActionEvent) => void) | undefined;
+  label: string;
+  children: ReactNode;
+}) {
+  if (href !== undefined) {
+    return (
+      <a className="kx-icon-button" href={href} aria-label={label} onClick={onAction}>
+        {children}
+      </a>
+    );
+  }
+  if (onAction === undefined) return null;
+  return (
+    <button type="button" className="kx-icon-button" aria-label={label} onClick={onAction}>
+      {children}
+    </button>
+  );
+}
+
 /**
  * Docked toolbar rail, top to bottom: host home and book actions, chapter list,
  * comments, fullscreen, auto-advance, settings, and the keyboard shortcut sheet.
@@ -67,7 +98,9 @@ export interface ToolbarRailProps {
  */
 export function ToolbarRail({
   onHome,
+  homeHref,
   onBook,
+  bookHref,
   onOpen,
   showComments = true,
   onFullscreen,
@@ -85,26 +118,12 @@ export function ToolbarRail({
       role="toolbar"
       aria-orientation="vertical"
     >
-      {onHome === undefined ? null : (
-        <button
-          type="button"
-          className="kx-icon-button"
-          aria-label={messages.home}
-          onClick={onHome}
-        >
-          <HomeIcon />
-        </button>
-      )}
-      {onBook === undefined ? null : (
-        <button
-          type="button"
-          className="kx-icon-button"
-          aria-label={messages.book}
-          onClick={onBook}
-        >
-          <BookIcon />
-        </button>
-      )}
+      <HostAction href={homeHref} onAction={onHome} label={messages.home}>
+        <HomeIcon />
+      </HostAction>
+      <HostAction href={bookHref} onAction={onBook} label={messages.book}>
+        <BookIcon />
+      </HostAction>
       <button
         type="button"
         className="kx-icon-button"
@@ -163,3 +182,5 @@ export function ToolbarRail({
     </div>
   );
 }
+
+export default ToolbarRail;

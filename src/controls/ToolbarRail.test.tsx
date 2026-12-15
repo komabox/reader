@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { MouseEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ToolbarRail } from "./ToolbarRail";
 
@@ -18,6 +19,41 @@ describe("ToolbarRail", () => {
     for (const name of ["Settings", "Chapters", "Comments", "Enter fullscreen"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
+  });
+
+  it("renders host destinations as links when hrefs are supplied", () => {
+    render(<ToolbarRail homeHref="/" bookHref="/books/1" />);
+
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Book details" })).toHaveAttribute("href", "/books/1");
+    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Book details" })).not.toBeInTheDocument();
+  });
+
+  it("renders host callbacks as buttons when no href is supplied", () => {
+    const onHome = vi.fn();
+    const onBook = vi.fn();
+    render(<ToolbarRail onHome={onHome} onBook={onBook} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    fireEvent.click(screen.getByRole("button", { name: "Book details" }));
+
+    expect(onHome).toHaveBeenCalledTimes(1);
+    expect(onBook).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes link click events to host callbacks so routers can intercept navigation", () => {
+    let prevented = false;
+    const onHome = vi.fn((event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
+      event.preventDefault();
+      prevented = event.defaultPrevented;
+    });
+    render(<ToolbarRail homeHref="/" onHome={onHome} />);
+
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+
+    expect(onHome).toHaveBeenCalledTimes(1);
+    expect(prevented).toBe(true);
   });
 
   it("hides the comments button when showComments is false", () => {

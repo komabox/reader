@@ -197,3 +197,5 @@ export function ShortcutsSheet({
     </div>
   );
 }
+
+export default ShortcutsSheet;

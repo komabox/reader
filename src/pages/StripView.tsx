@@ -441,3 +441,5 @@ export function StripView({
     </div>
   );
 }
+
+export default StripView;

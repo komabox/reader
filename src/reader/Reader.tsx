@@ -81,40 +81,16 @@ function isReaderFullscreen(root: HTMLElement | null): boolean {
 // them when a panel opens or the final page is reached. The chunk keeps its
 // dialog role in a stable fallback shell, so focus trapping and modal
 // semantics exist from the first frame while the panel loads.
-const LazySettingsPanel = lazy(async () => {
-  const module = await import("../controls/SettingsPanel");
-  return { default: module.SettingsPanel };
-});
-const LazyChapterPanel = lazy(async () => {
-  const module = await import("../controls/ChapterPanel");
-  return { default: module.ChapterPanel };
-});
-const LazyShortcutsSheet = lazy(async () => {
-  const module = await import("../controls/ShortcutsSheet");
-  return { default: module.ShortcutsSheet };
-});
-const LazyEndCard = lazy(async () => {
-  const module = await import("../controls/EndCard");
-  return { default: module.EndCard };
-});
-const LazyToolbarRail = lazy(async () => {
-  const module = await import("../controls/ToolbarRail");
-  return { default: module.ToolbarRail };
-});
-const LazyProgressBar = lazy(async () => {
-  const module = await import("../controls/ProgressBar");
-  return { default: module.ProgressBar };
-});
-const LazyChapterSelector = lazy(async () => {
-  const module = await import("../controls/ChapterSelector");
-  return { default: module.ChapterSelector };
-});
+const LazySettingsPanel = lazy(() => import("../controls/SettingsPanel"));
+const LazyChapterPanel = lazy(() => import("../controls/ChapterPanel"));
+const LazyShortcutsSheet = lazy(() => import("../controls/ShortcutsSheet"));
+const LazyEndCard = lazy(() => import("../controls/EndCard"));
+const LazyToolbarRail = lazy(() => import("../controls/ToolbarRail"));
+const LazyProgressBar = lazy(() => import("../controls/ProgressBar"));
+const LazyChapterSelector = lazy(() => import("../controls/ChapterSelector"));
 // The long-strip layout is only used in strip mode. Loading it on demand keeps
 // paged mode, the default, from paying for a second layout in the entry budget.
-const LazyStripView = lazy(async () => {
-  const module = await import("../pages/StripView");
-  return { default: module.StripView };
-});
+const LazyStripView = lazy(() => import("../pages/StripView"));
 
 /**
  * Top-level reader shell: loads the chapter, derives spreads, tracks page
@@ -493,8 +469,9 @@ export function Reader(props: ReaderProps) {
 
   const theme = props.theme ?? "dark";
   const onChapterRequest = props.onChapterRequest;
-  const hasHeader = props.slots?.header !== undefined && props.slots?.header !== null;
-  const hasComments = props.slots?.comments !== undefined && props.slots?.comments !== null;
+  const slots = props.slots;
+  const hasHeader = slots?.header !== undefined && slots?.header !== null;
+  const hasComments = slots?.comments !== undefined && slots?.comments !== null;
   // The rail and chapter selector are part of the visible chrome; only the
   // chrome toggle hides them, and they never pop out on their own.
   const prevChapter = chapter?.prev ?? null;
@@ -905,7 +882,7 @@ export function Reader(props: ReaderProps) {
             <CloseIcon />
           </button>
         </div>
-        <div className="kx-panel__body">{props.slots?.comments ?? null}</div>
+        <div className="kx-panel__body">{slots?.comments ?? null}</div>
       </div>
     ) : panel === "shortcuts" ? (
       <LazyPanel
@@ -1009,7 +986,7 @@ export function Reader(props: ReaderProps) {
             ) : null}
 
             {readyChapter !== null && pagesChapter === null
-              ? (props.slots?.empty ?? <p className="kx-reader__empty">{messages.emptyChapter}</p>)
+              ? (slots?.empty ?? <p className="kx-reader__empty">{messages.emptyChapter}</p>)
               : null}
 
             {waitingForTransfer ? (
@@ -1028,7 +1005,7 @@ export function Reader(props: ReaderProps) {
                     onPrev={handleEndCardPrev}
                     onNext={handleEndCardNext}
                     onDismiss={() => turn("prev")}
-                    endCard={props.slots?.endCard}
+                    endCard={slots?.endCard}
                   />
                 </ChunkErrorBoundary>
               </Suspense>
@@ -1055,7 +1032,7 @@ export function Reader(props: ReaderProps) {
 
       <Chrome
         visible={chromeVisible}
-        header={props.slots?.header}
+        header={slots?.header}
         toolbar={
           <ChunkErrorBoundary fallback={null}>
             <Suspense fallback={null}>
@@ -1063,14 +1040,16 @@ export function Reader(props: ReaderProps) {
                 className={hasHeader ? "kx-toolbar-rail--below-header" : undefined}
                 messages={messages}
                 onHome={props.onHome}
+                homeHref={props.homeHref}
                 onBook={props.onBook}
+                bookHref={props.bookHref}
                 onOpen={openPanel}
                 showComments={hasComments}
                 onFullscreen={handleToggleFullscreen}
                 fullscreen={fullscreen}
                 playing={autoPlaying}
                 onTogglePlay={toggleAuto}
-                extra={props.slots?.toolbarExtra}
+                extra={slots?.toolbarExtra}
               />
             </Suspense>
           </ChunkErrorBoundary>

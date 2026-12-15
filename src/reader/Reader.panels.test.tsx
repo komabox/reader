@@ -193,6 +193,14 @@ describe("Reader panels", () => {
     expect(screen.queryByRole("dialog", { name: "Comments" })).not.toBeInTheDocument();
   });
 
+  it("renders supplied home and book destinations as toolbar links", async () => {
+    render(<Reader source={makeSource()} storage={null} homeHref="/" bookHref="/books/1" />);
+    await screen.findByAltText("page-1.jpg");
+
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Book details" })).toHaveAttribute("href", "/books/1");
+  });
+
   it("offers a toolbar comments button when the host supplies a slot", async () => {
     render(
       <Reader source={makeSource()} storage={null} slots={{ comments: <p>Host discussion</p> }} />,

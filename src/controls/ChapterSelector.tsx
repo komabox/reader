@@ -87,3 +87,5 @@ export function ChapterSelector({
     </div>
   );
 }
+
+export default ChapterSelector;
