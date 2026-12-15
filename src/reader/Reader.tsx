@@ -77,6 +77,19 @@ function isReaderFullscreen(root: HTMLElement | null): boolean {
   return element === root || root.contains(element);
 }
 
+function chapterLabelFor(chapter: ChapterRef, messages: ReaderMessages): string {
+  if (chapter.name !== undefined && chapter.name.length > 0) {
+    if (chapter.number !== undefined && String(chapter.number).length > 0) {
+      return formatMessage(messages.chapterLabel, {
+        number: String(chapter.number),
+        name: chapter.name,
+      });
+    }
+    return chapter.name;
+  }
+  return chapter.number !== undefined ? String(chapter.number) : chapter.id;
+}
+
 // Optional panels and the end card are code-split so the entry only pays for
 // them when a panel opens or the final page is reached. The chunk keeps its
 // dialog role in a stable fallback shell, so focus trapping and modal
@@ -284,6 +297,7 @@ export function Reader(props: ReaderProps) {
   // paged view's load effects.
   const sourceRef = useRef(props.source);
   sourceRef.current = props.source;
+  const requestedChapterRef = useRef<ChapterRef | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const visiblePageRef = useRef<number | null>(null);
   const stripScrollChapterRef = useRef<string | null>(null);
@@ -476,21 +490,19 @@ export function Reader(props: ReaderProps) {
   // chrome toggle hides them, and they never pop out on their own.
   const prevChapter = chapter?.prev ?? null;
   const nextChapter = chapter?.next ?? null;
+  const loadingChapter =
+    loading && requestedChapterRef.current?.id === chapterId ? requestedChapterRef.current : null;
   const chapterLabel =
-    chapter === null
-      ? ""
-      : chapter.name !== undefined && chapter.name.length > 0
-        ? chapter.number !== undefined && String(chapter.number).length > 0
-          ? formatMessage(messages.chapterLabel, {
-              number: String(chapter.number),
-              name: chapter.name,
-            })
-          : chapter.name
-        : chapter.number !== undefined
-          ? String(chapter.number)
-          : chapter.id;
+    chapter !== null
+      ? chapterLabelFor(chapter, messages)
+      : loading
+        ? loadingChapter !== null
+          ? chapterLabelFor(loadingChapter, messages)
+          : messages.loading
+        : "";
   const requestChapter = useCallback(
     (ref: ChapterRef, direction: "prev" | "next") => {
+      requestedChapterRef.current = ref;
       onChapterRequest?.(ref, direction);
     },
     [onChapterRequest],
@@ -1055,7 +1067,7 @@ export function Reader(props: ReaderProps) {
           </ChunkErrorBoundary>
         }
       >
-        {chapter === null ? null : (
+        {chapter !== null || loading ? (
           <ChunkErrorBoundary fallback={null}>
             <Suspense fallback={null}>
               <LazyChapterSelector
@@ -1068,7 +1080,7 @@ export function Reader(props: ReaderProps) {
               />
             </Suspense>
           </ChunkErrorBoundary>
-        )}
+        ) : null}
         {panelOpen ? (
           <div className="kx-panel-layer" ref={panelLayerRef} tabIndex={-1}>
             <div className="kx-scrim" role="presentation" aria-hidden="true" onClick={closePanel} />

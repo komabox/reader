@@ -175,6 +175,54 @@ describe("Reader chapters", () => {
     expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
   });
 
+  it("shows the requested next chapter label in the selector while it loads", async () => {
+    let resolveNext: ((chapter: ReaderChapter) => void) | undefined;
+    const firstChapter = makeChapter({
+      id: "c1",
+      name: "Chapter 1",
+      next: { id: "c2", name: "Chapter 2" },
+    });
+    const loadChapter = vi.fn<ReaderSource["loadChapter"]>(({ chapterId }) =>
+      chapterId === "c2"
+        ? new Promise<ReaderChapter>((resolve) => {
+            resolveNext = resolve;
+          })
+        : Promise.resolve(firstChapter),
+    );
+    const onChapterRequest = vi.fn();
+    const source = makeSource({ loadChapter });
+
+    const { rerender } = render(
+      <Reader source={source} storage={null} chapterId="c1" onChapterRequest={onChapterRequest} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Next chapter" }));
+    expect(onChapterRequest).toHaveBeenCalledWith(firstChapter.next, "next");
+
+    rerender(
+      <Reader source={source} storage={null} chapterId="c2" onChapterRequest={onChapterRequest} />,
+    );
+
+    const prev = await screen.findByRole("button", { name: "Previous chapter" });
+    const selector = prev.closest(".kx-chapter-selector");
+    if (selector === null) throw new Error("chapter selector not rendered");
+    expect(within(selector as HTMLElement).getByText("Chapter 2")).toBeInTheDocument();
+    expect(prev).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next chapter" })).toBeDisabled();
+
+    await act(async () => {
+      resolveNext?.(
+        makeChapter({ id: "c2", name: "Chapter 2", prev: { id: "c1", name: "Chapter 1" } }),
+      );
+      await Promise.resolve();
+    });
+
+    await screen.findByAltText("page-1.jpg");
+    expect(selector).toHaveTextContent("Chapter 2");
+    expect(screen.getByRole("button", { name: "Previous chapter" })).toBeEnabled();
+  });
+
   it("labels the chapter selector with the chapter number and name", async () => {
     const chapter = makeChapter({ number: 1, name: "Ichi" });
     const source = makeSource({ loadChapter: vi.fn(async () => chapter) });
