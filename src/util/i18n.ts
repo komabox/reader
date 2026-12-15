@@ -48,6 +48,7 @@ export const DEFAULT_MESSAGES: ReaderMessages = {
   pause: "Pause",
   retryConnection: "Retry connection",
   rotationLockFailed: "Couldn't lock the screen orientation",
+  help: "Help",
   shortcuts: "Keyboard shortcuts",
   jumpToPage: "Jump to page {page}",
   emptyChapter: "This chapter has no pages",

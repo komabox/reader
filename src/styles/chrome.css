@@ -1179,6 +1179,55 @@
   border-radius: 50%;
 }
 
+/* Help dialog: two stacked sections, keyboard map and library About. */
+.kx-reader .kx-help-section + .kx-help-section {
+  margin-top: 20px;
+}
+
+.kx-reader .kx-help-section__title {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kx-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.kx-reader .kx-about {
+  display: grid;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+
+.kx-reader .kx-about p {
+  margin: 0;
+}
+
+.kx-reader .kx-about__meta {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 0.75rem;
+  color: var(--kx-muted);
+}
+
+.kx-reader .kx-about__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.kx-reader .kx-about__links a {
+  color: var(--kx-accent);
+  text-underline-offset: 2px;
+}
+
+.kx-reader .kx-help-note {
+  margin: 10px 0 0;
+  font-size: 0.75rem;
+  color: var(--kx-muted);
+}
+
 /* Shortcut sheet: compact three-column keymap. */
 .kx-reader .kx-shortcuts {
   width: 100%;

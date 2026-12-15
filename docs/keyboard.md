@@ -1,7 +1,6 @@
 # Keyboard shortcuts
 
-The reader listens for shortcuts on the window while it is mounted. The table below is the full keymap; the in-reader shortcut sheet (`?`, `H`, or the toolbar rail's help button) shows most of it but omits the long-strip `←`/`→` chapter shortcut.
-
+The reader listens for shortcuts on the window while it is mounted. The table below is the full keymap; the in-reader Help dialog (`?`, `H`, or the toolbar rail's help button) shows most of it under its Keyboard shortcuts section.
 | Context        | Keys                                                      | Action                                               |
 | -------------- | --------------------------------------------------------- | ---------------------------------------------------- |
 | Paged          | <kbd>←</kbd> <kbd>→</kbd>                                 | Previous or next page; the mapping swaps in RTL.     |
@@ -18,7 +17,7 @@ The reader listens for shortcuts on the window while it is mounted. The table be
 | All            | <kbd>S</kbd>                                              | Open reader settings.                                |
 | All            | <kbd>F</kbd>                                              | Enter or leave fullscreen.                           |
 | All            | <kbd>X</kbd>                                              | Hide or show the controls.                           |
-| All            | <kbd>?</kbd> <kbd>H</kbd>                                 | Open the keyboard shortcut sheet.                    |
+| All            | <kbd>?</kbd> <kbd>H</kbd>                                 | Open the Help dialog.                                |
 | All            | <kbd>Esc</kbd>                                            | Close a panel; exits this reader's fullscreen first. |
 
 ## Resolution rules
@@ -30,9 +29,9 @@ The reader listens for shortcuts on the window while it is mounted. The table be
 - While a panel is open only <kbd>Esc</kbd> resolves, so the panel can close without leaking shortcuts to the reader. The toolbar rail stays visible with the chrome; a middle double tap toggles the whole chrome overlay.
 - A held scroll key repeats immediately and always jumps instantly, even when `scrollStyle` is `"smooth"`. A single press follows `scrollStyle` unless the OS requests reduced motion.
 
-## Overriding the sheet copy
+## Overriding the Help dialog copy
 
-The shortcut sheet's table headings and row text live outside `ReaderMessages`. Override them with `labels.shortcuts`, keyed by stable row ids. Every field is additive.
+The Help dialog's table headings, row text, gesture note, and Komabox Reader section copy live outside `ReaderMessages`. Override them with `labels.shortcuts`, keyed by stable row ids. Every field is additive.
 
 ```tsx
 <Reader
@@ -44,6 +43,12 @@ The shortcut sheet's table headings and row text live outside `ReaderMessages`. 
         "open-settings": { context: "Partout", action: "Réglages" },
         "toggle-fullscreen": { action: "Plein écran" },
       },
+      about: {
+        heading: "À propos du lecteur",
+        versionLabel: "Version {version}",
+        docs: "Documentation",
+        repository: "GitHub",
+      },
     },
   }}
 />
@@ -51,4 +56,4 @@ The shortcut sheet's table headings and row text live outside `ReaderMessages`. 
 
 Row ids: `strip-scroll-keys`, `strip-space`, `strip-jump`, `paged-turn`, `paged-space`, `paged-toggle-offset`, `chapter-prev-next`, `auto-play`, `open-chapters`, `open-comments`, `open-settings`, `toggle-fullscreen`, `toggle-chrome`, `open-shortcuts`, `close-panel`.
 
-To rename the sheet's title or close button, use `messages.shortcuts` and `messages.close`. Other reader copy is listed in [api.md](api.md#readermessages).
+To rename the dialog title, its shortcuts section heading, or the close button, use `messages.help`, `messages.shortcuts`, and `messages.close`. Other reader copy is listed in [api.md](api.md#readermessages).

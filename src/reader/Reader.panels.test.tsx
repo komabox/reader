@@ -175,7 +175,7 @@ describe("Reader panels", () => {
     const dialog = screen.getByRole("dialog", { name: "Help" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("region", { name: "Keyboard shortcuts" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("region", { name: "About" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("region", { name: "Komabox Reader" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();

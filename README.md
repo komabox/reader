@@ -74,7 +74,7 @@ interface ReaderSource {
 
 A runnable third-party consumer lives in [`examples/basic`](examples/basic). Run `pnpm dev` from the repo root to view it with hot reload for both the example and the library source.
 
-Copy that lives outside `ReaderMessages` is overridable through `labels`: the shortcut sheet (`labels.shortcuts`) and the settings panel's schema labels (`labels.settings`). See [the API reference](docs/api.md#copy-labels-and-slots).
+Copy that lives outside `ReaderMessages` is overridable through `labels`: the Help dialog (`labels.shortcuts`) and the settings panel's schema labels (`labels.settings`). See [the API reference](docs/api.md#copy-labels-and-slots).
 
 ## Website
 

@@ -16,7 +16,7 @@ describe("ToolbarRail", () => {
   it("gives every built-in button an accessible name", () => {
     render(<ToolbarRail />);
 
-    for (const name of ["Settings", "Chapters", "Comments", "Enter fullscreen"]) {
+    for (const name of ["Settings", "Chapters", "Comments", "Enter fullscreen", "Help"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
   });
@@ -70,10 +70,12 @@ describe("ToolbarRail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     fireEvent.click(screen.getByRole("button", { name: "Chapters" }));
     fireEvent.click(screen.getByRole("button", { name: "Comments" }));
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
 
     expect(onOpen).toHaveBeenNthCalledWith(1, "settings");
     expect(onOpen).toHaveBeenNthCalledWith(2, "chapters");
     expect(onOpen).toHaveBeenNthCalledWith(3, "comments");
+    expect(onOpen).toHaveBeenNthCalledWith(4, "shortcuts");
   });
 
   it("renders an optional play/pause control", () => {

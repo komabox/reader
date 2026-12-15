@@ -85,7 +85,7 @@ function HostAction({
 
 /**
  * Docked toolbar rail, top to bottom: host home and book actions, chapter list,
- * comments, fullscreen, auto-advance, settings, and the keyboard shortcut sheet.
+ * comments, fullscreen, auto-advance, settings, and Help.
  *
  * @example
  * ```tsx
@@ -173,7 +173,7 @@ export function ToolbarRail({
       <button
         type="button"
         className="kx-icon-button"
-        aria-label={messages.shortcuts}
+        aria-label={messages.help}
         onClick={() => onOpen?.("shortcuts")}
       >
         <HelpIcon />

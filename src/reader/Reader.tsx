@@ -899,7 +899,7 @@ export function Reader(props: ReaderProps) {
     ) : panel === "shortcuts" ? (
       <LazyPanel
         layerRef={panelLayerRef}
-        label={messages.shortcuts}
+        label={messages.help}
         closeLabel={messages.close}
         onClose={closePanel}
       >

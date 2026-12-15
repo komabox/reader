@@ -49,7 +49,7 @@ import "komabox-reader/styles.css";
 | `onNotify`         | `(message: string, level: "info" \| "success" \| "error") => void` | —                              | Declared in the public type; the reader does not emit notifications yet.                                                                                                         |
 | `theme`            | `"dark" \| "light"`                                                | `"dark"`                       | Sets `data-theme` on the root.                                                                                                                                                   |
 | `messages`         | `Partial<ReaderMessages>`                                          | English defaults               | User-visible copy, merged over the defaults.                                                                                                                                     |
-| `labels`           | `ReaderLabels`                                                     | —                              | Overrides for copy outside `ReaderMessages`: the shortcuts sheet and the settings panel schema labels.                                                                           |
+| `labels`           | `ReaderLabels`                                                     | —                              | Overrides for copy outside `ReaderMessages`: the Help dialog and the settings panel schema labels.                                                                               |
 | `slots`            | `ReaderSlots`                                                      | —                              | Host-rendered extension points.                                                                                                                                                  |
 | `className`        | `string`                                                           | —                              | Appended to `kx-reader`.                                                                                                                                                         |
 | `style`            | `CSSProperties`                                                    | —                              | Merged last onto the root, so it wins over computed variables.                                                                                                                   |
@@ -215,13 +215,14 @@ Every string is host-overridable via `messages`. Templates use `{page}`, `{total
 | `play` / `pause`                        | `"Play"` / `"Pause"`                       |
 | `retryConnection`                       | `"Retry connection"`                       |
 | `rotationLockFailed`                    | `"Couldn't lock the screen orientation"`   |
+| `help`                                  | `"Help"`                                   |
 | `shortcuts`                             | `"Keyboard shortcuts"`                     |
 | `jumpToPage`                            | `"Jump to page {page}"`                    |
 | `emptyChapter`                          | `"This chapter has no pages"`              |
 
 ### `ReaderLabels`
 
-`labels.shortcuts` covers the shortcut sheet, with `headings` (`context`, `keys`, `action`) and `rows` keyed by the stable row ids listed in [keyboard.md](keyboard.md). `labels.settings` covers the settings panel through three structural maps: `groups` keyed by `SettingGroup` (`"Layout"`, `"Auto scroll"`, `"Controls"`), `fields` keyed by the setting dot path (such as `"mode"` or `"autoScroll.speed"`), and `options` keyed by choice value (such as `"double"`). Omitted entries keep the English defaults.
+`labels.shortcuts` covers the Help dialog: the keyboard shortcuts table's `headings` (`context`, `keys`, `action`), `rows` keyed by the stable row ids listed in [keyboard.md](keyboard.md), `note` for the gesture hint under the table, and `about` for the Komabox Reader section (`heading`, `versionLabel`, `license`, `docs`, `repository`). `versionLabel` is a template such as `"Version {version}"`. `labels.settings` covers the settings panel through three structural maps: `groups` keyed by `SettingGroup` (`"Layout"`, `"Auto scroll"`, `"Controls"`), `fields` keyed by the setting dot path (such as `"mode"` or `"autoScroll.speed"`), and `options` keyed by choice value (such as `"double"`). Omitted entries keep the English defaults.
 
 ```tsx
 <Reader
@@ -255,7 +256,7 @@ The root is `.kx-reader` with `role="region"`, `aria-label={messages.readerRegio
 - `data-direction="ltr" | "rtl"`
 - `data-chrome="visible" | "hidden"`
 - `data-progress="left" | "top" | "right" | "bottom" | "off"`
-- `data-panel="settings" | "chapters" | "comments" | "shortcuts"`
+- `data-panel="settings" | "chapters" | "comments" | "shortcuts"` (the `"shortcuts"` panel renders the Help dialog)
 - `data-fullscreen="true"` when this reader owns fullscreen (native or fallback)
 - `data-fullscreen-fallback="true"` when fullscreen is simulated with a fixed
   viewport layer because the browser lacks `Element.requestFullscreen` (iPhone)

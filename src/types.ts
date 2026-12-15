@@ -157,7 +157,7 @@ export interface ReaderStorage {
  * ```
  */
 export interface ReaderLabels {
-  /** Shortcuts sheet headings and row copy keyed by stable row id. */
+  /** Help dialog shortcut copy and Komabox Reader section copy. */
   shortcuts?: ShortcutsSheetLabels;
   /** Settings panel group, field and choice-option labels keyed by schema id. */
   settings?: SettingsPanelLabels;

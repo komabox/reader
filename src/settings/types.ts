@@ -267,6 +267,9 @@ export interface ReaderMessages {
   pause: string;
   retryConnection: string;
   rotationLockFailed: string;
+  /** Help dialog title and toolbar help-button accessible label. */
+  help: string;
+  /** Heading for the keyboard shortcuts section inside the Help dialog. */
   shortcuts: string;
   /** Template: `"Jump to page {page}"`. */
   jumpToPage: string;

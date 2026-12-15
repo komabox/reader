@@ -122,7 +122,7 @@ describe("Reader accessibility", () => {
     for (const [key, name] of [
       ["c", "Chapters"],
       ["m", "Comments"],
-      ["?", "Keyboard shortcuts"],
+      ["?", "Help"],
     ] as const) {
       fireEvent.keyDown(window, { key });
       const dialog = await screen.findByRole("dialog", { name });
@@ -277,9 +277,10 @@ describe("Reader accessibility", () => {
 
     fireEvent.keyDown(window, { key: "?" });
     await screen.findByRole("columnheader", { name: "Contexte" });
-    const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    const dialog = screen.getByRole("dialog", { name: "Help" });
     expect(within(dialog).getByText("Réglages")).toBeInTheDocument();
     expect(within(dialog).getByRole("columnheader", { name: "Action" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("region", { name: "Keyboard shortcuts" })).toBeInTheDocument();
   });
 
   it("does not create per-page live regions or alerts inside the reader", async () => {
