@@ -182,7 +182,9 @@ export function Reader(props: ReaderProps) {
   });
   const [chapterList, setChapterList] = useState<ChapterRef[]>([]);
   const [chapterListLoading, setChapterListLoading] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
+  const fullscreen = nativeFullscreen || fallbackFullscreen;
   const [rotationError, setRotationError] = useState<string | null>(null);
   // The strip layout arrives as a lazy chunk, so its scroll-positioning effects
   // have to wait until the `.kx-strip` container actually exists.
@@ -225,7 +227,11 @@ export function Reader(props: ReaderProps) {
   // A host video or another reader using fullscreen does not count for us.
   useEffect(() => {
     if (typeof document === "undefined") return undefined;
-    const sync = () => setFullscreen(isReaderFullscreen(rootRef.current));
+    const sync = () => {
+      const active = isReaderFullscreen(rootRef.current);
+      setNativeFullscreen(active);
+      if (active) setFallbackFullscreen(false);
+    };
     sync();
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
@@ -735,12 +741,25 @@ export function Reader(props: ReaderProps) {
     void (async () => {
       if (isReaderFullscreen(rootRef.current)) {
         await exitFullscreen();
-      } else if (rootRef.current !== null) {
-        await requestFullscreen(rootRef.current);
+        setNativeFullscreen(isReaderFullscreen(rootRef.current));
+        return;
       }
-      setFullscreen(isReaderFullscreen(rootRef.current));
+      if (fallbackFullscreen) {
+        setFallbackFullscreen(false);
+        return;
+      }
+      if (rootRef.current === null) return;
+      const accepted = await requestFullscreen(rootRef.current);
+      if (accepted) {
+        setNativeFullscreen(isReaderFullscreen(rootRef.current));
+      } else {
+        // iPhone WebKit (Safari and every iOS browser) does not implement
+        // Element.requestFullscreen for arbitrary elements. Fall back to a
+        // fixed, viewport-filling layer so the control still does something.
+        setFallbackFullscreen(true);
+      }
     })();
-  }, []);
+  }, [fallbackFullscreen]);
 
   const handleAction = useCallback(
     (action: ReaderAction, meta: { repeat: boolean }) => {
@@ -776,6 +795,10 @@ export function Reader(props: ReaderProps) {
             void exitFullscreen();
             break;
           }
+          if (fallbackFullscreen) {
+            setFallbackFullscreen(false);
+            break;
+          }
           closePanel();
           break;
         case "openPanel":
@@ -794,6 +817,7 @@ export function Reader(props: ReaderProps) {
     },
     [
       closePanel,
+      fallbackFullscreen,
       handleNextChapter,
       handlePrevChapter,
       handleToggleFullscreen,
@@ -910,6 +934,7 @@ export function Reader(props: ReaderProps) {
       data-chrome={chromeVisible ? "visible" : "hidden"}
       data-panel={panel ?? undefined}
       data-fullscreen={fullscreen ? "true" : undefined}
+      data-fullscreen-fallback={fallbackFullscreen ? "true" : undefined}
       data-reduced-motion={prefersReducedMotion ? "true" : undefined}
       role="region"
       aria-label={messages.readerRegion}

@@ -237,6 +237,45 @@ describe("Reader panels", () => {
     );
   });
 
+  it("falls back to a viewport fullscreen mode when native fullscreen is unsupported", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const root = readerRoot(container);
+
+    const button = await screen.findByRole("button", { name: "Enter fullscreen" });
+    fireEvent.click(button);
+
+    await waitFor(() => expect(root).toHaveAttribute("data-fullscreen", "true"));
+    expect(root).toHaveAttribute("data-fullscreen-fallback", "true");
+    expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Exit fullscreen" }));
+
+    await waitFor(() => expect(root).not.toHaveAttribute("data-fullscreen"));
+    expect(root).not.toHaveAttribute("data-fullscreen-fallback");
+    expect(screen.getByRole("button", { name: "Enter fullscreen" })).toBeInTheDocument();
+  });
+
+  it("exits the fallback fullscreen mode on Escape", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+    const root = readerRoot(container);
+
+    fireEvent.keyDown(window, { key: "f" });
+    await waitFor(() => expect(root).toHaveAttribute("data-fullscreen", "true"));
+
+    const escapeEvent = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(window, escapeEvent);
+
+    expect(escapeEvent.defaultPrevented).toBe(true);
+    expect(exitFullscreenMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(root).not.toHaveAttribute("data-fullscreen"));
+  });
+
   it("toggles fullscreen with F and updates the tracked state", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");

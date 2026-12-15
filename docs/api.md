@@ -251,7 +251,9 @@ The root is `.kx-reader` with `role="region"`, `aria-label={messages.readerRegio
 - `data-chrome="visible" | "hidden"`
 - `data-progress="left" | "top" | "right" | "bottom" | "off"`
 - `data-panel="settings" | "chapters" | "comments" | "shortcuts"`
-- `data-fullscreen="true"` when this reader owns fullscreen
+- `data-fullscreen="true"` when this reader owns fullscreen (native or fallback)
+- `data-fullscreen-fallback="true"` when fullscreen is simulated with a fixed
+  viewport layer because the browser lacks `Element.requestFullscreen` (iPhone)
 - `data-reduced-motion="true"` when the OS asks for reduced motion
 
 While a paged turn slides, the outgoing spread carries `data-transition="out-next" | "out-prev"` until the animation settles. The incoming spread is the active one. During a drag, `.kx-paged` carries `data-drag="next" | "prev" | "edge"`; the current spread follows the `--kx-drag-current` CSS variable and the adjacent preview is marked `data-neighbor="prev" | "next"`.

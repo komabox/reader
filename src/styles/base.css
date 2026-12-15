@@ -21,6 +21,18 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Pseudo-fullscreen fallback for browsers without Element.requestFullscreen
+   (iPhone WebKit). Fill the viewport above the host page and stay scoped to
+   the reader root. */
+.kx-reader[data-fullscreen-fallback="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  width: auto;
+  height: auto;
+  background: var(--kx-bg);
+}
+
 .kx-reader button,
 .kx-reader input,
 .kx-reader select,

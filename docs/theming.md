@@ -108,7 +108,7 @@ Use the root data attributes for conditional styling without extra props:
 }
 ```
 
-Available attributes: `data-theme`, `data-mode`, `data-direction`, `data-chrome`, `data-progress`, `data-panel`, `data-fullscreen`, and `data-reduced-motion`. The reader already honours `prefers-reduced-motion` by disabling transitions and smooth scrolling.
+Available attributes: `data-theme`, `data-mode`, `data-direction`, `data-chrome`, `data-progress`, `data-panel`, `data-fullscreen`, `data-fullscreen-fallback`, and `data-reduced-motion`. The reader already honours `prefers-reduced-motion` by disabling transitions and smooth scrolling.
 
 ## Accessibility notes
 
