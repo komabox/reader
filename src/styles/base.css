@@ -64,6 +64,32 @@
   text-align: center;
 }
 
+.kx-reader .kx-reader__loading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  padding: 24px;
+  color: var(--kx-muted);
+  text-align: center;
+}
+
+.kx-reader .kx-reader__loading::before {
+  content: "";
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--kx-border);
+  border-top-color: var(--kx-accent);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kx-reader .kx-reader__loading::before {
+    animation: kx-spin 800ms linear infinite;
+  }
+}
+
 .kx-reader .kx-sr-only {
   position: absolute;
   width: 1px;

@@ -191,6 +191,7 @@ Every string is host-overridable via `messages`. Templates use `{page}`, `{total
 | --------------------------------------- | ------------------------------------------ |
 | `readerRegion`                          | `"Comic reader"`                           |
 | `pageOf`                                | `"Page {page} of {total}"`                 |
+| `loading`                               | `"Loading chapter…"`                       |
 | `loadingPage`                           | `"Loading page {page}"`                    |
 | `pageFailed`                            | `"Page {page} couldn't load"`              |
 | `pageStalled`                           | `"Page {page} is taking too long"`         |

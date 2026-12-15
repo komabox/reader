@@ -38,6 +38,31 @@ describe("Reader loading", () => {
     expect(root).toHaveAttribute("data-progress", "left");
   });
 
+  it("shows a loading status while the chapter request is pending", async () => {
+    let resolveChapter: ((chapter: ReaderChapter) => void) | undefined;
+    const loadChapter = vi.fn<ReaderSource["loadChapter"]>(
+      () =>
+        new Promise<ReaderChapter>((resolve) => {
+          resolveChapter = resolve;
+        }),
+    );
+    const source = makeSource({ loadChapter });
+    const { container } = render(<Reader source={source} storage={null} />);
+
+    const root = readerRoot(container);
+    expect(root).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading chapter…");
+
+    await act(async () => {
+      resolveChapter?.(makeChapter());
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByAltText("page-1.jpg")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(root).toHaveAttribute("aria-busy", "false");
+  });
+
   it("does not reload the chapter when an inline source identity changes", async () => {
     const source = makeSource();
     const { rerender } = render(<Reader source={source} storage={null} />);

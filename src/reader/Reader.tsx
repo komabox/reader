@@ -329,8 +329,8 @@ export function Reader(props: ReaderProps) {
     onVisiblePage(pageIndex);
   };
 
-  const chapterReady = chapter !== null && chapter.ready !== false;
-  const hasPages = chapter !== null && chapter.pages.length > 0;
+  const readyChapter = chapter !== null && chapter.ready !== false ? chapter : null;
+  const pagesChapter = readyChapter !== null && readyChapter.pages.length > 0 ? readyChapter : null;
 
   // Auto-advance never turns past the final spread; returning false lets the
   // hook stop itself instead of looping on the end of a chapter.
@@ -344,7 +344,7 @@ export function Reader(props: ReaderProps) {
   const { playing: autoPlaying, toggle: toggleAuto } = useAutoAdvance({
     settings,
     scrollRef,
-    enabled: chapterReady && hasPages,
+    enabled: pagesChapter !== null,
     onPageTurn: handleAutoPageTurn,
   });
 
@@ -944,94 +944,97 @@ export function Reader(props: ReaderProps) {
     >
       {announcer}
       <div className="kx-stage">
-        {chapterError === null ? null : (
+        {chapterError !== null ? (
           <div className="kx-error" role="alert">
             <p className="kx-error__message">{chapterError.message}</p>
             <button type="button" className="kx-button kx-button--primary" onClick={retryChapter}>
               {messages.retry}
             </button>
           </div>
-        )}
+        ) : (
+          <>
+            {loading ? (
+              <p className="kx-reader__loading" role="status">
+                {messages.loading}
+              </p>
+            ) : null}
 
-        {chapterError === null && chapterReady && hasPages && chapter !== null ? (
-          settings.mode === "strip" ? (
-            <ChunkErrorBoundary fallback={null}>
-              <Suspense fallback={null}>
-                <LazyStripView
-                  chapter={chapter}
-                  pages={chapter.pages}
+            {pagesChapter !== null ? (
+              settings.mode === "strip" ? (
+                <ChunkErrorBoundary fallback={null}>
+                  <Suspense fallback={null}>
+                    <LazyStripView
+                      chapter={pagesChapter}
+                      pages={pagesChapter.pages}
+                      settings={settings}
+                      messages={messages}
+                      pageStates={pageStates}
+                      attempts={attempts}
+                      onVisiblePage={handleVisiblePage}
+                      onPageLoad={onPageLoad}
+                      onPageError={onPageError}
+                      onPageRetry={onPageRetry}
+                      onPageStart={onPageStart}
+                      resolveUrl={resolveUrl}
+                      fetchPage={fetchPage}
+                      scrollRef={scrollRef}
+                      pointerHandlers={pointerHandlers}
+                      onReady={handleStripReady}
+                    />
+                  </Suspense>
+                </ChunkErrorBoundary>
+              ) : (
+                <PagedView
+                  chapter={pagesChapter}
+                  spreads={spreads}
+                  spreadIndex={spreadIndex}
                   settings={settings}
                   messages={messages}
+                  mountWindow={props.mountWindow ?? 2}
                   pageStates={pageStates}
                   attempts={attempts}
-                  onVisiblePage={handleVisiblePage}
                   onPageLoad={onPageLoad}
                   onPageError={onPageError}
                   onPageRetry={onPageRetry}
                   onPageStart={onPageStart}
+                  sizes={sizes}
+                  onSize={onSize}
                   resolveUrl={resolveUrl}
                   fetchPage={fetchPage}
-                  scrollRef={scrollRef}
-                  pointerHandlers={pointerHandlers}
-                  onReady={handleStripReady}
+                  onSwipe={handleSwipe}
+                  animateTurns={settings.pageTurnAnimation && !prefersReducedMotion}
+                  onTapZone={handleTapZone}
                 />
+              )
+            ) : null}
+
+            {readyChapter !== null && pagesChapter === null
+              ? (props.slots?.empty ?? <p className="kx-reader__empty">{messages.emptyChapter}</p>)
+              : null}
+
+            {waitingForTransfer ? (
+              <TransferBanner transfer={chapter?.transfer} messages={messages} />
+            ) : null}
+
+            {pagesChapter !== null && endCardOpen && spreadIndex === spreads.length - 1 ? (
+              <Suspense fallback={null}>
+                <ChunkErrorBoundary fallback={null}>
+                  {/* Closing the card steps back from the virtual end step. */}
+                  <LazyEndCard
+                    chapter={pagesChapter}
+                    currentPage={pageCount - 1}
+                    pageCount={pageCount}
+                    messages={messages}
+                    onPrev={handleEndCardPrev}
+                    onNext={handleEndCardNext}
+                    onDismiss={() => turn("prev")}
+                    endCard={props.slots?.endCard}
+                  />
+                </ChunkErrorBoundary>
               </Suspense>
-            </ChunkErrorBoundary>
-          ) : (
-            <PagedView
-              chapter={chapter}
-              spreads={spreads}
-              spreadIndex={spreadIndex}
-              settings={settings}
-              messages={messages}
-              mountWindow={props.mountWindow ?? 2}
-              pageStates={pageStates}
-              attempts={attempts}
-              onPageLoad={onPageLoad}
-              onPageError={onPageError}
-              onPageRetry={onPageRetry}
-              onPageStart={onPageStart}
-              sizes={sizes}
-              onSize={onSize}
-              resolveUrl={resolveUrl}
-              fetchPage={fetchPage}
-              onSwipe={handleSwipe}
-              animateTurns={settings.pageTurnAnimation && !prefersReducedMotion}
-              onTapZone={handleTapZone}
-            />
-          )
-        ) : null}
-
-        {chapterError === null && chapterReady && !hasPages
-          ? (props.slots?.empty ?? <p className="kx-reader__empty">{messages.emptyChapter}</p>)
-          : null}
-
-        {chapterError === null && waitingForTransfer ? (
-          <TransferBanner transfer={chapter.transfer} messages={messages} />
-        ) : null}
-
-        {chapterError === null &&
-        chapterReady &&
-        hasPages &&
-        chapter !== null &&
-        endCardOpen &&
-        spreadIndex === spreads.length - 1 ? (
-          <Suspense fallback={null}>
-            <ChunkErrorBoundary fallback={null}>
-              {/* Closing the card steps back from the virtual end step. */}
-              <LazyEndCard
-                chapter={chapter}
-                currentPage={pageCount - 1}
-                pageCount={pageCount}
-                messages={messages}
-                onPrev={handleEndCardPrev}
-                onNext={handleEndCardNext}
-                onDismiss={() => turn("prev")}
-                endCard={props.slots?.endCard}
-              />
-            </ChunkErrorBoundary>
-          </Suspense>
-        ) : null}
+            ) : null}
+          </>
+        )}
       </div>
 
       {/* The progress track lives outside Chrome so auto-hiding the header and

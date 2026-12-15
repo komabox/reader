@@ -17,6 +17,7 @@ import type { ReaderMessages } from "../settings/types";
 export const DEFAULT_MESSAGES: ReaderMessages = {
   readerRegion: "Comic reader",
   pageOf: "Page {page} of {total}",
+  loading: "Loading chapter…",
   loadingPage: "Loading page {page}",
   pageFailed: "Page {page} couldn't load",
   pageStalled: "Page {page} is taking too long",

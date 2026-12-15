@@ -222,6 +222,8 @@ export interface ReaderMessages {
   readerRegion: string;
   /** Template: `"Page {page} of {total}"`. */
   pageOf: string;
+  /** Status copy while the chapter request is pending. */
+  loading: string;
   /** Template: `"Loading page {page}"`. */
   loadingPage: string;
   /** Template: `"Page {page} couldn't load"`. */
