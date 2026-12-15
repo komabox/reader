@@ -8,7 +8,7 @@ import {
   readingPageForSpread,
   spreadIndexForPage,
 } from "../layout/spreads";
-import type { Spread } from "../layout/spreads";
+import type { PageSize, Spread } from "../layout/spreads";
 import { PageLoadTracker } from "../pages/pageState";
 import type { PageLoadState } from "../pages/pageState";
 import { defaultSettingsFor, SETTINGS_KEY } from "../settings/defaults";
@@ -22,6 +22,7 @@ import { formatMessage } from "../util/i18n";
 import { useDocumentVisibility, useOnlineStatus } from "../util/visibility";
 
 const EMPTY_PAGES: ReaderPage[] = [];
+const EMPTY_PAGE_SIZES: ReadonlyMap<number, PageSize> = new Map();
 const DEFAULT_WATCHDOG_MS = 10_000;
 const WATCHDOG_TICK_MS = 1000;
 
@@ -115,6 +116,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   chapterRef.current = chapter;
   const loadedChapterIdRef = useRef<string | null>(null);
   const lastEmittedRef = useRef<{ chapterId: string; page: number } | null>(null);
+  const lastActivePageRef = useRef<string | null>(null);
 
   // D11: host defaults layer over device defaults before storage is read.
   // Runs in an effect so localStorage is only touched on the client.
@@ -156,13 +158,22 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const pages = chapter?.pages ?? EMPTY_PAGES;
   const pageCount = pages.length;
 
+  const [measuredPages, setMeasuredPages] = useState<[string | null, Map<number, PageSize>]>(() => [
+    null,
+    new Map<number, PageSize>(),
+  ]);
+  const activePageSizes =
+    chapter !== null && measuredPages[0] === chapter.id ? measuredPages[1] : EMPTY_PAGE_SIZES;
+
   const landscapePages = useMemo(() => {
     const result = new Set<number>();
     for (const pageItem of pages) {
-      if (isLandscapePage(pageItem)) result.add(pageItem.index);
+      if (isLandscapePage(pageItem, activePageSizes.get(pageItem.index))) {
+        result.add(pageItem.index);
+      }
     }
     return result;
-  }, [pages]);
+  }, [pages, activePageSizes]);
 
   const spreads = useMemo(
     () =>
@@ -305,7 +316,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
       if (spreads.length === 0) return;
       // The end card is a virtual step after the final spread: forward from the
       // last spread opens it, and back returns to that spread.
-      if (endCardOpen) {
+      if (endCardOpen && spreadIndex === spreads.length - 1) {
         if (direction === "prev") setEndCardOpen(false);
         return;
       }
@@ -319,11 +330,12 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     [endCardOpen, jumpToSpread, spreadIndex, spreads.length],
   );
 
-  // Changing chapter or jumping to another spread dismisses the card.
-  // chapterKey and spreadIndex intentionally re-trigger the dismissal.
+  // Changing chapter, reading page or leaving the final spread dismisses the
+  // card. Index shifts from measured regroupings alone leave it open.
+  const atLastSpread = spreads.length > 0 && spreadIndex === spreads.length - 1;
   useEffect(() => {
     setEndCardOpen(false);
-  }, [chapterKey, spreadIndex]);
+  }, [chapterKey, currentReadingPage, atLastSpread]);
 
   // Emit for every actual reading-page change (turn, chapter/placeholder reset,
   // or controlled page update) while skipping the initial mount. Comparing
@@ -331,13 +343,14 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   useEffect(() => {
     if (chapter === null) return;
     const next = { chapterId: chapter.id, page: currentReadingPage };
+    const activeKey = `${chapter.id}:${clampedPage}`;
     const previous = lastEmittedRef.current;
-    if (previous === null) {
-      lastEmittedRef.current = next;
+    if (previous !== null && previous.chapterId === next.chapterId && previous.page === next.page) {
+      lastActivePageRef.current = activeKey;
       return;
     }
-    if (previous.chapterId === next.chapterId && previous.page === next.page) return;
     if (
+      previous !== null &&
       pagePropRef.current !== undefined &&
       previous.chapterId === chapter.id &&
       previous.page === internalReadingPage
@@ -345,9 +358,15 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
       // Controlled gesture emission is ahead of the page prop; wait for it.
       return;
     }
+    const regrouped =
+      previous !== null &&
+      previous.chapterId === chapter.id &&
+      lastActivePageRef.current === activeKey;
     lastEmittedRef.current = next;
+    lastActivePageRef.current = activeKey;
+    if (previous === null || regrouped) return;
     onPageChangeRef.current?.(currentReadingPage, chapter);
-  }, [chapter, currentReadingPage, internalReadingPage]);
+  }, [chapter, clampedPage, currentReadingPage, internalReadingPage]);
 
   const handlePageLoad = useCallback(
     (pageIndex: number) => {
@@ -355,6 +374,19 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     },
     [tracker],
   );
+
+  const handlePageSize = useCallback((chapterId: string, pageIndex: number, size: PageSize) => {
+    if (chapterRef.current?.id !== chapterId) return;
+    if (!(size.width > 0) || !(size.height > 0)) return;
+    setMeasuredPages((previous) => {
+      if (previous[0] !== chapterId) return [chapterId, new Map([[pageIndex, size]])];
+      const existing = previous[1].get(pageIndex);
+      if (existing?.width === size.width && existing.height === size.height) return previous;
+      const sizes = new Map(previous[1]);
+      sizes.set(pageIndex, size);
+      return [chapterId, sizes];
+    });
+  }, []);
 
   const handlePageError = useCallback(
     (pageIndex: number) => {
@@ -487,6 +519,8 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     onPageError: handlePageError,
     onPageRetry: handlePageRetry,
     onPageStart: handlePageStart,
+    onSize: handlePageSize,
+    sizes: activePageSizes,
     onVisiblePage: handleVisiblePage,
   };
 }

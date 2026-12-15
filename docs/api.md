@@ -88,14 +88,14 @@ Honour the `AbortSignal` in every request. Page retries append `?retry=N` (or `&
 
 ### `ReaderPage`
 
-| Field       | Type      | Required | Notes                                                                                                               |
-| ----------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `index`     | `number`  | yes      | 0-based position in reading order. Must match array position.                                                       |
-| `name`      | `string`  | yes      | Accessible name, usually the archive entry name. Used as the image `alt`.                                           |
-| `url`       | `string`  | no       | Direct image URL. Takes precedence over `resolvePageUrl`.                                                           |
-| `width`     | `number`  | no       | Intrinsic width, used to reserve layout and detect landscape pages.                                                 |
-| `height`    | `number`  | no       | Intrinsic height, same purpose.                                                                                     |
-| `landscape` | `boolean` | no       | Explicit landscape override; otherwise inferred when `width > height`. Landscape pages always get their own spread. |
+| Field       | Type      | Required | Notes                                                                                                                                                                                                                                                                                             |
+| ----------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index`     | `number`  | yes      | 0-based position in reading order. Must match array position.                                                                                                                                                                                                                                     |
+| `name`      | `string`  | yes      | Accessible name, usually the archive entry name. Used as the image `alt`.                                                                                                                                                                                                                         |
+| `url`       | `string`  | no       | Direct image URL. Takes precedence over `resolvePageUrl`.                                                                                                                                                                                                                                         |
+| `width`     | `number`  | no       | Intrinsic width, used to reserve layout and detect landscape pages. Optional: when `width` and `height` are omitted, the loaded image's natural dimensions are used to detect landscape pages and size the page box.                                                                              |
+| `height`    | `number`  | no       | Intrinsic height, same purpose. Optional: when `width` and `height` are omitted, the loaded image's natural dimensions are used to detect landscape pages and size the page box.                                                                                                                  |
+| `landscape` | `boolean` | no       | Explicit landscape override; otherwise inferred when `width > height`. When neither the flag nor dimensions are supplied, a page is treated as landscape after load when its natural width exceeds its natural height. Landscape pages get their own spread and render standalone in double mode. |
 
 ### `ChapterRef`
 
@@ -172,6 +172,8 @@ Any synchronous `localStorage`-compatible object works. Reads and writes never t
 | `scrollStep.pixels`            | `number`                                          | `600`           | `800`          | `50..2000`, snapped to 50.                                                                                                                                                                                                                                                                                       |
 | `scrollStyle`                  | `"smooth" \| "instant"`                           | `"smooth"`      | `"smooth"`     | Long strip on desktop. Progress jumps and chapter changes are always instant; a held key always scrolls instantly.                                                                                                                                                                                               |
 | `zoom`                         | `number`                                          | `1`             | `1`            | Reserved for a future release; normalized to `1`.                                                                                                                                                                                                                                                                |
+
+In `double` mode, a detected landscape page—including a double-page spread image whose natural width exceeds its natural height—is shown alone, fitted to the viewport like a single page. Explicit `width`/`height` metadata takes precedence over loaded-image measurements.
 
 The exported aliases `ReadingMode`, `PageDirection`, `PagedImageSize`, `StripImageSize`, `AutoScrollStyle`, `StepUnit`, `ScrollStepUnit`, `ScrollStyle`, `ProgressBarPosition`, and `DeviceClass` describe the same unions.
 

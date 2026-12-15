@@ -163,6 +163,45 @@ describe("PagedView", () => {
     expect(onPageLoad).toHaveBeenCalledWith(0);
   });
 
+  it("reports the decoded intrinsic size of each page", async () => {
+    const onSize = vi.fn();
+    const fetchPage = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+      async () => new Blob(["page"], { type: "image/jpeg" }),
+    );
+    render(<PagedView {...makeProps({ fetchPage, onSize })} />);
+
+    const img = await screen.findByAltText("page-1.jpg");
+    Object.defineProperty(img, "naturalWidth", { configurable: true, value: 1600 });
+    Object.defineProperty(img, "naturalHeight", { configurable: true, value: 800 });
+    fireEvent.load(img);
+
+    expect(onSize).toHaveBeenCalledWith("chapter-1", 0, { width: 1600, height: 800 });
+  });
+
+  it("sizes each page box from its own metadata or measured aspect ratio", () => {
+    const chapter: ReaderChapter = {
+      id: "chapter-1",
+      pages: [
+        { index: 0, name: "page-1.jpg", width: 800, height: 1600 },
+        { index: 1, name: "page-2.jpg" },
+      ],
+    };
+    const sizes = new Map([[1, { width: 1600, height: 800 }]]);
+    const { container } = render(
+      <PagedView
+        {...makeProps({
+          chapter,
+          spreads: [{ pages: [0, 1] }],
+          sizes,
+        })}
+      />,
+    );
+
+    const pages = container.querySelectorAll<HTMLElement>('[data-spread="0"] .kx-page');
+    expect(pages[0]?.style.aspectRatio).toBe("800/1600");
+    expect(pages[1]?.style.aspectRatio).toBe("1600/800");
+  });
+
   it("reports page starts for mounted pages and on attempt changes", async () => {
     const onPageStart = vi.fn();
     const props = makeProps({ onPageStart, fetchPage: pendingFetch(), mountWindow: 0 });

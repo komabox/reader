@@ -39,7 +39,7 @@ export interface PageImageProps {
   /** Opt in to upscaling images smaller than the page box. */
   stretch: boolean;
   /** Intrinsic width / height ratio, applied to the page box when known. */
-  aspect?: number;
+  aspect?: number | string | undefined;
   /** User-visible copy, normally {@link DEFAULT_MESSAGES} with host overrides. */
   messages: ReaderMessages;
   /** Request another load attempt for a failed page. */
@@ -102,7 +102,7 @@ export function PageImage({
   const showImage = src !== null && state !== "error";
   const page = String(pageNumber);
   const style: CSSProperties | undefined =
-    aspect === undefined ? undefined : { aspectRatio: aspect };
+    aspect === undefined ? undefined : { aspectRatio: aspect as CSSProperties["aspectRatio"] };
 
   return (
     <div

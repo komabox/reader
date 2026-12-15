@@ -170,6 +170,8 @@ export function Reader(props: ReaderProps) {
     onPageError,
     onPageRetry,
     onPageStart,
+    onSize,
+    sizes,
     onVisiblePage,
   } = state;
 
@@ -356,7 +358,7 @@ export function Reader(props: ReaderProps) {
   const hasPositionBaselineRef = useRef(false);
   useEffect(() => {
     if (chapter === null || pageCount === 0) return;
-    const position = `${chapter.id}:${spreadIndex}:${page}`;
+    const position = `${chapter.id}:${page}`;
     if (announcedPositionRef.current === position) return;
     announcedPositionRef.current = position;
     if (!hasPositionBaselineRef.current) {
@@ -364,7 +366,7 @@ export function Reader(props: ReaderProps) {
       return;
     }
     announce(formatMessage(messages.pageOf, { page: page + 1, total: pageCount }));
-  }, [announce, chapter, messages.pageOf, page, pageCount, spreadIndex]);
+  }, [announce, chapter, messages.pageOf, page, pageCount]);
 
   // Failures are reader-wide, but only pages in the active spread (or the
   // active strip page) are visible. Prefetched/offscreen failures stay silent
@@ -989,6 +991,8 @@ export function Reader(props: ReaderProps) {
               onPageError={onPageError}
               onPageRetry={onPageRetry}
               onPageStart={onPageStart}
+              sizes={sizes}
+              onSize={onSize}
               resolveUrl={resolveUrl}
               fetchPage={fetchPage}
               onSwipe={handleSwipe}
@@ -1006,7 +1010,12 @@ export function Reader(props: ReaderProps) {
           <TransferBanner transfer={chapter.transfer} messages={messages} />
         ) : null}
 
-        {chapterError === null && chapterReady && hasPages && chapter !== null && endCardOpen ? (
+        {chapterError === null &&
+        chapterReady &&
+        hasPages &&
+        chapter !== null &&
+        endCardOpen &&
+        spreadIndex === spreads.length - 1 ? (
           <Suspense fallback={null}>
             <ChunkErrorBoundary fallback={null}>
               {/* Closing the card steps back from the virtual end step. */}

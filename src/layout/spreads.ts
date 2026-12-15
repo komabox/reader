@@ -19,6 +19,19 @@ export interface Spread {
 }
 
 /**
+ * Intrinsic dimensions of a decoded page image.
+ *
+ * @example
+ * ```ts
+ * const size: PageSize = { width: 1600, height: 900 };
+ * ```
+ */
+export interface PageSize {
+  width: number;
+  height: number;
+}
+
+/**
  * Input for {@link buildSpreads}.
  *
  * @example
@@ -116,15 +129,38 @@ export function readingPageForSpread(spread: Spread): number {
 }
 
 /**
- * Whether a page is landscape: explicit `landscape: true`, or both intrinsic
- * dimensions known with `width > height` (D5).
+ * Whether a page is landscape: explicit `landscape: true`, known intrinsic
+ * dimensions with `width > height`, or measured decoded dimensions when
+ * metadata is absent (D5).
  *
  * @example
  * ```ts
  * isLandscapePage({ index: 0, name: "001.jpg", width: 1600, height: 900 }); // true
  * ```
  */
-export function isLandscapePage(page: ReaderPage): boolean {
+export function isLandscapePage(page: ReaderPage, measured?: PageSize): boolean {
   if (page.landscape === true) return true;
-  return page.width !== undefined && page.height !== undefined && page.width > page.height;
+  if (page.width !== undefined && page.height !== undefined) {
+    return page.width > page.height;
+  }
+  return measured !== undefined && measured.width > measured.height;
+}
+
+/**
+ * CSS width / height ratio for a page box, preferring known metadata over a
+ * measured decoded size. Returns `undefined` when neither is available.
+ *
+ * @example
+ * ```ts
+ * pageAspectRatio({ index: 0, name: "001.jpg", width: 1600, height: 800 }); // "1600/800"
+ * ```
+ */
+export function pageAspectRatio(page: ReaderPage, measured?: PageSize): string | undefined {
+  if (page.width !== undefined && page.height !== undefined && page.width > 0 && page.height > 0) {
+    return `${page.width}/${page.height}`;
+  }
+  if (measured !== undefined && measured.width > 0 && measured.height > 0) {
+    return `${measured.width}/${measured.height}`;
+  }
+  return undefined;
 }

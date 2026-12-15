@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildSpreads, isLandscapePage, readingPageForSpread, spreadIndexForPage } from "./spreads";
+import {
+  buildSpreads,
+  isLandscapePage,
+  pageAspectRatio,
+  readingPageForSpread,
+  spreadIndexForPage,
+} from "./spreads";
 
 const landscape = (...idx: number[]) => new Set(idx);
 
@@ -69,6 +75,18 @@ describe("buildSpreads", () => {
       buildSpreads({ pageCount: 0, mode: "double", direction: "ltr", offsetDoublePage: false }),
     ).toEqual([]);
   });
+
+  it("leaves single mode as one page per spread regardless of landscape pages", () => {
+    expect(
+      buildSpreads({
+        pageCount: 2,
+        mode: "single",
+        direction: "ltr",
+        offsetDoublePage: false,
+        landscapePages: landscape(1),
+      }),
+    ).toEqual([{ pages: [0] }, { pages: [1] }]);
+  });
 });
 
 describe("helpers", () => {
@@ -94,5 +112,22 @@ describe("helpers", () => {
     expect(isLandscapePage({ index: 0, name: "a", width: 1600, height: 900 })).toBe(true);
     expect(isLandscapePage({ index: 0, name: "a", width: 900, height: 1600 })).toBe(false);
     expect(isLandscapePage({ index: 0, name: "a" })).toBe(false);
+  });
+
+  it("uses measured dimensions only when metadata dimensions are absent", () => {
+    expect(isLandscapePage({ index: 0, name: "a" }, { width: 1600, height: 900 })).toBe(true);
+    expect(isLandscapePage({ index: 0, name: "a" }, { width: 900, height: 1600 })).toBe(false);
+    expect(
+      isLandscapePage(
+        { index: 0, name: "a", width: 900, height: 1600 },
+        { width: 1600, height: 900 },
+      ),
+    ).toBe(false);
+  });
+
+  it("computes aspect ratios from metadata, measured size, or neither", () => {
+    expect(pageAspectRatio({ index: 0, name: "a", width: 1600, height: 800 })).toBe("1600/800");
+    expect(pageAspectRatio({ index: 0, name: "a" }, { width: 800, height: 1600 })).toBe("800/1600");
+    expect(pageAspectRatio({ index: 0, name: "a" })).toBeUndefined();
   });
 });

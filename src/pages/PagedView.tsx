@@ -3,7 +3,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readerCssVars } from "../layout/cssVars";
-import type { Spread } from "../layout/spreads";
+import { pageAspectRatio } from "../layout/spreads";
+import type { PageSize, Spread } from "../layout/spreads";
 import type { DragPreview } from "../navigation/drag";
 import { useSwipe } from "../navigation/useSwipe";
 import type { ReaderMessages, ReaderSettings } from "../settings/types";
@@ -54,6 +55,10 @@ export interface PagedViewProps {
   onPageRetry: (page: number) => void;
   /** Called when a mounted page begins fetching; optional internal plumbing. */
   onPageStart?: ((page: number) => void) | undefined;
+  /** Measured intrinsic page sizes keyed by 0-based page index. */
+  sizes?: ReadonlyMap<number, PageSize> | undefined;
+  /** Reports a decoded image's intrinsic size; optional internal plumbing. */
+  onSize?: ((chapterId: string, page: number, size: PageSize) => void) | undefined;
   resolveUrl: (page: ReaderPage) => string;
   fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
   onSwipe: (dir: "prev" | "next") => void;
@@ -83,11 +88,12 @@ interface MountedPageProps {
   pageState: PageLoadState | undefined;
   settings: ReaderSettings;
   messages: ReaderMessages;
+  aspect: string | undefined;
   url: string;
   getOrLoad: BlobCache["getOrLoad"];
   peek: BlobCache["peek"];
   fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
-  onLoaded: (page: number) => void;
+  onLoaded: (page: number, size: PageSize) => void;
   onFailed: (page: number) => void;
   onRetry: (page: number) => void;
   onStart: ((page: number) => void) | undefined;
@@ -102,6 +108,7 @@ function MountedPage({
   pageState,
   settings,
   messages,
+  aspect,
   url,
   getOrLoad,
   peek,
@@ -164,10 +171,11 @@ function MountedPage({
       pageNumber={page.index + 1}
       fit={settings.pagedImageSize}
       stretch={settings.stretchSmallImages}
+      aspect={aspect}
       messages={messages}
       announce={false}
       onRetry={() => onRetry(page.index)}
-      onLoad={() => callbacksRef.current.onLoaded(page.index)}
+      onLoad={(size) => callbacksRef.current.onLoaded(page.index, size)}
       onError={() => callbacksRef.current.onFailed(page.index)}
     />
   );
@@ -195,6 +203,8 @@ export function PagedView({
   onPageError,
   onPageRetry,
   onPageStart,
+  sizes,
+  onSize,
   resolveUrl,
   fetchPage,
   onSwipe,
@@ -205,20 +215,23 @@ export function PagedView({
   const fetchPageRef = useRef(fetchPage);
   fetchPageRef.current = fetchPage;
   const { getOrLoad, peek } = useBlobCache();
-  const [pageAspect, setPageAspect] = useState<number | null>(null);
   const [slideFrom, setSlideFrom] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
-  const previousSpreadRef = useRef(spreadIndex);
+  const previousSpreadsRef = useRef(spreads);
+  const previousSpreadIndexRef = useRef(spreadIndex);
   const pendingStartRef = useRef(0);
   const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Animate only adjacent turns. Jumps (progress seek, chapter change, layout
-  // change) stay instant so the stage never slides across unseen spreads.
+  // Animate only adjacent turns within an unchanged spread list. Jumps
+  // (progress seek, chapter change, layout change) and measured regroupings
+  // stay instant so the stage never slides across unseen or reordered spreads.
   useLayoutEffect(() => {
-    const from = previousSpreadRef.current;
-    previousSpreadRef.current = spreadIndex;
+    const from = previousSpreadIndexRef.current;
+    const sameSpreads = previousSpreadsRef.current === spreads;
+    previousSpreadIndexRef.current = spreadIndex;
+    previousSpreadsRef.current = spreads;
     const stage = stageRef.current;
-    if (!animateTurns || Math.abs(spreadIndex - from) !== 1) {
+    if (!animateTurns || !sameSpreads || Math.abs(spreadIndex - from) !== 1) {
       setSlideFrom(null);
       stage?.style.removeProperty("--kx-turn-start");
       return undefined;
@@ -233,7 +246,7 @@ export function PagedView({
       stage?.style.removeProperty("--kx-turn-start");
     }, TURN_ANIMATION_MS);
     return () => clearTimeout(timer);
-  }, [animateTurns, spreadIndex]);
+  }, [animateTurns, spreadIndex, spreads]);
 
   useEffect(() => {
     return () => {
@@ -302,24 +315,12 @@ export function PagedView({
       : undefined,
   });
 
-  const applyAspect = useCallback((img: HTMLImageElement | null) => {
-    if (img === null || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
-    const aspect = Math.round((img.naturalWidth / img.naturalHeight) * 1000) / 1000;
-    setPageAspect((previous) => (previous === aspect ? previous : aspect));
-  }, []);
-
-  const currentSpread = spreads[spreadIndex];
-
   const handleLoaded = useCallback(
-    (page: number) => {
+    (page: number, size: PageSize) => {
       onPageLoad(page);
-      if (currentSpread === undefined || !currentSpread.pages.includes(page)) return;
-      const img = stageRef.current?.querySelector<HTMLImageElement>(
-        `.kx-page[data-page="${page + 1}"] img`,
-      );
-      applyAspect(img ?? null);
+      onSize?.(chapter.id, page, size);
     },
-    [onPageLoad, currentSpread, applyAspect],
+    [chapter.id, onPageLoad, onSize],
   );
 
   const handleFailed = useCallback((page: number) => onPageError(page), [onPageError]);
@@ -350,24 +351,6 @@ export function PagedView({
     }
   }, [chapter, spreads, spreadIndex, resolveUrl, attempts, getOrLoad, peek]);
 
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (stage === null || typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(() => {
-      const spread = spreads[spreadIndex];
-      if (spread === undefined) return;
-      for (const page of spread.pages) {
-        const img = stage.querySelector<HTMLImageElement>(`.kx-page[data-page="${page + 1}"] img`);
-        if (img !== null) {
-          applyAspect(img);
-          return;
-        }
-      }
-    });
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, [spreads, spreadIndex, applyAspect]);
-
   const mountedSpreads: number[] = [];
   if (spreads.length > 0) {
     const first = Math.max(0, spreadIndex - mountWindow);
@@ -394,7 +377,7 @@ export function PagedView({
     <div
       ref={stageRef}
       className="kx-paged"
-      style={readerCssVars(settings, pageAspect === null ? {} : { pageAspect })}
+      style={readerCssVars(settings, {})}
       {...pointerHandlers}
     >
       {mountedSpreads.map((index) => {
@@ -403,7 +386,7 @@ export function PagedView({
         const active = index === spreadIndex;
         return (
           <div
-            key={`${chapter.id}:${index}`}
+            key={`${chapter.id}:${spread.pages.join(",")}`}
             className="kx-spread"
             data-spread={index}
             data-active={active}
@@ -418,6 +401,7 @@ export function PagedView({
             {spread.pages.map((pageIndex) => {
               const page = chapter.pages[pageIndex];
               if (page === undefined) return null;
+              const aspect = pageAspectRatio(page, sizes?.get(pageIndex));
               return (
                 <MountedPage
                   key={`${chapter.id}:${pageIndex}`}
@@ -425,6 +409,7 @@ export function PagedView({
                   pageState={pageStates.get(pageIndex)}
                   settings={settings}
                   messages={messages}
+                  aspect={aspect}
                   url={cacheBustUrl(resolveUrl(page), attempts.get(pageIndex) ?? 0)}
                   getOrLoad={getOrLoad}
                   peek={peek}
