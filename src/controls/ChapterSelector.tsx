@@ -15,6 +15,8 @@ export interface ChapterSelectorProps {
   onNext?: (() => void) | undefined;
   /** Open the chapter list; when omitted the label is not interactive. */
   onOpenChapters?: (() => void) | undefined;
+  /** Show a spinner in place of the label, named by `label` for assistive tech. */
+  loading?: boolean | undefined;
   /** Sit below a host-provided header instead of the reader's top edge. */
   belowHeader?: boolean | undefined;
   /** User-visible copy; defaults to {@link DEFAULT_MESSAGES}. */
@@ -37,10 +39,26 @@ export function ChapterSelector({
   onPrev,
   onNext,
   onOpenChapters,
+  loading = false,
   belowHeader = false,
   messages = DEFAULT_MESSAGES,
   className,
 }: ChapterSelectorProps) {
+  const content = loading ? (
+    <>
+      <span className="kx-chapter-selector__spinner" aria-hidden="true" />
+      <span className="kx-sr-only">{label}</span>
+    </>
+  ) : (
+    label
+  );
+  const labelClass = [
+    "kx-chapter-selector__label",
+    loading ? "kx-chapter-selector__label--loading" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div
       className={[
@@ -61,18 +79,18 @@ export function ChapterSelector({
         <ChevronLeftIcon />
       </button>
       {onOpenChapters === undefined ? (
-        <span className="kx-chapter-selector__label" title={label}>
-          {label}
+        <span className={labelClass} title={label}>
+          {content}
         </span>
       ) : (
         <button
           type="button"
-          className="kx-chapter-selector__label kx-chapter-selector__label--button"
+          className={`${labelClass} kx-chapter-selector__label--button`}
           aria-haspopup="dialog"
           title={label}
           onClick={onOpenChapters}
         >
-          {label}
+          {content}
         </button>
       )}
       <button

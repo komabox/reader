@@ -38,4 +38,14 @@ describe("ChapterSelector", () => {
 
     expect(onOpenChapters).toHaveBeenCalledTimes(1);
   });
+
+  it("shows a spinner labelled by the loading message while loading", () => {
+    render(<ChapterSelector label="Loading chapter…" loading onOpenChapters={() => {}} />);
+
+    const label = screen.getByRole("button", { name: "Loading chapter…" });
+    expect(label).toHaveAttribute("title", "Loading chapter…");
+    const spinner = label.querySelector(".kx-chapter-selector__spinner");
+    expect(spinner).not.toBeNull();
+    expect(spinner).toHaveAttribute("aria-hidden", "true");
+  });
 });

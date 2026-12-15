@@ -117,6 +117,28 @@
   white-space: nowrap;
 }
 
+.kx-reader .kx-chapter-selector__label--loading {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.kx-reader .kx-chapter-selector__spinner {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--kx-border);
+  border-top-color: var(--kx-accent);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kx-reader .kx-chapter-selector__spinner {
+    animation: kx-spin 800ms linear infinite;
+  }
+}
+
 .kx-reader .kx-chapter-selector__label--button {
   background: transparent;
   border: 0;

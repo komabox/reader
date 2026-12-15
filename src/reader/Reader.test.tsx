@@ -52,6 +52,8 @@ describe("Reader loading", () => {
     const root = readerRoot(container);
     expect(root).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("status")).toHaveTextContent("Loading chapter…");
+    const selectorLabel = await screen.findByRole("button", { name: "Loading chapter…" });
+    expect(selectorLabel.querySelector(".kx-chapter-selector__spinner")).not.toBeNull();
 
     await act(async () => {
       resolveChapter?.(makeChapter());

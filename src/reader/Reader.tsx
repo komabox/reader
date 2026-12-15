@@ -492,14 +492,14 @@ export function Reader(props: ReaderProps) {
   const nextChapter = chapter?.next ?? null;
   const loadingChapter =
     loading && requestedChapterRef.current?.id === chapterId ? requestedChapterRef.current : null;
+  // The selector renders while loading or after a chapter loads; keep the
+  // spinner for pending loads whose target label is not known yet.
   const chapterLabel =
     chapter !== null
       ? chapterLabelFor(chapter, messages)
-      : loading
-        ? loadingChapter !== null
-          ? chapterLabelFor(loadingChapter, messages)
-          : messages.loading
-        : "";
+      : loadingChapter !== null
+        ? chapterLabelFor(loadingChapter, messages)
+        : messages.loading;
   const requestChapter = useCallback(
     (ref: ChapterRef, direction: "prev" | "next") => {
       requestedChapterRef.current = ref;
@@ -1072,6 +1072,7 @@ export function Reader(props: ReaderProps) {
             <Suspense fallback={null}>
               <LazyChapterSelector
                 label={chapterLabel}
+                loading={chapter === null && loadingChapter === null}
                 onPrev={prevChapter === null ? undefined : handlePrevChapter}
                 onNext={nextChapter === null ? undefined : handleNextChapter}
                 onOpenChapters={() => openPanel("chapters")}
