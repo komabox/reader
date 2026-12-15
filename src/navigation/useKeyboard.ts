@@ -5,21 +5,18 @@ import { useEffect, useRef } from "react";
 import { resolveKeyAction } from "./keys";
 import type { KeyContext, KeyInput, ReaderAction } from "./keys";
 
-/** Elements whose own keyboard behaviour must win over reader shortcuts. */
-const INTERACTIVE_SELECTOR = [
-  "button",
-  "a[href]",
-  "input",
-  "select",
-  "textarea",
-  "[contenteditable='true']",
-  "[role='button']",
+/** Composite controls and progress segments that handle navigation keys themselves. */
+const KEY_OWNED_SELECTOR = [
   "[role='slider']",
   "[role='tab']",
   "[role='textbox']",
   "[role='combobox']",
   "[role='spinbutton']",
+  ".kx-progress",
 ].join(", ");
+
+/** Controls activated with Space or Enter, without owning reader navigation keys. */
+const ACTIVATION_SELECTOR = "button, a[href], [role='button']";
 
 /** Keys that focused controls use for activation, navigation or scrolling. */
 const CONTROL_KEYS = new Set([
@@ -35,10 +32,10 @@ const CONTROL_KEYS = new Set([
   "PageDown",
 ]);
 
-function isInteractiveTarget(target: EventTarget | null): boolean {
+function controlOwnsKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof Element)) return false;
-  if (target instanceof HTMLElement && target.isContentEditable) return true;
-  return target.closest(INTERACTIVE_SELECTOR) !== null;
+  if (target.closest(KEY_OWNED_SELECTOR) !== null) return true;
+  return (key === " " || key === "Enter") && target.closest(ACTIVATION_SELECTOR) !== null;
 }
 
 /**
@@ -80,12 +77,12 @@ function keyInput(event: KeyboardEvent): KeyInput {
 /**
  * Attach a window `keydown` listener that resolves reader shortcuts through
  * {@link resolveKeyAction}. Events from form fields and modifier chords are
- * ignored by the resolver; focused interactive controls keep their own Space,
- * Enter, arrow and page-navigation behaviour. Handled keys call
- * `preventDefault()` so Space never scrolls the page or re-activates a focused
- * control. Escape is special-cased before the interactive check so a select or
- * checkbox inside an open panel cannot swallow it; otherwise it stays with the
- * host unless `escapeEnabled` is set.
+ * ignored by the resolver; controls keep the keys they own, while buttons and
+ * links retain activation keys and let reader navigation keys through. Handled
+ * keys call `preventDefault()` so Space never scrolls the page or re-activates a
+ * focused control. Escape is special-cased before the control check so a select
+ * or checkbox inside an open panel cannot swallow it; otherwise it stays with
+ * the host unless `escapeEnabled` is set.
  *
  * @example
  * ```tsx
@@ -123,8 +120,8 @@ export function useKeyboard({
       // Escape is only ours when it can close a panel or leave fullscreen;
       // never swallow it otherwise.
       if (event.key === "Escape") return;
-      // Buttons, sliders and other controls must keep Space, Enter and arrows.
-      if (CONTROL_KEYS.has(event.key) && isInteractiveTarget(event.target)) return;
+      // Controls keep the keys they own; buttons leave arrows to the reader.
+      if (CONTROL_KEYS.has(event.key) && controlOwnsKey(event.target, event.key)) return;
 
       const action = resolveKeyAction(keyInput(event), current);
       if (action === null) return;

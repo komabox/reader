@@ -4,7 +4,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeSource, readerRoot } from "../test/readerFixtures";
+import { activeSpread, makeSource, readerRoot } from "../test/readerFixtures";
 import { Reader } from "./Reader";
 
 let fullscreenElement: Element | null = null;
@@ -111,7 +111,7 @@ describe("Reader panels", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("restores focus to the rail trigger after closing settings", async () => {
+  it("restores focus to the rail trigger after closing settings and keeps arrow paging live", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
 
@@ -127,6 +127,9 @@ describe("Reader panels", () => {
     expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
     expect(gear).toHaveFocus();
     expect(container.querySelector(".kx-toolbar-rail")).not.toBeNull();
+
+    fireEvent.keyDown(gear, { key: "ArrowRight" });
+    expect(activeSpread(container)).toBe("1");
   });
 
   it("cycles Tab inside the open settings panel", async () => {
@@ -162,19 +165,20 @@ describe("Reader panels", () => {
     expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
   });
 
-  it("opens the shortcut sheet with ? and closes it with Escape", async () => {
+  it("opens the Help dialog with ? and closes it with Escape", async () => {
     render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
 
     fireEvent.keyDown(window, { key: "?" });
 
     expect(await screen.findByRole("table")).toBeInTheDocument();
-    const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    const dialog = screen.getByRole("dialog", { name: "Help" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(within(dialog).getByRole("table")).toBeInTheDocument();
+    expect(within(dialog).getByRole("region", { name: "Keyboard shortcuts" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("region", { name: "About" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();
   });
 
   it("renders host comments in the comments panel", async () => {
@@ -226,7 +230,7 @@ describe("Reader panels", () => {
 
     fireEvent.keyDown(window, { key: "?" });
 
-    const dialog = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    const dialog = await screen.findByRole("dialog", { name: "Help" });
     expect(within(dialog).queryByText("Comments")).not.toBeInTheDocument();
   });
 

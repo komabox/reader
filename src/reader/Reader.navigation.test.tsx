@@ -85,7 +85,7 @@ describe("Reader keyboard navigation", () => {
     expect(activeSpread(container)).toBe("1");
   });
 
-  it("leaves Space and arrows to a focused control", async () => {
+  it("leaves Space and arrows to a focused progress segment", async () => {
     const { container } = render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
 
@@ -110,6 +110,28 @@ describe("Reader keyboard navigation", () => {
     fireEvent(segment, arrow);
 
     expect(activeSpread(container)).toBe("0");
+  });
+
+  it("turns pages with arrows while a toolbar button keeps focus and Space", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    const gear = await screen.findByRole("button", { name: "Settings" });
+    act(() => {
+      gear.focus();
+    });
+
+    fireEvent.keyDown(gear, { key: "ArrowRight" });
+    expect(activeSpread(container)).toBe("1");
+
+    const space = new KeyboardEvent("keydown", {
+      key: " ",
+      bubbles: true,
+      cancelable: true,
+    });
+    fireEvent(gear, space);
+    expect(space.defaultPrevented).toBe(false);
+    expect(activeSpread(container)).toBe("1");
   });
 
   it("does not swallow Escape without a panel but closes an open panel", async () => {
