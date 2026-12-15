@@ -2,6 +2,16 @@
 // SPDX-License-Identifier: MIT
 
 /**
+ * Overlay currently shown above the reader, or `null` when none is open.
+ *
+ * @example
+ * ```ts
+ * const panel: ReaderPanel = "settings";
+ * ```
+ */
+export type ReaderPanel = "settings" | "chapters" | "comments" | "shortcuts";
+
+/**
  * Action produced by a keyboard shortcut.
  *
  * @example
@@ -21,7 +31,8 @@ export type ReaderAction =
   | { type: "toggleChrome" }
   | { type: "fullscreen" }
   | { type: "escape" }
-  | { type: "openPanel"; panel: "settings" | "chapters" | "comments" | "shortcuts" };
+  | { type: "close" }
+  | { type: "openPanel"; panel: ReaderPanel };
 
 /**
  * The subset of a DOM keyboard event the resolver needs. Kept plain so the
@@ -47,13 +58,13 @@ export interface KeyInput {
  *
  * @example
  * ```ts
- * const context: KeyContext = { mode: "double", direction: "rtl", panelOpen: false };
+ * const context: KeyContext = { mode: "double", direction: "rtl", panel: null };
  * ```
  */
 export interface KeyContext {
   mode: "single" | "double" | "strip";
   direction: "ltr" | "rtl";
-  panelOpen: boolean;
+  panel: ReaderPanel | null;
 }
 
 const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
@@ -114,17 +125,14 @@ function resolvePagedKey(key: string, context: KeyContext): ReaderAction | null 
 }
 
 function resolveGlobalKey(key: string): ReaderAction | null {
-  switch (key) {
+  switch (key.toLowerCase()) {
     case "[":
       return { type: "prevChapter" };
     case "]":
       return { type: "nextChapter" };
     case "?":
+    case "h":
       return { type: "openPanel", panel: "shortcuts" };
-    default:
-      break;
-  }
-  switch (key.toLowerCase()) {
     case "p":
       return { type: "toggleAuto" };
     case "c":
@@ -137,8 +145,6 @@ function resolveGlobalKey(key: string): ReaderAction | null {
       return { type: "fullscreen" };
     case "x":
       return { type: "toggleChrome" };
-    case "h":
-      return { type: "openPanel", panel: "shortcuts" };
     default:
       return null;
   }
@@ -147,11 +153,12 @@ function resolveGlobalKey(key: string): ReaderAction | null {
 /**
  * Map a key press to a reader action, or `null` when the key is unhandled.
  * Typing targets and meta/ctrl/alt chords are ignored; while a panel is open
- * only Escape resolves so it can close the panel.
+ * only Escape and the shortcut that opens that same panel resolve, the latter
+ * closing the panel.
  *
  * @example
  * ```ts
- * resolveKeyAction({ key: "ArrowLeft" }, { mode: "single", direction: "rtl", panelOpen: false });
+ * resolveKeyAction({ key: "ArrowLeft" }, { mode: "single", direction: "rtl", panel: null });
  * // { type: "nextPage" }
  * ```
  */
@@ -159,11 +166,18 @@ export function resolveKeyAction(input: KeyInput, context: KeyContext): ReaderAc
   if (isTypingTarget(input) || isModifierChord(input)) return null;
 
   if (input.key === "Escape") return { type: "escape" };
-  if (context.panelOpen) return null;
+
+  const globalAction = resolveGlobalKey(input.key);
+  if (context.panel) {
+    if (globalAction?.type === "openPanel" && globalAction.panel === context.panel) {
+      return { type: "close" };
+    }
+    return null;
+  }
 
   const modeAction =
     context.mode === "strip" ? resolveStripKey(input.key) : resolvePagedKey(input.key, context);
   if (modeAction !== null) return modeAction;
 
-  return resolveGlobalKey(input.key);
+  return globalAction;
 }

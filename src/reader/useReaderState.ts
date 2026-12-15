@@ -9,6 +9,7 @@ import {
   spreadIndexForPage,
 } from "../layout/spreads";
 import type { PageSize, Spread } from "../layout/spreads";
+import type { ReaderPanel } from "../navigation/keys";
 import { PageLoadTracker } from "../pages/pageState";
 import type { PageLoadState } from "../pages/pageState";
 import { defaultSettingsFor, SETTINGS_KEY } from "../settings/defaults";
@@ -26,15 +27,7 @@ const EMPTY_PAGE_SIZES: ReadonlyMap<number, PageSize> = new Map();
 const DEFAULT_WATCHDOG_MS = 10_000;
 const WATCHDOG_TICK_MS = 1000;
 
-/**
- * Overlay currently shown above the reader, or `null` when none is open.
- *
- * @example
- * ```ts
- * const panel: ReaderPanel = "settings";
- * ```
- */
-export type ReaderPanel = "settings" | "chapters" | "comments" | "shortcuts";
+export type { ReaderPanel };
 
 function resolveLocalStorage(): ReaderStorage | null {
   if (typeof window === "undefined") return null;

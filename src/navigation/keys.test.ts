@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { resolveKeyAction } from "./keys";
 
-const paged = { mode: "double", direction: "ltr", panelOpen: false } as const;
-const strip = { mode: "strip", direction: "ltr", panelOpen: false } as const;
-const rtl = { mode: "single", direction: "rtl", panelOpen: false } as const;
+const paged = { mode: "double", direction: "ltr", panel: null } as const;
+const strip = { mode: "strip", direction: "ltr", panel: null } as const;
+const rtl = { mode: "single", direction: "rtl", panel: null } as const;
 const k = (key: string, extra: Record<string, unknown> = {}) => ({ key, ...extra });
 
 describe("paged keys", () => {
@@ -67,5 +67,26 @@ describe("global keys", () => {
 
   it("returns null for unknown keys", () => {
     expect(resolveKeyAction(k("z"), paged)).toBeNull();
+  });
+
+  it("closes a panel when its own shortcut is pressed while it is open", () => {
+    const helpOpen = { ...paged, panel: "shortcuts" } as const;
+    expect(resolveKeyAction(k("h"), helpOpen)).toEqual({ type: "close" });
+    expect(resolveKeyAction(k("H"), helpOpen)).toEqual({ type: "close" });
+    expect(resolveKeyAction(k("?"), helpOpen)).toEqual({ type: "close" });
+    expect(resolveKeyAction(k("s"), helpOpen)).toBeNull();
+
+    const settingsOpen = { ...paged, panel: "settings" } as const;
+    expect(resolveKeyAction(k("s"), settingsOpen)).toEqual({ type: "close" });
+    expect(resolveKeyAction(k("S"), settingsOpen)).toEqual({ type: "close" });
+    expect(resolveKeyAction(k("h"), settingsOpen)).toBeNull();
+    expect(resolveKeyAction(k("?"), settingsOpen)).toBeNull();
+
+    const chaptersOpen = { ...paged, panel: "chapters" } as const;
+    expect(resolveKeyAction(k("c"), chaptersOpen)).toEqual({ type: "close" });
+    expect(resolveKeyAction(k("s"), chaptersOpen)).toBeNull();
+
+    const commentsOpen = { ...paged, panel: "comments" } as const;
+    expect(resolveKeyAction(k("m"), commentsOpen)).toEqual({ type: "close" });
   });
 });

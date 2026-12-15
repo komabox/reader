@@ -792,6 +792,9 @@ export function Reader(props: ReaderProps) {
           }
           closePanel();
           break;
+        case "close":
+          closePanel();
+          break;
         case "openPanel":
           // The comments panel is host-driven; without a slot there is nothing
           // to show, so the shortcut is inert.
@@ -828,7 +831,7 @@ export function Reader(props: ReaderProps) {
     mode: settings.mode,
     direction: settings.direction,
     // Docked chrome is not modal: shortcuts stay live while it is visible.
-    panelOpen,
+    panel,
   };
   useKeyboard({
     context: keyContext,

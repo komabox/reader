@@ -87,7 +87,7 @@ function keyInput(event: KeyboardEvent): KeyInput {
  * @example
  * ```tsx
  * useKeyboard({
- *   context: { mode: settings.mode, direction: settings.direction, panelOpen: panel !== null },
+ *   context: { mode: settings.mode, direction: settings.direction, panel },
  *   onAction: handleAction,
  * });
  * ```
@@ -112,7 +112,7 @@ export function useKeyboard({
       const current = contextRef.current;
       // Escape belongs to an open panel or fullscreen even when focus is inside
       // a select, checkbox or range; most form controls keep it to themselves.
-      if (event.key === "Escape" && (current.panelOpen || escapeEnabledRef.current)) {
+      if (event.key === "Escape" && (current.panel || escapeEnabledRef.current)) {
         event.preventDefault();
         onActionRef.current({ type: "escape" }, { repeat: event.repeat });
         return;

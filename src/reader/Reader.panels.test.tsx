@@ -181,6 +181,36 @@ describe("Reader panels", () => {
     expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();
   });
 
+  it("toggles the Help dialog closed with ? or H while it is open", async () => {
+    render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "?" });
+    expect(await screen.findByRole("dialog", { name: "Help" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "h" });
+    expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "h" });
+    expect(await screen.findByRole("dialog", { name: "Help" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "?" });
+    expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();
+  });
+
+  it("toggles the settings panel closed with S while it is open", async () => {
+    render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    fireEvent.keyDown(window, { key: "s" });
+    expect(await screen.findByRole("dialog", { name: "Settings" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "s" });
+    expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "s" });
+    expect(await screen.findByRole("dialog", { name: "Settings" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "S" });
+    expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
+  });
+
   it("renders host comments in the comments panel", async () => {
     render(
       <Reader source={makeSource()} storage={null} slots={{ comments: <p>Host discussion</p> }} />,

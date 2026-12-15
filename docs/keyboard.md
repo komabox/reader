@@ -1,6 +1,7 @@
 # Keyboard shortcuts
 
 The reader listens for shortcuts on the window while it is mounted. The table below is the full keymap; the in-reader Help dialog (`?`, `H`, or the toolbar rail's help button) shows most of it under its Keyboard shortcuts section.
+
 | Context        | Keys                                                      | Action                                               |
 | -------------- | --------------------------------------------------------- | ---------------------------------------------------- |
 | Paged          | <kbd>←</kbd> <kbd>→</kbd>                                 | Previous or next page; the mapping swaps in RTL.     |
@@ -17,7 +18,7 @@ The reader listens for shortcuts on the window while it is mounted. The table be
 | All            | <kbd>S</kbd>                                              | Open reader settings.                                |
 | All            | <kbd>F</kbd>                                              | Enter or leave fullscreen.                           |
 | All            | <kbd>X</kbd>                                              | Hide or show the controls.                           |
-| All            | <kbd>?</kbd> <kbd>H</kbd>                                 | Open the Help dialog.                                |
+| All            | <kbd>?</kbd> <kbd>H</kbd>                                 | Open or close the Help dialog.                       |
 | All            | <kbd>Esc</kbd>                                            | Close a panel; exits this reader's fullscreen first. |
 
 ## Resolution rules
@@ -26,7 +27,7 @@ The reader listens for shortcuts on the window while it is mounted. The table be
 - Typing targets are ignored: `INPUT`, `TEXTAREA`, `SELECT`, and `contenteditable` elements keep their keys.
 - Focused buttons, links, sliders, and other interactive controls keep Space, Enter, the arrow keys, Home/End, and PgUp/PgDn. Escape is special-cased so it can still close a panel or leave fullscreen.
 - `Meta`, `Ctrl`, and `Alt` chords are ignored, so browser and OS shortcuts keep working. `?` is matched as its own key.
-- While a panel is open only <kbd>Esc</kbd> resolves, so the panel can close without leaking shortcuts to the reader. The toolbar rail stays visible with the chrome; a middle double tap toggles the whole chrome overlay.
+- While a panel is open, only <kbd>Esc</kbd> or the shortcut that opened it resolves, closing the panel without leaking shortcuts to the reader. The toolbar rail stays visible with the chrome; a middle double tap toggles the whole chrome overlay.
 - A held scroll key repeats immediately and always jumps instantly, even when `scrollStyle` is `"smooth"`. A single press follows `scrollStyle` unless the OS requests reduced motion.
 
 ## Overriding the Help dialog copy
