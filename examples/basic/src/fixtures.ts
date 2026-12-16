@@ -1,46 +1,55 @@
 import type { ChapterRef, ReaderChapter, ReaderPage, ReaderSource } from "komabox-reader";
 
-const PAGE_WIDTH = 800;
-const PAGE_HEIGHT = 1200;
+const PAGE_WIDTH = 900;
+const PAGE_HEIGHT = 1300;
 
-export const CHAPTER_IDS: readonly string[] = ["chapter-1", "chapter-2"];
+export const CHAPTER_IDS: readonly string[] = [
+  "chapter-1",
+  "chapter-2",
+  "chapter-3",
+  "chapter-4",
+  "chapter-5",
+  "chapter-6",
+];
 export const FIRST_CHAPTER_ID = "chapter-1";
 
 interface ChapterSeed {
   readonly id: string;
   readonly number: string;
   readonly name: string;
-  readonly hue: number;
   readonly pageCount: number;
 }
 
 const CHAPTER_SEEDS: readonly ChapterSeed[] = [
-  { id: "chapter-1", number: "1", name: "The Arrival", hue: 205, pageCount: 3 },
-  { id: "chapter-2", number: "2", name: "Nightfall", hue: 330, pageCount: 3 },
+  { id: "chapter-1", number: "1", name: "Exposition", pageCount: 6 },
+  { id: "chapter-2", number: "2", name: "Conflict", pageCount: 7 },
+  { id: "chapter-3", number: "3", name: "Rising Action", pageCount: 5 },
+  { id: "chapter-4", number: "4", name: "Climax", pageCount: 8 },
+  { id: "chapter-5", number: "5", name: "Falling Action", pageCount: 6 },
+  { id: "chapter-6", number: "6", name: "Resolution", pageCount: 7 },
 ];
 
 function toRef(seed: ChapterSeed): ChapterRef {
   return { id: seed.id, number: seed.number, name: seed.name };
 }
 
-function svgDataUrl(seed: ChapterSeed, pageIndex: number): string {
+function pageSvg(seed: ChapterSeed, pageIndex: number): string {
   const page = pageIndex + 1;
-  const hue = seed.hue;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_WIDTH}" height="${PAGE_HEIGHT}" viewBox="0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="hsl(${hue} 65% 42%)"/>
-      <stop offset="1" stop-color="hsl(${(hue + 40) % 360} 55% 14%)"/>
-    </linearGradient>
-  </defs>
-  <rect width="${PAGE_WIDTH}" height="${PAGE_HEIGHT}" fill="url(#bg)"/>
-  <circle cx="400" cy="470" r="190" fill="rgba(255,255,255,0.08)"/>
-  <circle cx="400" cy="470" r="140" fill="rgba(255,255,255,0.08)"/>
-  <text x="400" y="500" fill="#ffffff" font-family="system-ui, sans-serif" font-size="150" font-weight="700" text-anchor="middle">${seed.number}</text>
-  <text x="400" y="640" fill="#ffffff" font-family="system-ui, sans-serif" font-size="44" font-weight="600" text-anchor="middle">Page ${page} of ${seed.pageCount}</text>
-  <text x="400" y="704" fill="rgba(255,255,255,0.78)" font-family="system-ui, sans-serif" font-size="34" text-anchor="middle">${seed.name}</text>
-  <text x="400" y="1120" fill="rgba(255,255,255,0.55)" font-family="system-ui, sans-serif" font-size="24" text-anchor="middle">${PAGE_WIDTH} x ${PAGE_HEIGHT} generated SVG</text>
-</svg>`;
+  const paper = "#f4f1e8";
+  const ink = "#171a18";
+  const muted = "#6f6a5e";
+  const line = "#d8d3c6";
+  const center = PAGE_WIDTH / 2;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_WIDTH}" height="${PAGE_HEIGHT}" viewBox="0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}">
+    <rect width="${PAGE_WIDTH}" height="${PAGE_HEIGHT}" fill="${paper}"/>
+    <rect x="48" y="48" width="${PAGE_WIDTH - 96}" height="${PAGE_HEIGHT - 96}" fill="none" stroke="${line}" stroke-width="2"/>
+    <text x="${center}" y="${PAGE_HEIGHT / 2 + 20}" fill="${ink}" font-family="system-ui, sans-serif" font-size="180" font-weight="700" text-anchor="middle">${page}</text>
+    <text x="${center}" y="${PAGE_HEIGHT / 2 + 110}" fill="${muted}" font-family="system-ui, sans-serif" font-size="28" text-anchor="middle">Chapter ${seed.number} · ${seed.name}</text>
+  </svg>`;
+}
+
+function dataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -56,7 +65,7 @@ for (const seed of CHAPTER_SEEDS) {
       width: PAGE_WIDTH,
       height: PAGE_HEIGHT,
     });
-    urlsByPage.set(`${seed.id}:${index}`, svgDataUrl(seed, index));
+    urlsByPage.set(`${seed.id}:${index}`, dataUrl(pageSvg(seed, index)));
   }
   pagesByChapter.set(seed.id, pages);
 }
@@ -104,7 +113,7 @@ function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /**
- * Builds an offline {@link ReaderSource}: two generated-SVG chapters, six
+ * Builds an offline {@link ReaderSource}: six generated-SVG chapters, 39
  * pages in total, and a `fetchPage` that turns each data URL into a `Blob`.
  */
 export function createFixtureSource(): ReaderSource {

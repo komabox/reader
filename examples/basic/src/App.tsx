@@ -53,7 +53,9 @@ export function App() {
   const [lastEvent, setLastEvent] = useState("Ready");
 
   const switchChapter = () => {
-    setChapterId(CHAPTER_IDS.find((id) => id !== chapterId) ?? FIRST_CHAPTER_ID);
+    const currentIndex = CHAPTER_IDS.indexOf(chapterId);
+    const nextId = CHAPTER_IDS[(currentIndex + 1) % CHAPTER_IDS.length] ?? FIRST_CHAPTER_ID;
+    setChapterId(nextId);
     setPage(0);
     setLastEvent("Switched chapter");
   };
