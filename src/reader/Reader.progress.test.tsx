@@ -5,10 +5,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
+  activeSpread,
   findObserver,
   getStage,
   makeSource,
   mockRect,
+  readerRoot,
   useTestIntersectionObserver,
 } from "../test/readerFixtures";
 import { Reader } from "./Reader";
@@ -128,6 +130,28 @@ describe("Reader progress", () => {
       "true",
     );
     expect(controlled).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps arrow paging after a pointer click on a progress segment", async () => {
+    const { container } = render(<Reader source={makeSource()} storage={null} />);
+    await screen.findByAltText("page-1.jpg");
+
+    const segment = await screen.findByRole("button", { name: "Jump to page 1" });
+    const progress = container.querySelector<HTMLElement>(".kx-progress");
+    if (progress === null) throw new Error("progress bar not rendered");
+    mockRect(progress, 400, 20);
+    // Browsers focus the segment on pointer down.
+    act(() => {
+      segment.focus();
+    });
+    fireEvent.pointerDown(segment, { pointerId: 1, clientX: 50, clientY: 10, button: 0 });
+    fireEvent.pointerUp(segment, { pointerId: 1, clientX: 50, clientY: 10, button: 0 });
+    fireEvent.click(segment, { clientX: 50, detail: 1 });
+
+    const root = readerRoot(container);
+    expect(root).toHaveFocus();
+    fireEvent.keyDown(root, { key: "ArrowRight" });
+    expect(activeSpread(container)).toBe("1");
   });
 
   it("updates the page when the strip reports a new topmost page", async () => {

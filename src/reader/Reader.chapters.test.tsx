@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { ChapterRef, ReaderChapter, ReaderSource } from "../types";
-import { makeChapter, makeSource, readerRoot } from "../test/readerFixtures";
+import { activeSpread, makeChapter, makeSource, readerRoot } from "../test/readerFixtures";
 import { Reader } from "./Reader";
 
 describe("Reader chapters", () => {
@@ -83,6 +83,40 @@ describe("Reader chapters", () => {
     expect(screen.queryByRole("dialog", { name: "Chapters" })).not.toBeInTheDocument();
     expect(onChapterRequest).not.toHaveBeenCalled();
     expect(readerRoot(container)).not.toHaveAttribute("data-panel");
+  });
+
+  it("returns focus to the reader after selecting a chapter so arrows turn pages", async () => {
+    const refs: ChapterRef[] = [
+      { id: "c1", number: 1, name: "Chapter 1" },
+      { id: "c2", number: 2, name: "Chapter 2" },
+    ];
+    const loadChapterList = vi.fn<NonNullable<ReaderSource["loadChapterList"]>>(async () => refs);
+    const onChapterRequest = vi.fn();
+    const { container } = render(
+      <Reader
+        source={makeSource({ loadChapterList })}
+        storage={null}
+        onChapterRequest={onChapterRequest}
+      />,
+    );
+    await screen.findByAltText("page-1.jpg");
+
+    const segment = await screen.findByRole("button", { name: "Jump to page 1" });
+    act(() => {
+      segment.focus();
+    });
+    fireEvent.keyDown(window, { key: "c" });
+    await screen.findByRole("dialog", { name: "Chapters" });
+    await screen.findByRole("button", { name: "Chapter 2" });
+    const dialog = screen.getByRole("dialog", { name: "Chapters" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Chapter 2" }));
+
+    expect(onChapterRequest).toHaveBeenCalledWith(refs[1], "next");
+    expect(screen.queryByRole("dialog", { name: "Chapters" })).not.toBeInTheDocument();
+    const root = readerRoot(container);
+    expect(root).toHaveFocus();
+    fireEvent.keyDown(root, { key: "ArrowRight" });
+    expect(activeSpread(container)).toBe("1");
   });
 
   it("renders an empty chapters panel when the chapter list rejects", async () => {

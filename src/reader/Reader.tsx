@@ -211,7 +211,7 @@ export function Reader(props: ReaderProps) {
     setCaps({ rotationLock, coarsePointer });
   }, [device]);
 
-  useFocusTrap(panelLayerRef, panelOpen);
+  useFocusTrap(panelLayerRef, panelOpen, rootRef);
 
   // Fullscreen state mirrors the browser rather than only our own request, so
   // Escape and the rail icon stay correct when the host or browser changes it.
@@ -931,6 +931,7 @@ export function Reader(props: ReaderProps) {
       data-fullscreen-fallback={fallbackFullscreen ? "true" : undefined}
       data-reduced-motion={prefersReducedMotion ? "true" : undefined}
       role="region"
+      tabIndex={-1}
       aria-label={messages.readerRegion}
       aria-busy={loading}
     >

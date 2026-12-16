@@ -48,17 +48,22 @@ export function focusFirstWithin(container: HTMLElement): void {
  * focuses the first focusable descendant (or the container itself when it has
  * `tabIndex={-1}` and no focusable children), and wraps Tab / Shift+Tab at the
  * edges. On deactivation or unmount focus returns to the remembered element
- * when it is still in the document.
+ * when it is still in the document, unless it is inside the progress track, in
+ * which case `fallbackRef` receives focus so arrows keep paging.
  *
  * @example
  * ```tsx
  * const layerRef = useRef<HTMLDivElement | null>(null);
- * useFocusTrap(layerRef, panel !== null);
+ * useFocusTrap(layerRef, panel !== null, rootRef);
  *
  * <div ref={layerRef} tabIndex={-1}>{...}</div>
  * ```
  */
-export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean): void {
+export function useFocusTrap(
+  ref: RefObject<HTMLElement | null>,
+  active: boolean,
+  fallbackRef?: RefObject<HTMLElement | null>,
+): void {
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const wasActiveRef = useRef(false);
 
@@ -78,6 +83,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
     if (!active) return undefined;
 
     const container = ref.current;
+    const fallback = fallbackRef?.current;
     if (container === null || typeof document === "undefined") return undefined;
 
     focusInitialElement(container);
@@ -117,10 +123,8 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
     container.addEventListener("keydown", handleKeyDown);
     return () => {
       container.removeEventListener("keydown", handleKeyDown);
-      const previouslyFocused = previouslyFocusedRef.current;
-      if (previouslyFocused?.isConnected) {
-        previouslyFocused.focus();
-      }
+      const previous = previouslyFocusedRef.current;
+      (previous?.closest(".kx-progress") ? fallback : previous)?.focus();
     };
-  }, [active, ref]);
+  }, [active, fallbackRef, ref]);
 }

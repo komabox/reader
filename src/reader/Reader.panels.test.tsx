@@ -88,7 +88,7 @@ describe("Reader panels", () => {
     render(<Reader source={makeSource()} storage={null} />);
     await screen.findByAltText("page-1.jpg");
 
-    const trigger = screen.getByRole("button", { name: "Jump to page 1" });
+    const trigger = screen.getByRole("button", { name: "Settings" });
     act(() => {
       trigger.focus();
     });

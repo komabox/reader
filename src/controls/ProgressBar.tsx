@@ -41,9 +41,10 @@ function clampIndex(index: number, count: number): number {
 /**
  * Edge-mounted progress track with one segment per spread.
  *
- * Click a segment to jump, use the arrow keys to move focus between segments,
- * or drag along the track to scrub (D13). The track lives outside the
- * auto-hiding chrome, so it stays visible while the reader is idle.
+ * Click a segment to jump, Tab to the track and use the arrow keys to move
+ * focus between segments, or drag along the track to scrub (D13). The track
+ * lives outside the auto-hiding chrome, so it stays visible while the reader
+ * is idle.
  *
  * @example
  * ```tsx
@@ -144,6 +145,8 @@ export function ProgressBar({
     onJump(target);
     onScrubEnd?.();
     const element = event.currentTarget;
+    // Return focus to the reader so arrows keep paging instead of moving the cursor.
+    element.closest<HTMLElement>(".kx-reader")?.focus({ preventScroll: true });
     if (typeof element.releasePointerCapture === "function") {
       element.releasePointerCapture(event.pointerId);
     }

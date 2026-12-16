@@ -6,22 +6,15 @@ import { resolveKeyAction } from "./keys";
 import type { KeyContext, KeyInput, ReaderAction } from "./keys";
 
 /** Composite controls and progress segments that handle navigation keys themselves. */
-const KEY_OWNED_SELECTOR = [
-  "[role='slider']",
-  "[role='tab']",
-  "[role='textbox']",
-  "[role='combobox']",
-  "[role='spinbutton']",
-  ".kx-progress",
-].join(", ");
+const KEY_OWNED_SELECTOR =
+  "[role=slider],[role=tab],[role=textbox],[role=combobox],[role=spinbutton],.kx-progress";
 
-/** Controls activated with Space or Enter, without owning reader navigation keys. */
-const ACTIVATION_SELECTOR = "button, a[href], [role='button']";
+/** Buttons and links that own Space activation but not navigation keys. */
+const ACTIVATION_SELECTOR = "button,a[href],[role=button]";
 
 /** Keys that focused controls use for activation, navigation or scrolling. */
 const CONTROL_KEYS = new Set([
   " ",
-  "Enter",
   "ArrowLeft",
   "ArrowRight",
   "ArrowUp",
@@ -35,7 +28,7 @@ const CONTROL_KEYS = new Set([
 function controlOwnsKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof Element)) return false;
   if (target.closest(KEY_OWNED_SELECTOR) !== null) return true;
-  return (key === " " || key === "Enter") && target.closest(ACTIVATION_SELECTOR) !== null;
+  return key === " " && target.closest(ACTIVATION_SELECTOR) !== null;
 }
 
 /**
