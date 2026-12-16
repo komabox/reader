@@ -47,7 +47,7 @@ function errorMessage(error: unknown): string {
 function readingPageAt(spreads: Spread[], pageIndex: number): number {
   if (spreads.length === 0) return pageIndex;
   const found = spreadIndexForPage(spreads, pageIndex);
-  const index = Math.max(0, Math.min(Math.max(found, 0), spreads.length - 1));
+  const index = Math.max(0, Math.min(found, spreads.length - 1));
   const spread = spreads[index];
   return spread === undefined ? pageIndex : readingPageForSpread(spread);
 }
@@ -168,6 +168,10 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
     return result;
   }, [pages, activePageSizes]);
 
+  // Measured sizes rebuild the landscape set identity on every report. Track
+  // its contents so an unchanged grouping keeps the same spread list identity
+  // and PagedView does not cancel an in-flight turn for a measurement.
+  const landscapeKey = [...landscapePages].join();
   const spreads = useMemo(
     () =>
       buildSpreads({
@@ -178,7 +182,8 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
         offsetDoublePage: settings.offsetDoublePage,
         landscapePages,
       }),
-    [pageCount, settings.mode, settings.direction, settings.offsetDoublePage, landscapePages],
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- landscapeKey tracks landscapePages.
+    [pageCount, settings.mode, settings.direction, settings.offsetDoublePage, landscapeKey],
   );
 
   // Controlled page changes apply immediately; the effect above keeps internal
@@ -187,7 +192,7 @@ export function useReaderState(props: ReaderProps, messages: ReaderMessages) {
   const clampedPage = pageCount === 0 ? 0 : Math.min(Math.max(activePage, 0), pageCount - 1);
   const foundSpread = spreadIndexForPage(spreads, clampedPage);
   const spreadIndex =
-    spreads.length === 0 ? 0 : Math.max(0, Math.min(Math.max(foundSpread, 0), spreads.length - 1));
+    spreads.length === 0 ? 0 : Math.max(0, Math.min(foundSpread, spreads.length - 1));
   const currentSpread = spreads[spreadIndex];
   const currentReadingPage =
     currentSpread === undefined ? clampedPage : readingPageForSpread(currentSpread);

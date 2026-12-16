@@ -6,6 +6,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   activeSpread,
+  flushPromises,
   getStage,
   makeSource,
   mockRect,
@@ -18,6 +19,13 @@ import { Reader } from "./Reader";
 afterEach(() => {
   vi.useRealTimers();
 });
+
+function reportPortraitSize(alt: string): void {
+  const img = screen.getByAltText(alt);
+  Object.defineProperty(img, "naturalWidth", { configurable: true, value: 900 });
+  Object.defineProperty(img, "naturalHeight", { configurable: true, value: 1300 });
+  fireEvent.load(img);
+}
 
 describe("Reader keyboard navigation", () => {
   it("advances with ArrowRight and goes back with ArrowLeft in double mode", async () => {
@@ -312,6 +320,40 @@ describe("Reader pointer navigation", () => {
       });
 
       expect(container.querySelector("[data-transition]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the slide when a newly mounted page reports its size mid-turn", async () => {
+    const { container } = render(
+      <Reader source={makeSource()} storage={null} defaultSettings={{ mode: "single" }} />,
+    );
+    await screen.findByAltText("page-1.jpg");
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
+
+    // The visible page reports its size before the first turn.
+    reportPortraitSize("page-1.jpg");
+
+    vi.useFakeTimers();
+    try {
+      tap(stage, 810);
+      expect(activeSpread(container)).toBe("1");
+      expect(container.querySelector('[data-spread="0"]')).toHaveAttribute(
+        "data-transition",
+        "out-next",
+      );
+
+      // The first turn mounts spread 3, whose portrait page reports its size
+      // without changing the grouping.
+      await flushPromises();
+      reportPortraitSize("page-4.jpg");
+
+      expect(container.querySelector('[data-spread="0"]')).toHaveAttribute(
+        "data-transition",
+        "out-next",
+      );
     } finally {
       vi.useRealTimers();
     }
