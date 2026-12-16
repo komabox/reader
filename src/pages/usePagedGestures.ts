@@ -44,7 +44,7 @@ export interface PagedGestures {
     onPointerDown: (event: PointerEvent<Element>) => void;
     onPointerMove: (event: PointerEvent<Element>) => void;
     onPointerUp: (event: PointerEvent<Element>) => void;
-    onPointerCancel: () => void;
+    onPointerCancel: (event: PointerEvent<Element>) => void;
     onClick: (event: MouseEvent<Element>) => void;
   };
 }
@@ -172,6 +172,10 @@ export function usePagedGestures({
       dragging: false,
       preview: null,
     };
+    const target = event.currentTarget;
+    if (typeof target.setPointerCapture === "function") {
+      target.setPointerCapture(event.pointerId);
+    }
   };
 
   const onPointerMove = (event: PointerEvent<Element>) => {
@@ -198,6 +202,10 @@ export function usePagedGestures({
   const onPointerUp = (event: PointerEvent<Element>) => {
     const release = tap.endPointer(event);
     if (release === null) return;
+    const target = event.currentTarget;
+    if (typeof target.releasePointerCapture === "function") {
+      target.releasePointerCapture(event.pointerId);
+    }
     const session = sessionRef.current;
     sessionRef.current = null;
     if (session === null) return;
@@ -221,7 +229,12 @@ export function usePagedGestures({
     if (turnDir !== null) onSwipe(turnDir);
   };
 
-  const onPointerCancel = () => {
+  const onPointerCancel = (event: PointerEvent<Element>) => {
+    const pointer = tap.activePointer();
+    const target = event.currentTarget;
+    if (pointer !== null && typeof target.releasePointerCapture === "function") {
+      target.releasePointerCapture(pointer.pointerId);
+    }
     const session = sessionRef.current;
     if (session !== null && animateTurns) {
       finishDrag(session.preview ?? STILL_DRAG, null);

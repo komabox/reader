@@ -90,6 +90,40 @@ describe("usePagedGestures", () => {
     expect(onSwipe).not.toHaveBeenCalled();
   });
 
+  it("captures the primary pointer so releases outside the stage still finish the drag", () => {
+    const onSwipe = vi.fn();
+    render(
+      <StageHarness
+        spreads={spreads}
+        spreadIndex={0}
+        direction="ltr"
+        animateTurns
+        onSwipe={onSwipe}
+        onTapZone={vi.fn()}
+      />,
+    );
+    const stage = screen.getByTestId("stage");
+    mockRect(stage, 900, 600);
+    const setPointerCapture = vi.fn();
+    const releasePointerCapture = vi.fn();
+    Object.assign(stage, { setPointerCapture, releasePointerCapture });
+
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400, clientY: 100, button: 0 });
+    expect(setPointerCapture).toHaveBeenCalledWith(1);
+
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 220, clientY: 102 });
+    expect(stage).toHaveAttribute("data-drag", "next");
+
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 220, clientY: 102, button: 0 });
+    expect(onSwipe).toHaveBeenCalledWith("next");
+    expect(releasePointerCapture).toHaveBeenCalledWith(1);
+    expect(stage).not.toHaveAttribute("data-drag");
+
+    fireEvent.pointerDown(stage, { pointerId: 2, clientX: 400, clientY: 100, button: 0 });
+    fireEvent.pointerCancel(stage, { pointerId: 2 });
+    expect(releasePointerCapture).toHaveBeenLastCalledWith(2);
+  });
+
   it("ignores clicks on buttons and requires two middle taps within the window", () => {
     const onSwipe = vi.fn();
     const onTapZone = vi.fn();
