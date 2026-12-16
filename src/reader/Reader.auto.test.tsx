@@ -114,4 +114,50 @@ describe("Reader auto page turning", () => {
       vi.useRealTimers();
     }
   });
+
+  it("drives strip auto-scroll via P and stops cleanly at the bottom", async () => {
+    await Promise.all([import("../pages/StripView"), import("../controls/ToolbarRail")]);
+    vi.useFakeTimers();
+    try {
+      const base = defaultSettingsFor("desktop");
+      const { container } = render(
+        <Reader
+          source={makeSource()}
+          storage={null}
+          settings={{
+            ...base,
+            mode: "strip",
+            autoScroll: {
+              ...base.autoScroll,
+              style: "step",
+              stepUnit: "scroll",
+              scrollStepPercent: 50,
+              interval: 1,
+            },
+          }}
+        />,
+      );
+
+      await flushPromises();
+      const strip = container.querySelector<HTMLElement>(".kx-strip");
+      if (strip === null) throw new Error("strip not rendered");
+      Object.defineProperty(strip, "scrollHeight", { configurable: true, value: 200 });
+      Object.defineProperty(strip, "clientHeight", { configurable: true, value: 100 });
+      strip.scrollTop = 0;
+
+      fireEvent.keyDown(window, { key: "p" });
+      await advance(1000);
+      expect(strip.scrollTop).toBe(50);
+
+      await advance(1000);
+      expect(strip.scrollTop).toBe(100);
+
+      // Reaching the bottom stopped auto-scroll, so the rail shows Play again.
+      fireEvent.keyDown(window, { key: "s" });
+      await flushPromises();
+      expect(screen.getByRole("button", { name: "Play" })).toHaveAttribute("aria-pressed", "false");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

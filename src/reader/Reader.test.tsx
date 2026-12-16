@@ -136,6 +136,22 @@ describe("Reader loading", () => {
     }
   });
 
+  it("retries a failed page with a cache-busted URL from the retry button", async () => {
+    const fetchPage = vi.fn<NonNullable<ReaderSource["fetchPage"]>>(async (url) => {
+      if (url === "/pages/page-1.jpg") throw new Error("network down");
+      return new Blob(["page"], { type: "image/jpeg" });
+    });
+    const source = makeSource({ fetchPage });
+    render(<Reader source={source} storage={null} settings={{ mode: "single" }} mountWindow={0} />);
+
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    await userEvent.click(retry);
+    await waitFor(() =>
+      expect(fetchPage.mock.calls.some(([url]) => url === "/pages/page-1.jpg?retry=1")).toBe(true),
+    );
+    expect(await screen.findByAltText("page-1.jpg")).toBeInTheDocument();
+  });
+
   it("stalls an offline page failure and surfaces the connection message", async () => {
     const onlineSpy = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     try {

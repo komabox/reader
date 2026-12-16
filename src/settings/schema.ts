@@ -148,28 +148,23 @@ function imageSizeFor(
 }
 
 /**
- * Fields that apply to the current settings, device class and platform
- * capabilities, in display order.
+ * Fields that apply to the current settings and platform capabilities, in
+ * display order.
  *
  * Implements the reader spec's conditional settings: strip-only layout fields,
  * continuous-vs-step auto-scroll fields, desktop-only scroll style, and
  * capability-gated rotation lock. Pointer-gated fields follow
  * `caps.coarsePointer` only; the Reader folds the device class into that flag.
- * `device` is kept for call-site compatibility and future defaults.
  *
  * @example
  * ```ts
- * const fields = visibleFields(settings, "desktop", {
+ * const fields = visibleFields(settings, {
  *   rotationLock: true,
  *   coarsePointer: false,
  * });
  * ```
  */
-export function visibleFields(
-  settings: ReaderSettings,
-  _device: DeviceClass,
-  caps: SettingsCaps,
-): SettingField[] {
+export function visibleFields(settings: ReaderSettings, caps: SettingsCaps): SettingField[] {
   const fields: SettingField[] = [
     {
       type: "select",

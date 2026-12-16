@@ -35,6 +35,15 @@ export type ReaderAction =
   | { type: "openPanel"; panel: ReaderPanel };
 
 /**
+ * Which reader keys the focused control owns natively:
+ * - `"navigation"`: composite controls (sliders, tabs, progress track) that own
+ *   Space and navigation keys (`Arrow*`, `Home`, `End`, `PageUp`, `PageDown`).
+ * - `"activation"`: buttons and links that own Space activation while leaving
+ *   navigation keys to the reader.
+ */
+export type KeyTargetOwnership = "navigation" | "activation";
+
+/**
  * The subset of a DOM keyboard event the resolver needs. Kept plain so the
  * module stays free of browser globals.
  *
@@ -45,12 +54,14 @@ export type ReaderAction =
  */
 export interface KeyInput {
   key: string;
-  metaKey?: boolean;
-  ctrlKey?: boolean;
-  altKey?: boolean;
-  shiftKey?: boolean;
-  targetTag?: string;
-  isContentEditable?: boolean;
+  metaKey?: boolean | undefined;
+  ctrlKey?: boolean | undefined;
+  altKey?: boolean | undefined;
+  shiftKey?: boolean | undefined;
+  targetTag?: string | undefined;
+  isContentEditable?: boolean | undefined;
+  /** Keys natively owned by the focused control, if any. */
+  targetOwns?: KeyTargetOwnership | undefined;
 }
 
 /**
@@ -65,9 +76,27 @@ export interface KeyContext {
   mode: "single" | "double" | "strip";
   direction: "ltr" | "rtl";
   panel: ReaderPanel | null;
+  /**
+   * Whether Escape is meaningful even without an open panel, such as while the
+   * reader is fullscreen. Escape is never swallowed when both are false.
+   */
+  escapeEnabled?: boolean | undefined;
 }
 
 const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+
+/** Keys that focused composite controls use for activation, navigation or scrolling. */
+const CONTROL_KEYS = new Set([
+  " ",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
 
 /**
  * Whether the event target accepts text, so reader shortcuts must not run.
@@ -84,6 +113,12 @@ export function isTypingTarget(input: KeyInput): boolean {
 
 function isModifierChord(input: KeyInput): boolean {
   return input.metaKey === true || input.ctrlKey === true || input.altKey === true;
+}
+
+function isOwnedByTarget(input: KeyInput): boolean {
+  if (input.targetOwns === "navigation") return CONTROL_KEYS.has(input.key);
+  if (input.targetOwns === "activation") return input.key === " ";
+  return false;
 }
 
 function resolveStripKey(key: string): ReaderAction | null {
@@ -152,9 +187,15 @@ function resolveGlobalKey(key: string): ReaderAction | null {
 
 /**
  * Map a key press to a reader action, or `null` when the key is unhandled.
- * Typing targets and meta/ctrl/alt chords are ignored; while a panel is open
- * only Escape and the shortcut that opens that same panel resolve, the latter
- * closing the panel.
+ *
+ * Policy precedence:
+ * 1. Meta/Ctrl/Alt chords are always ignored.
+ * 2. Escape resolves whenever a panel is open or `escapeEnabled` is true — even
+ *    from inside a form control — and is never swallowed otherwise.
+ * 3. Typing targets and keys natively owned by the focused control are ignored.
+ * 4. While a panel is open, only the shortcut that opened that panel resolves,
+ *    producing `{ type: "close" }`.
+ * 5. Mode-specific keys take precedence over global shortcuts.
  *
  * @example
  * ```ts
@@ -163,12 +204,16 @@ function resolveGlobalKey(key: string): ReaderAction | null {
  * ```
  */
 export function resolveKeyAction(input: KeyInput, context: KeyContext): ReaderAction | null {
-  if (isTypingTarget(input) || isModifierChord(input)) return null;
+  if (isModifierChord(input)) return null;
 
-  if (input.key === "Escape") return { type: "escape" };
+  if (input.key === "Escape") {
+    return context.panel !== null || context.escapeEnabled === true ? { type: "escape" } : null;
+  }
+
+  if (isTypingTarget(input) || isOwnedByTarget(input)) return null;
 
   const globalAction = resolveGlobalKey(input.key);
-  if (context.panel) {
+  if (context.panel !== null) {
     if (globalAction?.type === "openPanel" && globalAction.panel === context.panel) {
       return { type: "close" };
     }

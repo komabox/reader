@@ -41,6 +41,20 @@ export function focusFirstWithin(container: HTMLElement): void {
   focusInitialElement(container);
 }
 
+/** Optional restoration policy for {@link useFocusTrap}. */
+export interface FocusTrapOptions {
+  /**
+   * Element to focus on release when the previously focused element is
+   * detached, missing, or rejected by `shouldRestore`.
+   */
+  fallbackRef?: RefObject<HTMLElement | null> | undefined;
+  /**
+   * Decides whether focus should return to the element that held focus before
+   * activation. Returning `false` redirects focus to `fallbackRef`.
+   */
+  shouldRestore?: ((element: HTMLElement) => boolean) | undefined;
+}
+
 /**
  * Keep keyboard focus inside a panel while it is open.
  *
@@ -48,13 +62,13 @@ export function focusFirstWithin(container: HTMLElement): void {
  * focuses the first focusable descendant (or the container itself when it has
  * `tabIndex={-1}` and no focusable children), and wraps Tab / Shift+Tab at the
  * edges. On deactivation or unmount focus returns to the remembered element
- * when it is still in the document, unless it is inside the progress track, in
- * which case `fallbackRef` receives focus so arrows keep paging.
+ * when it is still connected and allowed by `shouldRestore`, otherwise to
+ * `fallbackRef`.
  *
  * @example
  * ```tsx
  * const layerRef = useRef<HTMLDivElement | null>(null);
- * useFocusTrap(layerRef, panel !== null, rootRef);
+ * useFocusTrap(layerRef, panel !== null, { fallbackRef: rootRef });
  *
  * <div ref={layerRef} tabIndex={-1}>{...}</div>
  * ```
@@ -62,10 +76,12 @@ export function focusFirstWithin(container: HTMLElement): void {
 export function useFocusTrap(
   ref: RefObject<HTMLElement | null>,
   active: boolean,
-  fallbackRef?: RefObject<HTMLElement | null>,
+  options?: FocusTrapOptions,
 ): void {
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const wasActiveRef = useRef(false);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   // Snapshot during render, before any child effect (such as a lazy panel's
   // focus anchor) can move focus. Capturing inside the effect would otherwise
@@ -83,7 +99,6 @@ export function useFocusTrap(
     if (!active) return undefined;
 
     const container = ref.current;
-    const fallback = fallbackRef?.current;
     if (container === null || typeof document === "undefined") return undefined;
 
     focusInitialElement(container);
@@ -124,7 +139,13 @@ export function useFocusTrap(
     return () => {
       container.removeEventListener("keydown", handleKeyDown);
       const previous = previouslyFocusedRef.current;
-      (previous?.closest(".kx-progress") ? fallback : previous)?.focus();
+      const { fallbackRef, shouldRestore } = optionsRef.current ?? {};
+      const restorePrevious =
+        previous !== null &&
+        previous.isConnected &&
+        (shouldRestore === undefined || shouldRestore(previous));
+      const target = restorePrevious ? previous : (fallbackRef?.current ?? null);
+      target?.focus({ preventScroll: true });
     };
-  }, [active, fallbackRef, ref]);
+  }, [active, ref]);
 }

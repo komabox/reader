@@ -44,40 +44,16 @@ export function createMemoryStorage(): ReaderStorage {
 }
 
 /**
- * Read, normalize, and optionally override persisted settings. Never throws: a
- * missing, corrupt, or blocked store yields the device defaults.
- *
- * @example
- * ```ts
- * const settings = loadSettings(storage, SETTINGS_KEY, detectDeviceClass());
- * ```
- */
-export function loadSettings(
-  storage: ReaderStorage | null | undefined,
-  key: string,
-  device: DeviceClass,
-  overrides?: Partial<ReaderSettings>,
-): ReaderSettings {
-  const normalized = normalizeSettings(readStored(storage, key), device);
-  if (!overrides) return normalized;
-  return normalizeSettings({ ...normalized, ...overrides, version: SETTINGS_VERSION }, device);
-}
-
-/**
  * Read persisted settings with D11 precedence: host defaults layer over device
  * defaults, stored values override those defaults, and `overrides` (controlled
  * settings) win last.
- *
- * Unlike {@link loadSettings}, whose optional overrides apply *after* storage,
- * this helper applies `defaults` *before* storage so a persisted partial object
- * inherits the host's defaults while persisted fields still win.
  *
  * @example
  * ```ts
  * const settings = loadSettingsWithDefaults(
  *   storage,
  *   SETTINGS_KEY,
- *   detectDeviceClass(),
+ *   "desktop",
  *   { direction: "rtl" },
  * );
  * ```

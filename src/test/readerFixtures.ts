@@ -4,18 +4,115 @@
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { vi } from "vitest";
-import type { ReaderChapter, ReaderSource } from "../types";
+import type { PageSize } from "../layout/spreads";
+import { cacheBustUrl } from "../pages/cacheBust";
+import type { PageLoadState } from "../pages/pageState";
+import type { PageAssetController } from "../pages/usePageAssets";
+import type { ReaderChapter, ReaderPage, ReaderSource } from "../types";
+
+export interface TestPageAssetsOptions {
+  resolveUrl?: ((page: ReaderPage) => string) | undefined;
+  fetchPage?: ((url: string, init: { signal: AbortSignal }) => Promise<Blob>) | undefined;
+  states?: ReadonlyMap<number, PageLoadState> | undefined;
+  attempts?: ReadonlyMap<number, number> | undefined;
+  sizes?: ReadonlyMap<number, PageSize> | undefined;
+  onPageLoad?: ((page: number) => void) | undefined;
+  onPageError?: ((page: number) => void) | undefined;
+  onPageRetry?: ((page: number) => void) | undefined;
+  onPageStart?: ((page: number) => void) | undefined;
+  onSize?: ((chapterId: string, page: number, size: PageSize) => void) | undefined;
+}
+
+/** Build a lightweight {@link PageAssetController} for isolated view tests. */
+export function makePageAssets(options: TestPageAssetsOptions = {}): PageAssetController {
+  const resolveUrl = options.resolveUrl ?? resolvePageUrl;
+  const fetchPage =
+    options.fetchPage ??
+    vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+      () => new Promise<Blob>(() => {}),
+    );
+  const states = options.states ?? new Map<number, PageLoadState>();
+  const attempts = options.attempts ?? new Map<number, number>();
+  const sizes = options.sizes ?? new Map<number, PageSize>();
+  const readyUrls = new Map<string, string>();
+  const pendingLoads = new Map<string, Promise<string>>();
+
+  const urlFor = (page: ReaderPage) =>
+    cacheBustUrl(resolveUrl(page), attempts.get(page.index) ?? 0);
+  const load = (url: string, signal: AbortSignal): Promise<string> => {
+    const ready = readyUrls.get(url);
+    if (ready !== undefined) return Promise.resolve(ready);
+    const active = pendingLoads.get(url);
+    if (active !== undefined) return active;
+    const pending = fetchPage(url, { signal })
+      .then((blob) => {
+        const objectUrl = URL.createObjectURL(blob);
+        readyUrls.set(url, objectUrl);
+        return objectUrl;
+      })
+      .finally(() => pendingLoads.delete(url));
+    pendingLoads.set(url, pending);
+    return pending;
+  };
+
+  return {
+    states,
+    attempts,
+    sizes,
+    urlFor,
+    peek: (url) => readyUrls.get(url),
+    load,
+    prefetch: (_chapterId, pages) => {
+      const signal = new AbortController().signal;
+      for (const page of pages) {
+        void load(urlFor(page), signal).catch(() => undefined);
+      }
+    },
+    markStart: (pageIndex) => options.onPageStart?.(pageIndex),
+    markLoaded: (chapterId, pageIndex, size) => {
+      options.onPageLoad?.(pageIndex);
+      options.onSize?.(chapterId, pageIndex, size);
+    },
+    markFailed: (_chapterId, pageIndex) => options.onPageError?.(pageIndex),
+    retry: (pageIndex) => options.onPageRetry?.(pageIndex),
+  };
+}
+
+export function makePages(count: number): ReaderPage[] {
+  return Array.from({ length: count }, (_, index) => ({
+    index,
+    name: `page-${index + 1}.jpg`,
+  }));
+}
 
 export function makeChapter(overrides: Partial<ReaderChapter> = {}): ReaderChapter {
   return {
     id: "c1",
     name: "Chapter 1",
-    pages: Array.from({ length: 4 }, (_, index) => ({
-      index,
-      name: `page-${index + 1}.jpg`,
-    })),
+    pages: makePages(4),
     ...overrides,
   };
+}
+
+export function makeChapterWithPages(
+  pageCount: number,
+  overrides: Partial<ReaderChapter> = {},
+): ReaderChapter {
+  return makeChapter({ pages: makePages(pageCount), ...overrides });
+}
+
+export type PageFetchMock = ReturnType<
+  typeof vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>
+>;
+
+export function pendingPageFetch(): PageFetchMock {
+  return vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+    () => new Promise<Blob>(() => {}),
+  );
+}
+
+export function resolvePageUrl(page: ReaderPage): string {
+  return `/pages/${page.name}`;
 }
 
 export function makeSource(overrides: Partial<ReaderSource> = {}): ReaderSource {

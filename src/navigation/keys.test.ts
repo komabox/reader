@@ -1,10 +1,14 @@
+// Copyright 2026 The Komabox Authors
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from "vitest";
 import { resolveKeyAction } from "./keys";
+import type { KeyInput } from "./keys";
 
 const paged = { mode: "double", direction: "ltr", panel: null } as const;
 const strip = { mode: "strip", direction: "ltr", panel: null } as const;
 const rtl = { mode: "single", direction: "rtl", panel: null } as const;
-const k = (key: string, extra: Record<string, unknown> = {}) => ({ key, ...extra });
+const k = (key: string, extra: Partial<KeyInput> = {}): KeyInput => ({ key, ...extra });
 
 describe("paged keys", () => {
   it("maps arrows to pages", () => {
@@ -42,7 +46,7 @@ describe("strip keys", () => {
   });
 });
 
-describe("global keys", () => {
+describe("global keys and target policy", () => {
   it("maps the shared shortcuts", () => {
     expect(resolveKeyAction(k("["), paged)).toEqual({ type: "prevChapter" });
     expect(resolveKeyAction(k("]"), paged)).toEqual({ type: "nextChapter" });
@@ -54,7 +58,19 @@ describe("global keys", () => {
     expect(resolveKeyAction(k("x"), paged)).toEqual({ type: "toggleChrome" });
     expect(resolveKeyAction(k("?"), paged)).toEqual({ type: "openPanel", panel: "shortcuts" });
     expect(resolveKeyAction(k("h"), paged)).toEqual({ type: "openPanel", panel: "shortcuts" });
-    expect(resolveKeyAction(k("Escape"), paged)).toEqual({ type: "escape" });
+  });
+
+  it("handles Escape only when a panel is open or escapeEnabled is true, even in form fields", () => {
+    expect(resolveKeyAction(k("Escape"), paged)).toBeNull();
+    expect(resolveKeyAction(k("Escape"), { ...paged, escapeEnabled: true })).toEqual({
+      type: "escape",
+    });
+    expect(
+      resolveKeyAction(k("Escape", { targetTag: "SELECT" }), { ...paged, panel: "settings" }),
+    ).toEqual({ type: "escape" });
+    expect(
+      resolveKeyAction(k("Escape", { ctrlKey: true }), { ...paged, panel: "settings" }),
+    ).toBeNull();
   });
 
   it("ignores typing targets and modifier chords", () => {
@@ -63,6 +79,23 @@ describe("global keys", () => {
     expect(resolveKeyAction(k("ArrowRight", { metaKey: true }), paged)).toBeNull();
     expect(resolveKeyAction(k("ArrowRight", { ctrlKey: true }), paged)).toBeNull();
     expect(resolveKeyAction(k("ArrowRight", { altKey: true }), paged)).toBeNull();
+  });
+
+  it("respects navigation and activation key ownership on focused controls", () => {
+    // Composite controls own navigation keys and Space, but leave panel shortcuts alone.
+    expect(resolveKeyAction(k("ArrowRight", { targetOwns: "navigation" }), paged)).toBeNull();
+    expect(resolveKeyAction(k(" ", { targetOwns: "navigation" }), paged)).toBeNull();
+    expect(resolveKeyAction(k("Home", { targetOwns: "navigation" }), strip)).toBeNull();
+    expect(resolveKeyAction(k("c", { targetOwns: "navigation" }), paged)).toEqual({
+      type: "openPanel",
+      panel: "chapters",
+    });
+
+    // Buttons and links own Space activation only, leaving arrows to the reader.
+    expect(resolveKeyAction(k(" ", { targetOwns: "activation" }), paged)).toBeNull();
+    expect(resolveKeyAction(k("ArrowRight", { targetOwns: "activation" }), paged)).toEqual({
+      type: "nextPage",
+    });
   });
 
   it("returns null for unknown keys", () => {

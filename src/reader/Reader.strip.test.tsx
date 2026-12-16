@@ -108,9 +108,20 @@ describe("Reader strip", () => {
       // An observer reporting the same page must not trigger another scroll.
       const viewport = findObserver("-1px 0px 0px 0px");
       const target = container.querySelector('.kx-strip-page[data-page="3"]');
-      if (target === null) throw new Error("strip observer missing");
+      const nextTarget = container.querySelector('.kx-strip-page[data-page="4"]');
+      if (target === null || nextTarget === null) throw new Error("strip observer missing");
       act(() => {
         viewport.emit([{ target, isIntersecting: true }]);
+      });
+      expect(scrolled).toHaveLength(1);
+
+      // Scrolling naturally into a different page must update reading state
+      // without snapping the viewport back to the top of that page.
+      act(() => {
+        viewport.emit([
+          { target, isIntersecting: false },
+          { target: nextTarget, isIntersecting: true },
+        ]);
       });
       expect(scrolled).toHaveLength(1);
     } finally {
@@ -244,5 +255,40 @@ describe("Reader strip", () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
     expect(onPageChange).toHaveBeenCalledWith(2, expect.objectContaining({ id: "c1" }));
     expect(onPageChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("reuses cached page blobs and measured sizes when switching between paged and strip modes", async () => {
+    useTestIntersectionObserver();
+    const fetchPage = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
+      async () => new Blob(["page"], { type: "image/jpeg" }),
+    );
+    const source = makeSource({ fetchPage });
+    const { container, rerender } = render(
+      <Reader source={source} storage={null} settings={{ mode: "single" }} />,
+    );
+
+    const pagedImg = await screen.findByAltText("page-1.jpg");
+    Object.defineProperty(pagedImg, "naturalWidth", { configurable: true, value: 1200 });
+    Object.defineProperty(pagedImg, "naturalHeight", { configurable: true, value: 1800 });
+    fireEvent.load(pagedImg);
+
+    const callsForPage1 = () =>
+      fetchPage.mock.calls.filter(([url]) => url === "/pages/page-1.jpg").length;
+    expect(callsForPage1()).toBe(1);
+
+    // Switch to strip mode: page 1 keeps its measured aspect and is not re-fetched.
+    rerender(<Reader source={source} storage={null} settings={{ mode: "strip" }} />);
+    await waitFor(() => expect(container.querySelector(".kx-strip")).not.toBeNull());
+
+    const page1Box = container.querySelector<HTMLElement>('.kx-strip-page[data-page="1"]');
+    expect(page1Box).toHaveStyle({ aspectRatio: "1200 / 1800" });
+
+    const loadObserver = findObserver("2500px 0px");
+    if (page1Box === null) throw new Error("strip page 1 not rendered");
+    act(() => {
+      loadObserver.emit([{ target: page1Box, isIntersecting: true }]);
+    });
+    await screen.findByAltText("page-1.jpg");
+    expect(callsForPage1()).toBe(1);
   });
 });

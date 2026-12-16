@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultSettingsFor } from "./defaults";
 import { setSetting, visibleFields } from "./schema";
-import type { DeviceClass, ReaderSettings, SettingsCaps } from "./types";
+import type { ReaderSettings, SettingsCaps } from "./types";
 
 const DESKTOP: SettingsCaps = { rotationLock: true, coarsePointer: false };
 const COARSE: SettingsCaps = { rotationLock: false, coarsePointer: true };
@@ -20,12 +20,15 @@ function withAutoScroll(overrides: Partial<ReaderSettings["autoScroll"]>): Parti
   };
 }
 
-function keys(
-  settings: ReaderSettings,
-  caps: SettingsCaps = DESKTOP,
-  device: DeviceClass = "desktop",
-): string[] {
-  return visibleFields(settings, device, caps).map((field) => field.key);
+function readSettingValue(settings: ReaderSettings, key: string): unknown {
+  const [head, tail] = key.split(".");
+  if (tail === undefined) return (settings as unknown as Record<string, unknown>)[key];
+  const nested = (settings as unknown as Record<string, Record<string, unknown>>)[head ?? ""];
+  return nested?.[tail];
+}
+
+function keys(settings: ReaderSettings, caps: SettingsCaps = DESKTOP): string[] {
+  return visibleFields(settings, caps).map((field) => field.key);
 }
 
 describe("visibleFields", () => {
@@ -132,11 +135,11 @@ describe("visibleFields", () => {
     const strip = makeSettings({ mode: "strip", stripImageSize: "fit-width" });
     const paged = makeSettings({ mode: "double", pagedImageSize: "fit-screen" });
 
-    expect(keys(paged, finePhone, "phone")).toContain("stretchSmallImages");
-    expect(keys(strip, finePhone, "phone")).toContain("scrollStyle");
+    expect(keys(paged, finePhone)).toContain("stretchSmallImages");
+    expect(keys(strip, finePhone)).toContain("scrollStyle");
 
-    expect(keys(paged, coarsePhone, "phone")).not.toContain("stretchSmallImages");
-    expect(keys(strip, coarsePhone, "phone")).not.toContain("scrollStyle");
+    expect(keys(paged, coarsePhone)).not.toContain("stretchSmallImages");
+    expect(keys(strip, coarsePhone)).not.toContain("scrollStyle");
   });
 
   it("returns only schema fields across every combination", () => {
@@ -166,7 +169,7 @@ describe("visibleFields", () => {
 
     for (const mode of MODES) {
       for (const caps of [DESKTOP, COARSE]) {
-        for (const field of visibleFields(makeSettings({ mode }), "desktop", caps)) {
+        for (const field of visibleFields(makeSettings({ mode }), caps)) {
           expect(allowed.has(field.key)).toBe(true);
           expect(["Layout", "Auto scroll", "Controls"]).toContain(field.group);
         }
@@ -230,5 +233,67 @@ describe("setSetting", () => {
   it("accepts an optional device for normalization fallbacks", () => {
     const next = setSetting(makeSettings(), "mode", "diagonal", "phone");
     expect(next.mode).toBe("single");
+  });
+
+  it("stays in parity with normalizeSettings for every schema option and range bound", () => {
+    const configs = [
+      makeSettings({ mode: "double", pagedImageSize: "fit-screen" }),
+      makeSettings({
+        mode: "strip",
+        stripImageSize: "fit-width",
+        ...withAutoScroll({ style: "continuous" }),
+      }),
+      makeSettings({
+        mode: "strip",
+        stripImageSize: "fit-width",
+        ...withAutoScroll({ style: "step", stepUnit: "scroll" }),
+      }),
+    ];
+    const seen = new Map<string, ReturnType<typeof visibleFields>[number]>();
+    for (const cfg of configs) {
+      for (const field of visibleFields(cfg, DESKTOP)) {
+        seen.set(field.key, field);
+      }
+    }
+
+    let checkedSelects = 0;
+    let checkedRanges = 0;
+    for (const field of seen.values()) {
+      if (field.type === "select") {
+        checkedSelects += 1;
+        for (const option of field.options) {
+          const updated = setSetting(makeSettings(), field.key, option.value);
+          expect(readSettingValue(updated, field.key)).toBe(option.value);
+        }
+      } else if (field.type === "range") {
+        checkedRanges += 1;
+        expect(readSettingValue(setSetting(makeSettings(), field.key, field.min), field.key)).toBe(
+          field.min,
+        );
+        expect(readSettingValue(setSetting(makeSettings(), field.key, field.max), field.key)).toBe(
+          field.max,
+        );
+        expect(
+          readSettingValue(
+            setSetting(makeSettings(), field.key, field.min + field.step),
+            field.key,
+          ),
+        ).toBe(field.min + field.step);
+        expect(
+          readSettingValue(
+            setSetting(makeSettings(), field.key, field.min - field.step),
+            field.key,
+          ),
+        ).toBe(field.min);
+        expect(
+          readSettingValue(
+            setSetting(makeSettings(), field.key, field.max + field.step),
+            field.key,
+          ),
+        ).toBe(field.max);
+      }
+    }
+    expect(checkedSelects).toBeGreaterThan(0);
+    expect(checkedRanges).toBeGreaterThan(0);
   });
 });

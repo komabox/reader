@@ -1,19 +1,15 @@
 // Copyright 2026 The Komabox Authors
 // SPDX-License-Identifier: MIT
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { readerCssVars } from "../layout/cssVars";
 import { pageAspectRatio } from "../layout/spreads";
-import type { PageSize, Spread } from "../layout/spreads";
-import type { DragPreview } from "../navigation/drag";
-import { useSwipe } from "../navigation/useSwipe";
+import type { Spread } from "../layout/spreads";
 import type { ReaderMessages, ReaderSettings } from "../settings/types";
 import type { ReaderChapter, ReaderPage } from "../types";
-import { cacheBustUrl } from "./cacheBust";
-import { PageImage } from "./PageImage";
-import type { PageLoadState } from "./pageState";
-import { useBlobCache } from "./useBlobCache";
-import type { BlobCache } from "./useBlobCache";
+import { LoadedPage } from "./LoadedPage";
+import type { PageAssetController } from "./usePageAssets";
+import { usePagedGestures } from "./usePagedGestures";
 
 /**
  * Props for {@link PagedView}.
@@ -23,17 +19,12 @@ import type { BlobCache } from "./useBlobCache";
  * <PagedView
  *   chapter={chapter}
  *   spreads={spreads}
- *   spreadIndex={page}
+ *   spreadIndex={spreadIndex}
  *   settings={settings}
  *   messages={DEFAULT_MESSAGES}
  *   mountWindow={2}
- *   pageStates={states}
- *   attempts={attempts}
- *   onPageLoad={loaded}
- *   onPageError={failed}
- *   onPageRetry={retry}
- *   resolveUrl={(page) => `/pages/${page.name}`}
- *   fetchPage={(url, { signal }) => fetch(url, { signal }).then((res) => res.blob())}
+ *   animateTurns
+ *   assets={assets}
  *   onSwipe={turn}
  *   onTapZone={tap}
  * />
@@ -48,143 +39,16 @@ export interface PagedViewProps {
   mountWindow: number;
   /** Whether adjacent spread changes animate with a horizontal slide. */
   animateTurns: boolean;
-  pageStates: Map<number, PageLoadState>;
-  attempts: Map<number, number>;
-  onPageLoad: (page: number) => void;
-  onPageError: (page: number) => void;
-  onPageRetry: (page: number) => void;
-  /** Called when a mounted page begins fetching; optional internal plumbing. */
-  onPageStart?: ((page: number) => void) | undefined;
-  /** Measured intrinsic page sizes keyed by 0-based page index. */
-  sizes?: ReadonlyMap<number, PageSize> | undefined;
-  /** Reports a decoded image's intrinsic size; optional internal plumbing. */
-  onSize?: ((chapterId: string, page: number, size: PageSize) => void) | undefined;
-  resolveUrl: (page: ReaderPage) => string;
-  fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
+  /** Shared page-asset pipeline (cache, load states, retries, decoded sizes). */
+  assets: PageAssetController;
   onSwipe: (dir: "prev" | "next") => void;
   onTapZone: (zone: "left" | "middle" | "right", detail: number) => void;
 }
 
-/** Duration of the snap-back transition; mirrored in `paged.css`. */
-const SNAP_MS = 160;
-
-/** Must match the slide duration in `paged.css`. */
-const TURN_ANIMATION_MS = 240;
-
-function isAbortError(error: unknown): boolean {
-  if (typeof DOMException !== "undefined" && error instanceof DOMException) {
-    return error.name === "AbortError";
-  }
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "name" in error &&
-    (error as { name?: unknown }).name === "AbortError"
-  );
-}
-
-interface MountedPageProps {
-  page: ReaderPage;
-  pageState: PageLoadState | undefined;
-  settings: ReaderSettings;
-  messages: ReaderMessages;
-  aspect: string | undefined;
-  url: string;
-  getOrLoad: BlobCache["getOrLoad"];
-  peek: BlobCache["peek"];
-  fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
-  onLoaded: (page: number, size: PageSize) => void;
-  onFailed: (page: number) => void;
-  onRetry: (page: number) => void;
-  onStart: ((page: number) => void) | undefined;
-}
-
-/**
- * One mounted page: resolves its blob URL, reports load/error, and falls back
- * to a `loading` state while the request is in flight.
- */
-function MountedPage({
-  page,
-  pageState,
-  settings,
-  messages,
-  aspect,
-  url,
-  getOrLoad,
-  peek,
-  fetchPage,
-  onLoaded,
-  onFailed,
-  onRetry,
-  onStart,
-}: MountedPageProps) {
-  const [src, setSrc] = useState<string | null>(() => peek(url) ?? null);
-  const callbacksRef = useRef({ onLoaded, onFailed });
-  callbacksRef.current = { onLoaded, onFailed };
-  const fetchPageRef = useRef(fetchPage);
-  fetchPageRef.current = fetchPage;
-  const onStartRef = useRef(onStart);
-  onStartRef.current = onStart;
-
-  useEffect(() => {
-    const cached = peek(url);
-    setSrc(cached ?? null);
-    onStartRef.current?.(page.index);
-
-    const controller = new AbortController();
-    let cancelled = false;
-    let retried = false;
-
-    const load = () => {
-      void getOrLoad(url, (target) => fetchPageRef.current(target, { signal: controller.signal }))
-        .then((objectUrl) => {
-          if (!cancelled) setSrc(objectUrl);
-        })
-        .catch((error: unknown) => {
-          if (cancelled) return;
-          if (isAbortError(error)) {
-            // A sibling effect (StrictMode remount or cache clear) aborted the
-            // shared promise; retry once with this effect's live signal.
-            if (controller.signal.aborted || retried) return;
-            retried = true;
-            load();
-            return;
-          }
-          callbacksRef.current.onFailed(page.index);
-        });
-    };
-    load();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [url, getOrLoad, peek, page.index]);
-
-  const state: PageLoadState = pageState ?? (src === null ? "loading" : "loaded");
-
-  return (
-    <PageImage
-      src={src}
-      state={state}
-      alt={page.name}
-      pageNumber={page.index + 1}
-      fit={settings.pagedImageSize}
-      stretch={settings.stretchSmallImages}
-      aspect={aspect}
-      messages={messages}
-      announce={false}
-      onRetry={() => onRetry(page.index)}
-      onLoad={(size) => callbacksRef.current.onLoaded(page.index, size)}
-      onError={() => callbacksRef.current.onFailed(page.index)}
-    />
-  );
-}
-
 /**
  * Paged layout: renders the current spread plus a window of neighbours so page
- * turns stay instant, preloads the adjacent spread, and follows pointer drags
- * with a live slide before committing a turn or snapping back.
+ * turns stay instant, preloads the adjacent spread, and delegates drag/slide
+ * transitions and tap handling to {@link usePagedGestures}.
  *
  * Spreads arrive in visual order (RTL pages already reversed), so this
  * component never reorders pages itself.
@@ -197,159 +61,33 @@ export function PagedView({
   messages,
   mountWindow,
   animateTurns,
-  pageStates,
-  attempts,
-  onPageLoad,
-  onPageError,
-  onPageRetry,
-  onPageStart,
-  sizes,
-  onSize,
-  resolveUrl,
-  fetchPage,
+  assets,
   onSwipe,
   onTapZone,
 }: PagedViewProps) {
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const prefetchedRef = useRef(new Set<string>());
-  const fetchPageRef = useRef(fetchPage);
-  fetchPageRef.current = fetchPage;
-  const { getOrLoad, peek } = useBlobCache();
-  const [slideFrom, setSlideFrom] = useState<number | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const previousSpreadsRef = useRef(spreads);
-  const previousSpreadIndexRef = useRef(spreadIndex);
-  const pendingStartRef = useRef(0);
-  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Animate only adjacent turns within an unchanged spread list. Jumps
-  // (progress seek, chapter change, layout change) and measured regroupings
-  // stay instant so the stage never slides across unseen or reordered spreads.
-  useLayoutEffect(() => {
-    const from = previousSpreadIndexRef.current;
-    const sameSpreads = previousSpreadsRef.current === spreads;
-    previousSpreadIndexRef.current = spreadIndex;
-    previousSpreadsRef.current = spreads;
-    const stage = stageRef.current;
-    if (!animateTurns || !sameSpreads || Math.abs(spreadIndex - from) !== 1) {
-      setSlideFrom(null);
-      stage?.style.removeProperty("--kx-turn-start");
-      return undefined;
-    }
-
-    const start = pendingStartRef.current;
-    pendingStartRef.current = 0;
-    setSlideFrom(from);
-    stage?.style.setProperty("--kx-turn-start", String(start));
-    const timer = setTimeout(() => {
-      setSlideFrom(null);
-      stage?.style.removeProperty("--kx-turn-start");
-    }, TURN_ANIMATION_MS);
-    return () => clearTimeout(timer);
-  }, [animateTurns, spreadIndex, spreads]);
-
-  useEffect(() => {
-    return () => {
-      if (snapTimerRef.current !== null) clearTimeout(snapTimerRef.current);
-    };
-  }, []);
-
-  const handleDragPreview = (preview: DragPreview) => {
-    const stage = stageRef.current;
-    if (stage === null) return;
-    if (preview.offset === 0) {
-      stage.removeAttribute("data-drag");
-      stage.style.removeProperty("--kx-drag-current");
-      stage.style.removeProperty("--kx-drag-neighbor");
-      setDragging(false);
-      return;
-    }
-    stage.removeAttribute("data-snap");
-    stage.dataset.drag = preview.target ?? "edge";
-    stage.style.setProperty("--kx-drag-current", `${preview.offset}px`);
-    if (preview.target === null) {
-      stage.style.removeProperty("--kx-drag-neighbor");
-    } else {
-      stage.style.setProperty("--kx-drag-neighbor", `${preview.neighbor}px`);
-    }
-    setDragging(true);
-  };
-
-  const handleDragEnd = (preview: DragPreview, committed: "prev" | "next" | null) => {
-    const stage = stageRef.current;
-    if (stage === null) return;
-    if (committed !== null) {
-      pendingStartRef.current = preview.progress;
-      // The paged index update commits synchronously; clear any stale handoff.
-      setTimeout(() => {
-        pendingStartRef.current = 0;
-      }, 0);
-    } else if (preview.offset !== 0) {
-      stage.dataset.snap = "true";
-      if (snapTimerRef.current !== null) clearTimeout(snapTimerRef.current);
-      snapTimerRef.current = setTimeout(() => {
-        stage.removeAttribute("data-snap");
-        snapTimerRef.current = null;
-      }, SNAP_MS);
-    }
-    stage.removeAttribute("data-drag");
-    stage.style.removeProperty("--kx-drag-current");
-    stage.style.removeProperty("--kx-drag-neighbor");
-    setDragging(false);
-  };
-
-  const pointerHandlers = useSwipe({
-    enabled: true,
+  const { stageRef, slideFrom, dragging, pointerHandlers } = usePagedGestures({
+    spreads,
+    spreadIndex,
     direction: settings.direction,
+    animateTurns,
     onSwipe,
     onTapZone,
-    drag: animateTurns
-      ? {
-          canPreviewPrev: spreadIndex > 0,
-          canPreviewNext: spreadIndex < spreads.length - 1,
-          canTurnPrev: spreadIndex > 0,
-          canTurnNext: true,
-          onPreview: handleDragPreview,
-          onEnd: handleDragEnd,
-        }
-      : undefined,
   });
 
-  const handleLoaded = useCallback(
-    (page: number, size: PageSize) => {
-      onPageLoad(page);
-      onSize?.(chapter.id, page, size);
-    },
-    [chapter.id, onPageLoad, onSize],
-  );
-
-  const handleFailed = useCallback((page: number) => onPageError(page), [onPageError]);
-  const handleRetry = useCallback((page: number) => onPageRetry(page), [onPageRetry]);
-
-  // Prefetch the adjacent spreads. These loads are intentionally not aborted on
-  // cleanup: the shared blob-cache promise may already serve a mounted page.
-  // A requested-key set keeps a failed prefetch from being retried every time
-  // an unrelated dependency (attempts map, callbacks) changes identity.
+  const { prefetch } = assets;
+  // Prefetch the adjacent spreads through the shared asset pipeline.
   useEffect(() => {
-    const signal = new AbortController().signal;
+    const nearby: ReaderPage[] = [];
     for (const index of [spreadIndex - 1, spreadIndex + 1]) {
       const spread = spreads[index];
       if (spread === undefined) continue;
       for (const pageIndex of spread.pages) {
         const page = chapter.pages[pageIndex];
-        if (page === undefined) continue;
-        const attempt = attempts.get(pageIndex) ?? 0;
-        const key = `${chapter.id}:${index}:${pageIndex}:${attempt}`;
-        if (prefetchedRef.current.has(key)) continue;
-        prefetchedRef.current.add(key);
-        const url = cacheBustUrl(resolveUrl(page), attempt);
-        if (peek(url) !== undefined) continue;
-        void getOrLoad(url, (target) => fetchPageRef.current(target, { signal })).catch(
-          () => undefined,
-        );
+        if (page !== undefined) nearby.push(page);
       }
     }
-  }, [chapter, spreads, spreadIndex, resolveUrl, attempts, getOrLoad, peek]);
+    prefetch(chapter.id, nearby);
+  }, [chapter, prefetch, spreads, spreadIndex]);
 
   const mountedSpreads: number[] = [];
   if (spreads.length > 0) {
@@ -401,23 +139,17 @@ export function PagedView({
             {spread.pages.map((pageIndex) => {
               const page = chapter.pages[pageIndex];
               if (page === undefined) return null;
-              const aspect = pageAspectRatio(page, sizes?.get(pageIndex));
+              const aspect = pageAspectRatio(page, assets.sizes.get(pageIndex));
               return (
-                <MountedPage
+                <LoadedPage
                   key={`${chapter.id}:${pageIndex}`}
+                  chapterId={chapter.id}
                   page={page}
-                  pageState={pageStates.get(pageIndex)}
-                  settings={settings}
-                  messages={messages}
+                  assets={assets}
+                  fit={settings.pagedImageSize}
+                  stretch={settings.stretchSmallImages}
                   aspect={aspect}
-                  url={cacheBustUrl(resolveUrl(page), attempts.get(pageIndex) ?? 0)}
-                  getOrLoad={getOrLoad}
-                  peek={peek}
-                  fetchPage={fetchPage}
-                  onLoaded={handleLoaded}
-                  onFailed={handleFailed}
-                  onRetry={handleRetry}
-                  onStart={onPageStart}
+                  messages={messages}
                 />
               );
             })}

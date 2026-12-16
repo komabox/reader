@@ -109,7 +109,7 @@ export function SettingsPanel({
   onClose,
   rotationError = null,
 }: SettingsPanelProps) {
-  const fields = visibleFields(settings, device, caps);
+  const fields = visibleFields(settings, caps);
   const uid = useId();
   // Scoped ids keep two readers on one page from colliding.
   const idPrefix = `kx-${uid.replaceAll(/[^a-zA-Z0-9_-]/g, "")}`;

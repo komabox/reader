@@ -50,18 +50,19 @@ export async function exitFullscreen(): Promise<void> {
 }
 
 /**
- * Whether the document is currently presenting any fullscreen element.
+ * Whether `root` (or a descendant inside it) currently owns document fullscreen.
  *
- * Fullscreen is document-wide, so this is also true for a host video or another
- * embedded reader. Embedders that need their own state should compare
- * `document.fullscreenElement` with their root element instead.
+ * Fullscreen is document-wide, so a host video or sibling embedded reader can
+ * own it independently; scoping to `root` avoids claiming someone else's state.
  *
  * @example
  * ```ts
- * if (isFullscreen()) await exitFullscreen();
+ * if (isElementFullscreen(rootRef.current)) await exitFullscreen();
  * ```
  */
-export function isFullscreen(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.fullscreenElement !== null && document.fullscreenElement !== undefined;
+export function isElementFullscreen(root: HTMLElement | null): boolean {
+  if (root === null || typeof document === "undefined") return false;
+  const element = document.fullscreenElement;
+  if (element === null || element === undefined) return false;
+  return element === root || root.contains(element);
 }

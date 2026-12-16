@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { exitFullscreen, isFullscreen, requestFullscreen } from "./fullscreen";
+import { exitFullscreen, isElementFullscreen, requestFullscreen } from "./fullscreen";
 
 const originalFullscreenElement = Object.getOwnPropertyDescriptor(document, "fullscreenElement");
 const originalExitFullscreen = Object.getOwnPropertyDescriptor(document, "exitFullscreen");
@@ -76,19 +76,31 @@ describe("exitFullscreen", () => {
   });
 });
 
-describe("isFullscreen", () => {
-  it("reads document.fullscreenElement", () => {
-    const element = document.createElement("div");
+describe("isElementFullscreen", () => {
+  it("returns true only when the given root or a descendant owns fullscreen", () => {
+    const root = document.createElement("div");
+    const child = document.createElement("div");
+    const sibling = document.createElement("div");
+    root.append(child);
+
     Object.defineProperty(document, "fullscreenElement", {
       configurable: true,
-      get: () => element,
+      get: () => root,
     });
-    expect(isFullscreen()).toBe(true);
+    expect(isElementFullscreen(root)).toBe(true);
+    expect(isElementFullscreen(sibling)).toBe(false);
+    expect(isElementFullscreen(null)).toBe(false);
+
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => child,
+    });
+    expect(isElementFullscreen(root)).toBe(true);
 
     Object.defineProperty(document, "fullscreenElement", {
       configurable: true,
       get: () => null,
     });
-    expect(isFullscreen()).toBe(false);
+    expect(isElementFullscreen(root)).toBe(false);
   });
 });

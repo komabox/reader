@@ -3,32 +3,43 @@
 
 import { useEffect, useRef } from "react";
 import { resolveKeyAction } from "./keys";
-import type { KeyContext, KeyInput, ReaderAction } from "./keys";
+import type { KeyContext, KeyInput, KeyTargetOwnership, ReaderAction } from "./keys";
 
-/** Composite controls and progress segments that handle navigation keys themselves. */
-const KEY_OWNED_SELECTOR =
-  "[role=slider],[role=tab],[role=textbox],[role=combobox],[role=spinbutton],.kx-progress";
+/** Composite ARIA controls that handle navigation keys themselves. */
+const NAVIGATION_OWNED_SELECTOR =
+  "[role=slider],[role=tab],[role=textbox],[role=combobox],[role=spinbutton]";
 
 /** Buttons and links that own Space activation but not navigation keys. */
 const ACTIVATION_SELECTOR = "button,a[href],[role=button]";
 
-/** Keys that focused controls use for activation, navigation or scrolling. */
-const CONTROL_KEYS = new Set([
-  " ",
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowUp",
-  "ArrowDown",
-  "Home",
-  "End",
-  "PageUp",
-  "PageDown",
-]);
+function classifyTarget(
+  target: EventTarget | null,
+  targetOwnsNavigation?: (target: Element) => boolean,
+): KeyTargetOwnership | undefined {
+  if (!(target instanceof Element)) return undefined;
+  if (target.closest(NAVIGATION_OWNED_SELECTOR) !== null || targetOwnsNavigation?.(target)) {
+    return "navigation";
+  }
+  if (target.closest(ACTIVATION_SELECTOR) !== null) return "activation";
+  return undefined;
+}
 
-function controlOwnsKey(target: EventTarget | null, key: string): boolean {
-  if (!(target instanceof Element)) return false;
-  if (target.closest(KEY_OWNED_SELECTOR) !== null) return true;
-  return key === " " && target.closest(ACTIVATION_SELECTOR) !== null;
+function keyInput(
+  event: KeyboardEvent,
+  targetOwnsNavigation?: (target: Element) => boolean,
+): KeyInput {
+  const target = event.target;
+  const input: KeyInput = {
+    key: event.key,
+    metaKey: event.metaKey,
+    ctrlKey: event.ctrlKey,
+    altKey: event.altKey,
+    shiftKey: event.shiftKey,
+    targetOwns: classifyTarget(target, targetOwnsNavigation),
+  };
+  if (target instanceof Element) input.targetTag = target.tagName;
+  if (target instanceof HTMLElement) input.isContentEditable = target.isContentEditable;
+  return input;
 }
 
 /**
@@ -40,47 +51,29 @@ function controlOwnsKey(target: EventTarget | null, key: string): boolean {
  * ```
  */
 export interface UseKeyboardOptions {
-  /** Mode, direction and panel state that change what a key means. */
+  /** Mode, direction, panel and Escape state that change what a key means. */
   context: KeyContext;
   /** Called with the resolved action; `repeat` is true for held keys. */
   onAction: (action: ReaderAction, meta: { repeat: boolean }) => void;
   /** Whether the window listener is active; defaults to true. */
   enabled?: boolean | undefined;
   /**
-   * Whether Escape is meaningful even without an open panel, such as while the
-   * reader is fullscreen. Never swallows Escape when both are false.
+   * Optional predicate marking domain-specific composite controls (such as a
+   * progress track) that own navigation keys when focused.
    */
-  escapeEnabled?: boolean | undefined;
-}
-
-function keyInput(event: KeyboardEvent): KeyInput {
-  const target = event.target;
-  const input: KeyInput = {
-    key: event.key,
-    metaKey: event.metaKey,
-    ctrlKey: event.ctrlKey,
-    altKey: event.altKey,
-    shiftKey: event.shiftKey,
-  };
-  if (target instanceof Element) input.targetTag = target.tagName;
-  if (target instanceof HTMLElement) input.isContentEditable = target.isContentEditable;
-  return input;
+  targetOwnsNavigation?: ((target: Element) => boolean) | undefined;
 }
 
 /**
- * Attach a window `keydown` listener that resolves reader shortcuts through
- * {@link resolveKeyAction}. Events from form fields and modifier chords are
- * ignored by the resolver; controls keep the keys they own, while buttons and
- * links retain activation keys and let reader navigation keys through. Handled
- * keys call `preventDefault()` so Space never scrolls the page or re-activates a
- * focused control. Escape is special-cased before the control check so a select
- * or checkbox inside an open panel cannot swallow it; otherwise it stays with
- * the host unless `escapeEnabled` is set.
+ * Attach a window `keydown` listener that classifies DOM event targets and
+ * delegates every shortcut decision to {@link resolveKeyAction}. Handled keys
+ * call `preventDefault()` so Space never scrolls the page or re-activates a
+ * focused control.
  *
  * @example
  * ```tsx
  * useKeyboard({
- *   context: { mode: settings.mode, direction: settings.direction, panel },
+ *   context: { mode: settings.mode, direction: settings.direction, panel, escapeEnabled: fullscreen },
  *   onAction: handleAction,
  * });
  * ```
@@ -89,34 +82,23 @@ export function useKeyboard({
   context,
   onAction,
   enabled = true,
-  escapeEnabled = false,
+  targetOwnsNavigation,
 }: UseKeyboardOptions): void {
   const contextRef = useRef(context);
   contextRef.current = context;
   const onActionRef = useRef(onAction);
   onActionRef.current = onAction;
-  const escapeEnabledRef = useRef(escapeEnabled);
-  escapeEnabledRef.current = escapeEnabled;
+  const targetOwnsNavigationRef = useRef(targetOwnsNavigation);
+  targetOwnsNavigationRef.current = targetOwnsNavigation;
 
   useEffect(() => {
     if (!enabled) return undefined;
 
     const handler = (event: KeyboardEvent) => {
-      const current = contextRef.current;
-      // Escape belongs to an open panel or fullscreen even when focus is inside
-      // a select, checkbox or range; most form controls keep it to themselves.
-      if (event.key === "Escape" && (current.panel || escapeEnabledRef.current)) {
-        event.preventDefault();
-        onActionRef.current({ type: "escape" }, { repeat: event.repeat });
-        return;
-      }
-      // Escape is only ours when it can close a panel or leave fullscreen;
-      // never swallow it otherwise.
-      if (event.key === "Escape") return;
-      // Controls keep the keys they own; buttons leave arrows to the reader.
-      if (CONTROL_KEYS.has(event.key) && controlOwnsKey(event.target, event.key)) return;
-
-      const action = resolveKeyAction(keyInput(event), current);
+      const action = resolveKeyAction(
+        keyInput(event, targetOwnsNavigationRef.current),
+        contextRef.current,
+      );
       if (action === null) return;
       event.preventDefault();
       onActionRef.current(action, { repeat: event.repeat });

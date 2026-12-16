@@ -8,37 +8,49 @@ import { describe, expect, it, vi } from "vitest";
 import { buildSpreads } from "../layout/spreads";
 import { defaultSettingsFor } from "../settings/defaults";
 import type { ReaderSettings } from "../settings/types";
+import {
+  getStage,
+  makeChapterWithPages,
+  makePageAssets,
+  mockRect,
+  pendingPageFetch,
+} from "../test/readerFixtures";
+import type { TestPageAssetsOptions } from "../test/readerFixtures";
 import type { ReaderChapter } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import { PagedView } from "./PagedView";
 import type { PagedViewProps } from "./PagedView";
 import type { PageLoadState } from "./pageState";
 
-function makeChapter(pageCount: number): ReaderChapter {
-  return {
-    id: "chapter-1",
-    pages: Array.from({ length: pageCount }, (_, index) => ({
-      index,
-      name: `page-${index + 1}.jpg`,
-    })),
-  };
-}
-
-const resolveUrl = (page: { name: string }) => `/pages/${page.name}`;
-
-function pendingFetch(): PagedViewProps["fetchPage"] {
-  return vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
-    () => new Promise<Blob>(() => {}),
-  );
-}
-
 const baseSettings: ReaderSettings = defaultSettingsFor("desktop");
 
-function makeProps(overrides: Partial<PagedViewProps> = {}): PagedViewProps {
-  const chapter = overrides.chapter ?? makeChapter(4);
-  const settings = overrides.settings ?? baseSettings;
+type PagedTestOverrides = Partial<PagedViewProps> &
+  Pick<
+    TestPageAssetsOptions,
+    "fetchPage" | "onPageLoad" | "onPageError" | "onPageRetry" | "onPageStart" | "onSize" | "sizes"
+  > & {
+    pageStates?: Map<number, PageLoadState>;
+    attempts?: Map<number, number>;
+  };
+
+function makeProps(overrides: PagedTestOverrides = {}): PagedViewProps {
+  const {
+    fetchPage,
+    pageStates,
+    attempts,
+    sizes,
+    onPageLoad,
+    onPageError,
+    onPageRetry,
+    onPageStart,
+    onSize,
+    assets: customAssets,
+    ...rest
+  } = overrides;
+  const chapter = rest.chapter ?? makeChapterWithPages(4);
+  const settings = rest.settings ?? baseSettings;
   const spreads =
-    overrides.spreads ??
+    rest.spreads ??
     buildSpreads({
       pageCount: chapter.pages.length,
       mode: "double",
@@ -53,24 +65,24 @@ function makeProps(overrides: Partial<PagedViewProps> = {}): PagedViewProps {
     settings,
     messages: DEFAULT_MESSAGES,
     mountWindow: 2,
-    pageStates: new Map<number, PageLoadState>(),
-    attempts: new Map<number, number>(),
-    onPageLoad: vi.fn(),
-    onPageError: vi.fn(),
-    onPageRetry: vi.fn(),
-    resolveUrl,
-    fetchPage: pendingFetch(),
+    assets:
+      customAssets ??
+      makePageAssets({
+        fetchPage: fetchPage ?? pendingPageFetch(),
+        states: pageStates,
+        attempts,
+        sizes,
+        onPageLoad,
+        onPageError,
+        onPageRetry,
+        onPageStart,
+        onSize,
+      }),
     onSwipe: vi.fn(),
     animateTurns: true,
     onTapZone: vi.fn(),
-    ...overrides,
+    ...rest,
   };
-}
-
-function getStage(container: HTMLElement): HTMLElement {
-  const stage = container.querySelector<HTMLElement>(".kx-paged");
-  if (stage === null) throw new Error("paged stage not rendered");
-  return stage;
 }
 
 function spreadIndices(container: HTMLElement): (string | undefined)[] {
@@ -79,23 +91,9 @@ function spreadIndices(container: HTMLElement): (string | undefined)[] {
   );
 }
 
-function mockRect(element: Element, width: number, height: number): void {
-  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
-    x: 0,
-    y: 0,
-    top: 0,
-    left: 0,
-    right: width,
-    bottom: height,
-    width,
-    height,
-    toJSON: () => ({}),
-  });
-}
-
 describe("PagedView", () => {
   it("mounts only spreads within the window around the current one", () => {
-    const chapter = makeChapter(8);
+    const chapter = makeChapterWithPages(8);
     const spreads = buildSpreads({
       pageCount: 8,
       mode: "single",
@@ -121,7 +119,7 @@ describe("PagedView", () => {
   });
 
   it("uses the already-reversed rtl spread order", () => {
-    const chapter = makeChapter(4);
+    const chapter = makeChapterWithPages(4);
     const settings = { ...baseSettings, direction: "rtl" as const };
     const spreads = buildSpreads({
       pageCount: 4,
@@ -175,7 +173,7 @@ describe("PagedView", () => {
     Object.defineProperty(img, "naturalHeight", { configurable: true, value: 800 });
     fireEvent.load(img);
 
-    expect(onSize).toHaveBeenCalledWith("chapter-1", 0, { width: 1600, height: 800 });
+    expect(onSize).toHaveBeenCalledWith("c1", 0, { width: 1600, height: 800 });
   });
 
   it("sizes each page box from its own metadata or measured aspect ratio", () => {
@@ -204,19 +202,29 @@ describe("PagedView", () => {
 
   it("reports page starts for mounted pages and on attempt changes", async () => {
     const onPageStart = vi.fn();
-    const props = makeProps({ onPageStart, fetchPage: pendingFetch(), mountWindow: 0 });
+    const fetchPage = pendingPageFetch();
+    const props = makeProps({ onPageStart, fetchPage, mountWindow: 0 });
     const { rerender } = render(<PagedView {...props} />);
 
     await waitFor(() => expect(onPageStart).toHaveBeenCalledWith(0));
     onPageStart.mockClear();
 
-    rerender(<PagedView {...props} attempts={new Map([[0, 1]])} />);
+    rerender(
+      <PagedView
+        {...props}
+        assets={makePageAssets({
+          fetchPage,
+          onPageStart,
+          attempts: new Map([[0, 1]]),
+        })}
+      />,
+    );
 
     await waitFor(() => expect(onPageStart).toHaveBeenCalledWith(0));
   });
 
   it("clamps the mount window at the first and last spread", () => {
-    const chapter = makeChapter(8);
+    const chapter = makeChapterWithPages(8);
     const spreads = buildSpreads({
       pageCount: 8,
       mode: "single",
@@ -244,27 +252,23 @@ describe("PagedView", () => {
     expect(onPageRetry).toHaveBeenCalledWith(0);
   });
 
-  it("reports tap zones relative to the stage", () => {
-    vi.useFakeTimers();
-    try {
-      const onTapZone = vi.fn();
-      const { container } = render(<PagedView {...makeProps({ onTapZone })} />);
-      const stage = getStage(container);
-      mockRect(stage, 900, 600);
+  it("reports edge taps immediately and middle double-taps without firing single middle taps", () => {
+    const onTapZone = vi.fn();
+    const { container } = render(<PagedView {...makeProps({ onTapZone })} />);
+    const stage = getStage(container);
+    mockRect(stage, 900, 600);
 
-      fireEvent.click(stage, { clientX: 90, detail: 1 });
-      fireEvent.click(stage, { clientX: 450, detail: 1 });
-      fireEvent.click(stage, { clientX: 810, detail: 1 });
-      act(() => {
-        vi.advanceTimersByTime(300);
-      });
+    fireEvent.click(stage, { clientX: 90, detail: 1 });
+    fireEvent.click(stage, { clientX: 450, detail: 1 });
+    fireEvent.click(stage, { clientX: 810, detail: 1 });
 
-      expect(onTapZone).toHaveBeenCalledWith("left", 1);
-      expect(onTapZone).toHaveBeenCalledWith("middle", 1);
-      expect(onTapZone).toHaveBeenCalledWith("right", 1);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(onTapZone).toHaveBeenCalledWith("left", 1);
+    expect(onTapZone).toHaveBeenCalledWith("right", 1);
+    expect(onTapZone).not.toHaveBeenCalledWith("middle", 1);
+
+    fireEvent.click(stage, { clientX: 450, detail: 1 });
+    fireEvent.click(stage, { clientX: 450, detail: 1 });
+    expect(onTapZone).toHaveBeenCalledWith("middle", 2);
   });
 
   it("turns to the next page on a leftward swipe in ltr", () => {
@@ -343,7 +347,7 @@ describe("PagedView", () => {
 
   it("rubber-bands at the last spread but still turns forward", () => {
     const onSwipe = vi.fn();
-    const props = makeProps({ chapter: makeChapter(10), spreadIndex: 4, onSwipe });
+    const props = makeProps({ chapter: makeChapterWithPages(10), spreadIndex: 4, onSwipe });
     const { container } = render(<PagedView {...props} />);
     const stage = getStage(container);
     mockRect(stage, 900, 600);
@@ -424,7 +428,7 @@ describe("PagedView", () => {
   });
 
   it("does not animate jumps across several spreads", () => {
-    const props = makeProps({ chapter: makeChapter(10), spreadIndex: 0 });
+    const props = makeProps({ chapter: makeChapterWithPages(10), spreadIndex: 0 });
     const { container, rerender } = render(<PagedView {...props} />);
 
     rerender(<PagedView {...props} spreadIndex={4} />);
@@ -478,14 +482,11 @@ describe("PagedView", () => {
       pending.mock.calls.filter(([calledUrl]) => calledUrl === url).length;
     const before = count("/pages/page-3.jpg");
 
-    first.rerender(<PagedView {...pendingProps} attempts={new Map<number, number>()} />);
+    first.rerender(<PagedView {...pendingProps} animateTurns={false} />);
     expect(count("/pages/page-3.jpg")).toBe(before);
     first.unmount();
 
     const firstFetch = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
-      async () => new Blob(["page"], { type: "image/jpeg" }),
-    );
-    const secondFetch = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
       async () => new Blob(["page"], { type: "image/jpeg" }),
     );
     const loadedProps = makeProps({ fetchPage: firstFetch });
@@ -494,8 +495,7 @@ describe("PagedView", () => {
     await screen.findByAltText("page-1.jpg");
     const loadedCalls = firstFetch.mock.calls.length;
 
-    second.rerender(<PagedView {...loadedProps} fetchPage={secondFetch} />);
-    expect(secondFetch).not.toHaveBeenCalled();
+    second.rerender(<PagedView {...loadedProps} animateTurns={false} />);
     expect(firstFetch.mock.calls.length).toBe(loadedCalls);
   });
 });

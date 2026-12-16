@@ -54,6 +54,15 @@ export class ChunkErrorBoundary extends Component<
   }
 }
 
+/** Suspense + error boundary for optional lazy chunks that render nothing while loading or failed. */
+export function LazySlot({ children }: { children: ReactNode }) {
+  return (
+    <ChunkErrorBoundary fallback={null}>
+      <Suspense fallback={null}>{children}</Suspense>
+    </ChunkErrorBoundary>
+  );
+}
+
 /**
  * Focuses the panel layer after mounting. A resolved panel and an error
  * fallback each mount one, so focus moves back into the dialog when the lazy

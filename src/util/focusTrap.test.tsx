@@ -37,6 +37,67 @@ function TrapFixture({ focusable = true }: { focusable?: boolean }): ReactElemen
   );
 }
 
+function PolicyFixture(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [tick, setTick] = useState(0);
+  const layerRef = useRef<HTMLDivElement | null>(null);
+  const fallbackRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(layerRef, open, {
+    fallbackRef,
+    shouldRestore: (el) => el.dataset.skipRestore !== "true",
+  });
+
+  return (
+    <div ref={fallbackRef} tabIndex={-1} data-testid="fallback">
+      <button type="button" data-skip-restore="true" onClick={() => setOpen(true)}>
+        Skipped trigger
+      </button>
+      {open ? (
+        <div ref={layerRef} tabIndex={-1}>
+          <button type="button">First</button>
+          <button type="button" onClick={() => setTick((n) => n + 1)}>
+            Rerender {tick}
+          </button>
+          <button type="button" onClick={() => setOpen(false)}>
+            Close
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DetachedFixture(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(true);
+  const layerRef = useRef<HTMLDivElement | null>(null);
+  const fallbackRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(layerRef, open, { fallbackRef });
+
+  return (
+    <div ref={fallbackRef} tabIndex={-1} data-testid="fallback">
+      {mounted ? (
+        <button type="button" onClick={() => setOpen(true)}>
+          Ephemeral
+        </button>
+      ) : null}
+      {open ? (
+        <div ref={layerRef} tabIndex={-1}>
+          <button
+            type="button"
+            onClick={() => {
+              setMounted(false);
+              setOpen(false);
+            }}
+          >
+            Detach and close
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 describe("useFocusTrap", () => {
   it("moves focus to the first focusable element when activated", () => {
     render(<TrapFixture />);
@@ -87,5 +148,31 @@ describe("useFocusTrap", () => {
     fireEvent.click(screen.getByRole("button", { name: "Last" }));
 
     expect(open).toHaveFocus();
+  });
+
+  it("redirects restored focus to fallbackRef when shouldRestore rejects and keeps focus across rerenders", () => {
+    render(<PolicyFixture />);
+    const skipped = screen.getByRole("button", { name: "Skipped trigger" });
+    skipped.focus();
+    fireEvent.click(skipped);
+
+    // Re-rendering with a fresh inline options object must not steal focus back to First.
+    const rerenderBtn = screen.getByRole("button", { name: "Rerender 0" });
+    rerenderBtn.focus();
+    fireEvent.click(rerenderBtn);
+    expect(screen.getByRole("button", { name: "Rerender 1" })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByTestId("fallback")).toHaveFocus();
+  });
+
+  it("falls back to fallbackRef when the previously focused element is detached on close", () => {
+    render(<DetachedFixture />);
+    const trigger = screen.getByRole("button", { name: "Ephemeral" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Detach and close" }));
+
+    expect(screen.getByTestId("fallback")).toHaveFocus();
   });
 });

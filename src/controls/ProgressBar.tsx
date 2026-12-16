@@ -145,8 +145,6 @@ export function ProgressBar({
     onJump(target);
     onScrubEnd?.();
     const element = event.currentTarget;
-    // Return focus to the reader so arrows keep paging instead of moving the cursor.
-    element.closest<HTMLElement>(".kx-reader")?.focus({ preventScroll: true });
     if (typeof element.releasePointerCapture === "function") {
       element.releasePointerCapture(event.pointerId);
     }

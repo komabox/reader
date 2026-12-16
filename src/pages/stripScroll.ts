@@ -39,6 +39,23 @@ export function stepSize(settings: ReaderSettings, viewport: { height: number })
 }
 
 /**
+ * Size of one discrete auto-scroll step for the current auto-scroll settings.
+ *
+ * @example
+ * ```ts
+ * autoStepSize("page", 80, 800); // 800 for page steps
+ * ```
+ */
+export function autoStepSize(
+  stepUnit: ReaderSettings["autoScroll"]["stepUnit"],
+  scrollStepPercent: number,
+  viewportHeight: number,
+): number {
+  if (stepUnit === "page") return viewportHeight;
+  return (viewportHeight * scrollStepPercent) / 100;
+}
+
+/**
  * Delay between discrete auto-scroll steps, in milliseconds.
  *
  * @example
@@ -50,14 +67,12 @@ export function autoIntervalMs(settings: ReaderSettings): number {
   return settings.autoScroll.interval * 1000;
 }
 
-/**
- * Delay between automatic page turns in paged layouts, in milliseconds.
- *
- * @example
- * ```ts
- * pageTurnIntervalMs(settings); // 10000 when pageTurnInterval is 10 seconds
- * ```
- */
-export function pageTurnIntervalMs(settings: ReaderSettings): number {
-  return settings.autoScroll.pageTurnInterval * 1000;
+/** Resolve smooth vs instant programmatic scrolling for a strip command. */
+export function scrollBehavior(
+  style: ReaderSettings["scrollStyle"],
+  options: { reducedMotion: boolean; repeat?: boolean | undefined },
+): ScrollBehavior {
+  return style === "smooth" && !options.reducedMotion && options.repeat !== true
+    ? "smooth"
+    : "auto";
 }

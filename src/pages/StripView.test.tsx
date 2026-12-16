@@ -3,142 +3,108 @@
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createRef } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSettingsFor } from "../settings/defaults";
-import type { ReaderSettings } from "../settings/types";
+import type { AutoScrollSettings, ReaderSettings } from "../settings/types";
+import {
+  findObserver,
+  makeChapterWithPages,
+  makePageAssets,
+  makeSource,
+  mockRect,
+  pendingPageFetch,
+  tap,
+  useTestIntersectionObserver,
+} from "../test/readerFixtures";
+import type { TestPageAssetsOptions, TestIntersectionObserver } from "../test/readerFixtures";
 import type { ReaderChapter } from "../types";
 import { DEFAULT_MESSAGES } from "../util/i18n";
 import type { PageLoadState } from "./pageState";
 import { StripView } from "./StripView";
-import type { StripViewProps } from "./StripView";
+import type { StripViewHandle, StripViewProps } from "./StripView";
+import { usePageAssets } from "./usePageAssets";
 
-interface FakeEntryInit {
-  target: Element;
-  isIntersecting: boolean;
+const baseSettings: ReaderSettings = { ...defaultSettingsFor("desktop"), mode: "strip" };
+
+function stripSettings(auto: Partial<AutoScrollSettings> = {}): ReaderSettings {
+  return { ...baseSettings, autoScroll: { ...baseSettings.autoScroll, ...auto } };
 }
 
-class FakeIntersectionObserver implements IntersectionObserver {
-  static instances: FakeIntersectionObserver[] = [];
-
-  readonly root: Element | Document | null;
-  readonly rootMargin: string;
-  readonly scrollMargin: string;
-  readonly thresholds: readonly number[];
-  readonly callback: IntersectionObserverCallback;
-  readonly targets = new Set<Element>();
-
-  constructor(callback: IntersectionObserverCallback, options: IntersectionObserverInit = {}) {
-    this.callback = callback;
-    this.root = options.root ?? null;
-    this.rootMargin = options.rootMargin ?? "0px";
-    this.scrollMargin = options.scrollMargin ?? "0px";
-    this.thresholds = Array.isArray(options.threshold)
-      ? options.threshold
-      : [options.threshold ?? 0];
-    FakeIntersectionObserver.instances.push(this);
-  }
-
-  observe(target: Element): void {
-    this.targets.add(target);
-  }
-
-  unobserve(target: Element): void {
-    this.targets.delete(target);
-  }
-
-  disconnect(): void {
-    this.targets.clear();
-  }
-
-  takeRecords(): IntersectionObserverEntry[] {
-    return [];
-  }
-
-  emit(entries: FakeEntryInit[]): void {
-    this.callback(
-      entries.map(({ target, isIntersecting }) => {
-        const rect = target.getBoundingClientRect();
-        return {
-          target,
-          isIntersecting,
-          intersectionRatio: isIntersecting ? 1 : 0,
-          boundingClientRect: rect,
-          intersectionRect: rect,
-          rootBounds: null,
-          time: 0,
-        };
-      }),
-      this,
-    );
-  }
-}
-
-function makeChapter(pageCount: number): ReaderChapter {
-  return {
-    id: "chapter-1",
-    pages: Array.from({ length: pageCount }, (_, index) => ({
-      index,
-      name: `page-${index + 1}.jpg`,
-    })),
+type StripTestOverrides = Partial<StripViewProps> &
+  Pick<
+    TestPageAssetsOptions,
+    "fetchPage" | "onPageLoad" | "onPageError" | "onPageRetry" | "onPageStart"
+  > & {
+    pageStates?: Map<number, PageLoadState>;
+    attempts?: Map<number, number>;
   };
-}
 
-const resolveUrl = (page: { name: string }) => `/pages/${page.name}`;
-
-type FetchPageMock = ReturnType<
-  typeof vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>
->;
-
-function pendingFetch(): FetchPageMock {
-  return vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
-    () => new Promise<Blob>(() => {}),
-  );
-}
-
-const baseSettings: ReaderSettings = defaultSettingsFor("desktop");
-
-function createScrollRef(): StripViewProps["scrollRef"] {
-  return { current: null };
-}
-
-function makeProps(overrides: Partial<StripViewProps> = {}): StripViewProps {
-  const chapter = overrides.chapter ?? makeChapter(6);
+function makeProps(overrides: StripTestOverrides = {}): StripViewProps {
+  const {
+    fetchPage,
+    pageStates,
+    attempts,
+    onPageLoad,
+    onPageError,
+    onPageRetry,
+    onPageStart,
+    assets: customAssets,
+    ...rest
+  } = overrides;
+  const chapter = rest.chapter ?? makeChapterWithPages(6);
   return {
     chapter,
-    pages: chapter.pages,
+    page: 0,
     settings: baseSettings,
     messages: DEFAULT_MESSAGES,
-    pageStates: new Map<number, PageLoadState>(),
-    attempts: new Map<number, number>(),
+    assets:
+      customAssets ??
+      makePageAssets({
+        fetchPage: fetchPage ?? pendingPageFetch(),
+        states: pageStates,
+        attempts,
+        onPageLoad,
+        onPageError,
+        onPageRetry,
+        onPageStart,
+      }),
     onVisiblePage: vi.fn(),
-    onPageLoad: vi.fn(),
-    onPageError: vi.fn(),
-    onPageRetry: vi.fn(),
-    resolveUrl,
-    fetchPage: pendingFetch(),
-    scrollRef: createScrollRef(),
-    pointerHandlers: {
-      onPointerDown: vi.fn(),
-      onPointerMove: vi.fn(),
-      onPointerUp: vi.fn(),
-      onPointerCancel: vi.fn(),
-      onClick: vi.fn(),
-    },
-    ...overrides,
+    ...rest,
   };
 }
 
-function renderStrip(overrides: Partial<StripViewProps> = {}) {
+function renderStrip(overrides: StripTestOverrides = {}) {
   const props = makeProps(overrides);
   return { ...render(<StripView {...props} />), props };
 }
 
-function observerWithMargin(margin: string): FakeIntersectionObserver {
-  const observer = FakeIntersectionObserver.instances.find(
-    (candidate) => candidate.rootMargin === margin,
+function StripWithRealAssets({
+  chapter,
+  fetchPage,
+}: {
+  chapter: ReaderChapter;
+  fetchPage: (url: string, init: { signal: AbortSignal }) => Promise<Blob>;
+}) {
+  const assets = usePageAssets({
+    chapter,
+    source: makeSource({ fetchPage }),
+    messages: DEFAULT_MESSAGES,
+  });
+  return (
+    <StripView
+      chapter={chapter}
+      page={0}
+      settings={baseSettings}
+      messages={DEFAULT_MESSAGES}
+      assets={assets}
+      onVisiblePage={vi.fn()}
+    />
   );
-  if (observer === undefined) throw new Error(`no observer with rootMargin ${margin}`);
-  return observer;
+}
+
+function observerWithMargin(margin: string): TestIntersectionObserver {
+  return findObserver(margin);
 }
 
 function stripPage(container: HTMLElement, index: number): Element {
@@ -148,7 +114,7 @@ function stripPage(container: HTMLElement, index: number): Element {
 }
 
 function emitIntersections(
-  observer: FakeIntersectionObserver,
+  observer: TestIntersectionObserver,
   container: HTMLElement,
   indices: number[],
   isIntersecting = true,
@@ -164,13 +130,18 @@ function emitIntersections(
 }
 
 beforeEach(() => {
-  FakeIntersectionObserver.instances = [];
-  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+  useTestIntersectionObserver();
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(document, "hidden");
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("StripView", () => {
   it("renders a reserved container for every page", () => {
-    const chapter = makeChapter(5);
+    const chapter = makeChapterWithPages(5);
     const first = chapter.pages[0];
     if (first !== undefined) {
       first.width = 1200;
@@ -190,7 +161,9 @@ describe("StripView", () => {
     const fetchPage = vi.fn<(url: string, init: { signal: AbortSignal }) => Promise<Blob>>(
       async () => new Blob(["page"], { type: "image/png" }),
     );
-    const { container } = renderStrip({ fetchPage });
+    const { container } = render(
+      <StripWithRealAssets chapter={makeChapterWithPages(6)} fetchPage={fetchPage} />,
+    );
 
     expect(stripPage(container, 0)).toHaveStyle({ aspectRatio: "2 / 3" });
 
@@ -209,7 +182,7 @@ describe("StripView", () => {
   });
 
   it("requests blobs only for pages inside the 2500px load margin", async () => {
-    const fetchPage = pendingFetch();
+    const fetchPage = pendingPageFetch();
     const { container } = renderStrip({ fetchPage });
 
     expect(fetchPage).not.toHaveBeenCalled();
@@ -269,7 +242,7 @@ describe("StripView", () => {
   });
 
   it("caps original-fit boxes by the known intrinsic width", () => {
-    const chapter = makeChapter(3);
+    const chapter = makeChapterWithPages(3);
     const first = chapter.pages[0];
     if (first !== undefined) {
       first.width = 400;
@@ -287,7 +260,7 @@ describe("StripView", () => {
   });
 
   it("leaves fit-height width to the height/aspect CSS with no forced inline width", () => {
-    const chapter = makeChapter(3);
+    const chapter = makeChapterWithPages(3);
     const first = chapter.pages[0];
     if (first !== undefined) {
       first.width = 800;
@@ -303,7 +276,7 @@ describe("StripView", () => {
   });
 
   it("keeps mounted pages when the same chapter grows", async () => {
-    const chapter = makeChapter(3);
+    const chapter = makeChapterWithPages(3);
     const props = makeProps({ chapter });
     const { container, rerender } = render(<StripView {...props} />);
 
@@ -312,8 +285,8 @@ describe("StripView", () => {
       expect(container.querySelectorAll(".kx-strip-page .kx-page")).toHaveLength(1),
     );
 
-    const grown = makeChapter(4);
-    rerender(<StripView {...props} chapter={grown} pages={grown.pages} />);
+    const grown = makeChapterWithPages(4);
+    rerender(<StripView {...props} chapter={grown} />);
 
     await waitFor(() => expect(container.querySelectorAll(".kx-strip-page")).toHaveLength(4));
     expect(container.querySelectorAll(".kx-strip-page .kx-page")).toHaveLength(1);
@@ -342,33 +315,293 @@ describe("StripView", () => {
     await waitFor(() => expect(onPageStart).toHaveBeenCalledWith(0));
   });
 
-  it("forwards reader pointer handlers to the strip container", () => {
-    const pointerHandlers = {
-      onPointerDown: vi.fn(),
-      onPointerMove: vi.fn(),
-      onPointerUp: vi.fn(),
-      onPointerCancel: vi.fn(),
-      onClick: vi.fn(),
+  it("toggles chrome on a middle-third double tap, ignoring edges, drags and buttons", async () => {
+    const onToggleChrome = vi.fn();
+    const pageStates = new Map<number, PageLoadState>([[0, "error"]]);
+    const { container } = renderStrip({ onToggleChrome, pageStates });
+    const strip = container.querySelector<HTMLElement>(".kx-strip");
+    if (strip === null) throw new Error("strip not rendered");
+    mockRect(strip, 900, 600);
+
+    // Edge double-taps do nothing.
+    tap(strip, 100, 1);
+    tap(strip, 100, 2);
+    tap(strip, 820, 3);
+    tap(strip, 820, 4);
+    expect(onToggleChrome).not.toHaveBeenCalled();
+
+    // A vertical drag breaks a middle double-tap sequence.
+    tap(strip, 450, 5);
+    fireEvent.pointerDown(strip, { pointerId: 6, clientX: 450, clientY: 100, button: 0 });
+    fireEvent.pointerUp(strip, { pointerId: 6, clientX: 450, clientY: 140, button: 0 });
+    fireEvent.click(strip, { clientX: 450, detail: 1 });
+    tap(strip, 450, 7);
+    expect(onToggleChrome).not.toHaveBeenCalled();
+
+    // Two clean middle taps toggle chrome.
+    tap(strip, 450, 8);
+    expect(onToggleChrome).toHaveBeenCalledTimes(1);
+
+    // Clicking a button inside the strip never triggers chrome toggle.
+    emitIntersections(observerWithMargin("2500px 0px"), container, [0]);
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    fireEvent.click(retry, { clientX: 450, detail: 1 });
+    fireEvent.click(retry, { clientX: 450, detail: 1 });
+    expect(onToggleChrome).toHaveBeenCalledTimes(1);
+  });
+
+  it("exposes imperative scrollStep, jumpEdge and scrollToPage controls", () => {
+    const ref = createRef<StripViewHandle>();
+    const settings: ReaderSettings = {
+      ...baseSettings,
+      scrollStyle: "smooth",
+      scrollStep: { unit: "pixels", percent: 80, pixels: 250 },
     };
-    const { container } = renderStrip({ pointerHandlers });
-    const strip = container.querySelector(".kx-strip");
+    const { container, rerender } = render(<StripView {...makeProps({ ref, settings })} />);
+    const strip = container.querySelector<HTMLElement>(".kx-strip");
     if (strip === null) throw new Error("strip not rendered");
 
-    fireEvent.pointerDown(strip, { pointerId: 1, clientX: 100, clientY: 100, button: 0 });
-    fireEvent.pointerMove(strip, { pointerId: 1, clientX: 100, clientY: 120 });
-    fireEvent.pointerUp(strip, { pointerId: 1, clientX: 100, clientY: 120, button: 0 });
-    fireEvent.pointerCancel(strip, { pointerId: 1 });
-    fireEvent.click(strip, { clientX: 100, detail: 1 });
+    Object.defineProperty(strip, "clientHeight", { configurable: true, value: 600 });
+    Object.defineProperty(strip, "scrollHeight", { configurable: true, value: 2400 });
+    Object.defineProperty(strip, "scrollTop", { configurable: true, writable: true, value: 100 });
+    const scrollTo = vi.fn();
+    strip.scrollTo = scrollTo;
 
-    expect(pointerHandlers.onPointerDown).toHaveBeenCalledTimes(1);
-    expect(pointerHandlers.onPointerMove).toHaveBeenCalledTimes(1);
-    expect(pointerHandlers.onPointerUp).toHaveBeenCalledTimes(1);
-    expect(pointerHandlers.onPointerCancel).toHaveBeenCalledTimes(1);
-    expect(pointerHandlers.onClick).toHaveBeenCalledTimes(1);
+    ref.current?.scrollStep("down", false);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 350, behavior: "smooth" });
+
+    // Held keys snap instead of smoothing.
+    ref.current?.scrollStep("up", true);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: -150, behavior: "auto" });
+
+    ref.current?.jumpEdge("end");
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 2400, behavior: "smooth" });
+
+    // Reduced motion disables smooth programmatic scrolls.
+    rerender(<StripView {...makeProps({ ref, settings, prefersReducedMotion: true })} />);
+    ref.current?.jumpEdge("start");
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: "auto" });
+
+    // scrollToPage snaps immediately with scrollBehavior forced to auto.
+    const target = stripPage(container, 3) as HTMLElement;
+    let duringBehavior = "";
+    const scrollIntoView = vi.fn(() => {
+      duringBehavior = strip.style.scrollBehavior;
+    });
+    target.scrollIntoView = scrollIntoView;
+    strip.style.scrollBehavior = "smooth";
+
+    ref.current?.scrollToPage(3);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
+    expect(duringBehavior).toBe("auto");
+    expect(strip.style.scrollBehavior).toBe("smooth");
+  });
+
+  it("drives continuous and stepped strip auto-scroll, pausing when hidden and stopping at the bottom", () => {
+    let hidden = false;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+    });
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn((cb: FrameRequestCallback) => {
+        const id = nextId++;
+        frames.set(id, cb);
+        return id;
+      }),
+    );
+    vi.stubGlobal(
+      "cancelAnimationFrame",
+      vi.fn((id: number) => {
+        frames.delete(id);
+      }),
+    );
+
+    const runFrame = (timestamp: number) => {
+      const pending = [...frames.values()];
+      frames.clear();
+      act(() => {
+        for (const cb of pending) cb(timestamp);
+      });
+    };
+
+    const onAutoStop = vi.fn();
+    const contSettings = stripSettings({ style: "continuous", speed: 100 });
+    const { container, rerender } = render(
+      <StripView {...makeProps({ settings: contSettings, autoPlaying: false, onAutoStop })} />,
+    );
+    const strip = container.querySelector<HTMLElement>(".kx-strip");
+    if (strip === null) throw new Error("strip not rendered");
+    Object.defineProperty(strip, "scrollHeight", { configurable: true, value: 400 });
+    Object.defineProperty(strip, "clientHeight", { configurable: true, value: 100 });
+    strip.scrollTop = 0;
+
+    // Start continuous auto-scroll.
+    rerender(
+      <StripView {...makeProps({ settings: contSettings, autoPlaying: true, onAutoStop })} />,
+    );
+    runFrame(0);
+    runFrame(1000);
+    expect(strip.scrollTop).toBeCloseTo(100, 5);
+
+    // Pause while hidden and resume without a burst.
+    hidden = true;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    runFrame(2000);
+    expect(strip.scrollTop).toBeCloseTo(100, 5);
+
+    hidden = false;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    runFrame(3000);
+    expect(strip.scrollTop).toBeCloseTo(100, 5);
+
+    runFrame(5000);
+    expect(strip.scrollTop).toBeCloseTo(300, 5);
+    expect(onAutoStop).toHaveBeenCalledTimes(1);
+
+    // Stepped auto-scroll: advances by scrollStepPercent and stops at bottom.
+    onAutoStop.mockClear();
+    strip.scrollTop = 0;
+    const stepCfg = stripSettings({
+      style: "step",
+      stepUnit: "scroll",
+      scrollStepPercent: 50,
+      interval: 1,
+    });
+    rerender(<StripView {...makeProps({ settings: stepCfg, autoPlaying: true, onAutoStop })} />);
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(strip.scrollTop).toBeCloseTo(50, 5);
+    expect(onAutoStop).not.toHaveBeenCalled();
+
+    // Hidden ticks are skipped.
+    hidden = true;
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(strip.scrollTop).toBeCloseTo(50, 5);
+
+    hidden = false;
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(strip.scrollTop).toBeCloseTo(300, 5);
+    expect(onAutoStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an active continuous auto-scroll clock running when unrelated settings change", () => {
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+    });
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn((cb: FrameRequestCallback) => {
+        const id = nextId++;
+        frames.set(id, cb);
+        return id;
+      }),
+    );
+    vi.stubGlobal(
+      "cancelAnimationFrame",
+      vi.fn((id: number) => {
+        frames.delete(id);
+      }),
+    );
+    const runFrame = (timestamp: number) => {
+      const pending = [...frames.values()];
+      frames.clear();
+      act(() => {
+        for (const cb of pending) cb(timestamp);
+      });
+    };
+
+    const settings = stripSettings({ style: "continuous", speed: 100 });
+    const { container, rerender } = render(
+      <StripView {...makeProps({ settings, autoPlaying: true })} />,
+    );
+    const strip = container.querySelector<HTMLElement>(".kx-strip");
+    if (strip === null) throw new Error("strip not rendered");
+    Object.defineProperty(strip, "scrollHeight", { configurable: true, value: 400 });
+    Object.defineProperty(strip, "clientHeight", { configurable: true, value: 100 });
+    strip.scrollTop = 0;
+
+    runFrame(0);
+    runFrame(1000);
+    expect(strip.scrollTop).toBeCloseTo(100, 5);
+
+    // Changing a stepped-only setting must not cancel the live rAF loop or
+    // discard the accumulated frame clock.
+    const changed = stripSettings({ style: "continuous", speed: 100, scrollStepPercent: 20 });
+    rerender(<StripView {...makeProps({ settings: changed, autoPlaying: true })} />);
+    runFrame(2000);
+    expect(strip.scrollTop).toBeCloseTo(200, 5);
+  });
+
+  it("keeps a stepped auto-scroll timer running when unrelated settings change", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const settings = stripSettings({
+      style: "step",
+      stepUnit: "scroll",
+      scrollStepPercent: 50,
+      interval: 4,
+      speed: 100,
+    });
+    const { container, rerender } = render(
+      <StripView {...makeProps({ settings, autoPlaying: true })} />,
+    );
+    const strip = container.querySelector<HTMLElement>(".kx-strip");
+    if (strip === null) throw new Error("strip not rendered");
+    Object.defineProperty(strip, "scrollHeight", { configurable: true, value: 400 });
+    Object.defineProperty(strip, "clientHeight", { configurable: true, value: 100 });
+    strip.scrollTop = 0;
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(strip.scrollTop).toBe(0);
+
+    // Changing speed (continuous-only) must not restart the pending step timer.
+    const changed = stripSettings({
+      style: "step",
+      stepUnit: "scroll",
+      scrollStepPercent: 50,
+      interval: 4,
+      speed: 200,
+    });
+    rerender(<StripView {...makeProps({ settings: changed, autoPlaying: true })} />);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(strip.scrollTop).toBeCloseTo(50, 5);
+
+    // Lowering the step interval itself reschedules immediately instead of waiting for the old delay.
+    const faster = stripSettings({
+      style: "step",
+      stepUnit: "scroll",
+      scrollStepPercent: 50,
+      interval: 1,
+      speed: 200,
+    });
+    rerender(<StripView {...makeProps({ settings: faster, autoPlaying: true })} />);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(strip.scrollTop).toBeCloseTo(100, 5);
   });
 
   it("cache-busts retried pages", async () => {
-    const fetchPage = pendingFetch();
+    const fetchPage = pendingPageFetch();
     const attempts = new Map<number, number>([[0, 2]]);
     const { container } = renderStrip({ fetchPage, attempts });
 
