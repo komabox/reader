@@ -1,6 +1,6 @@
 {
   "name": "komabox-reader",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Headless-friendly React manga reader: paged and long-strip layouts, RTL, auto-scroll, pluggable data sources.",
   "license": "MIT",
   "repository": {
