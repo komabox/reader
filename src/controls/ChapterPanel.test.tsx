@@ -152,6 +152,22 @@ describe("ChapterPanel", () => {
     expect(screen.getByRole("button", { name: "Oldest" })).toBeInTheDocument();
   });
 
+  it("uses host order keys for newest and oldest", () => {
+    const refs: ChapterRef[] = [
+      { id: "ch10", order: 4, number: 10, name: "Ch. 10" },
+      { id: "vol5", order: 3, name: "Vol. 5" },
+      { id: "ch9", order: 2, number: 9, name: "Ch. 9" },
+      { id: "vol4", order: 1, name: "Vol. 4" },
+    ];
+    render(<ChapterPanel refs={refs} onSelect={vi.fn()} onClose={vi.fn()} />);
+
+    expect(chapterLabels()).toEqual(["Ch. 10", "Vol. 5", "Ch. 9", "Vol. 4"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Newest" }));
+
+    expect(chapterLabels()).toEqual(["Vol. 4", "Ch. 9", "Vol. 5", "Ch. 10"]);
+  });
+
   it("uses host copy for the search, sort and empty state", () => {
     render(
       <ChapterPanel

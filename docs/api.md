@@ -101,7 +101,7 @@ Honour the `AbortSignal` in every request. Page retries append `?retry=N` (or `&
 
 ### `ChapterRef`
 
-`{ id: string; number?: string | number; name?: string; url?: string; content?: ReactNode }`. The chapter panel renders `content` when present and otherwise labels entries by `name`, then `number`, then `id`. The resolved label stays the button's accessible name, so keep it meaningful when supplying custom content.
+`{ id: string; number?: string | number; order?: string | number; name?: string; url?: string; content?: ReactNode }`. The chapter panel renders `content` when present and otherwise labels entries by `name`, then `number`, then `id`. The resolved label stays the button's accessible name, so keep it meaningful when supplying custom content. When `order` is present it is compared instead of `number` for the newest/oldest toggle, with higher values newer; equal keys preserve the host's array order.
 
 ### `TransferStatus`
 

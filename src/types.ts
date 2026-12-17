@@ -42,6 +42,11 @@ export interface ReaderPage {
 export interface ChapterRef {
   id: string;
   number?: string | number;
+  /**
+   * Optional host-defined sort position; higher sorts as newer in the chapter
+   * panel. Takes precedence over `number` when present.
+   */
+  order?: string | number;
   name?: string;
   url?: string;
   /**

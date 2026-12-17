@@ -171,7 +171,7 @@ function RoutedReader() {
 
 The reader decides whether a selection is `prev` or `next` from the list order and calls `onChapterRequest` with that direction, so the same handler serves the toolbar, end card, `[`/`]` keys, and the panel.
 
-The panel filters entries by their `name`/`number`/`id` label and sorts by chapter number, newest first by default. When it opens, it scrolls the current chapter into the center of the list. Override the control copy with `messages.searchChapters`, `messages.sortNewest`, `messages.sortOldest`, and `messages.noChaptersMatch`.
+The panel filters entries by their `name`/`number`/`id` label and sorts by chapter number, newest first by default. When a host already has a canonical pre-sorted list, set `ChapterRef.order` (higher = newer) so Newest shows host order and Oldest reverses it; omitted `order` falls back to `number`. When it opens, the panel scrolls the current chapter into the center of the list. Override the control copy with `messages.searchChapters`, `messages.sortNewest`, `messages.sortOldest`, and `messages.noChaptersMatch`.
 
 ### Rich chapter rows
 

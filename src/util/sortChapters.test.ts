@@ -48,4 +48,26 @@ describe("sortChapters", () => {
 
     expect(input).toEqual(REFS);
   });
+
+  it("prefers explicit host order over chapter number", () => {
+    const refs: ChapterRef[] = [
+      { id: "ch10", order: 6, number: 10 },
+      { id: "vol5", order: 4, name: "Vol. 5" },
+      { id: "ch9", order: 3, number: 9 },
+      { id: "vol4", order: 1, name: "Vol. 4" },
+    ];
+
+    expect(sortChapters(refs, "newest").map((ref) => ref.id)).toEqual([
+      "ch10",
+      "vol5",
+      "ch9",
+      "vol4",
+    ]);
+    expect(sortChapters(refs, "oldest").map((ref) => ref.id)).toEqual([
+      "vol4",
+      "ch9",
+      "vol5",
+      "ch10",
+    ]);
+  });
 });
