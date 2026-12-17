@@ -109,9 +109,10 @@ describe("usePagedGestures", () => {
     Object.assign(stage, { setPointerCapture, releasePointerCapture });
 
     fireEvent.pointerDown(stage, { pointerId: 1, clientX: 400, clientY: 100, button: 0 });
-    expect(setPointerCapture).toHaveBeenCalledWith(1);
+    expect(setPointerCapture).not.toHaveBeenCalled();
 
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 220, clientY: 102 });
+    expect(setPointerCapture).toHaveBeenCalledWith(1);
     expect(stage).toHaveAttribute("data-drag", "next");
 
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 220, clientY: 102, button: 0 });
@@ -120,8 +121,46 @@ describe("usePagedGestures", () => {
     expect(stage).not.toHaveAttribute("data-drag");
 
     fireEvent.pointerDown(stage, { pointerId: 2, clientX: 400, clientY: 100, button: 0 });
+    fireEvent.pointerMove(stage, { pointerId: 2, clientX: 220, clientY: 102 });
+    expect(setPointerCapture).toHaveBeenLastCalledWith(2);
     fireEvent.pointerCancel(stage, { pointerId: 2 });
     expect(releasePointerCapture).toHaveBeenLastCalledWith(2);
+  });
+
+  it("captures the pointer only once a drag starts so inner buttons keep click targeting", () => {
+    const onSwipe = vi.fn();
+    const onTapZone = vi.fn();
+    render(
+      <StageHarness
+        spreads={spreads}
+        spreadIndex={0}
+        direction="ltr"
+        animateTurns
+        onSwipe={onSwipe}
+        onTapZone={onTapZone}
+      />,
+    );
+    const stage = screen.getByTestId("stage");
+    const button = screen.getByRole("button", { name: "Inner action" });
+    mockRect(stage, 900, 600);
+    const setPointerCapture = vi.fn();
+    const releasePointerCapture = vi.fn();
+    Object.assign(stage, { setPointerCapture, releasePointerCapture });
+
+    fireEvent.pointerDown(button, { pointerId: 1, clientX: 850, clientY: 100, button: 0 });
+    expect(setPointerCapture).not.toHaveBeenCalled();
+    fireEvent.pointerUp(button, { pointerId: 1, clientX: 850, clientY: 100, button: 0 });
+    expect(releasePointerCapture).not.toHaveBeenCalled();
+    fireEvent.click(button, { clientX: 850, detail: 1 });
+    expect(onTapZone).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(stage, { pointerId: 2, clientX: 400, clientY: 100, button: 0 });
+    expect(setPointerCapture).not.toHaveBeenCalled();
+    fireEvent.pointerMove(stage, { pointerId: 2, clientX: 220, clientY: 102 });
+    expect(setPointerCapture).toHaveBeenCalledWith(2);
+    fireEvent.pointerUp(stage, { pointerId: 2, clientX: 220, clientY: 102, button: 0 });
+    expect(onSwipe).toHaveBeenCalledWith("next");
+    expect(releasePointerCapture).toHaveBeenCalledWith(2);
   });
 
   it("ignores clicks on buttons and requires two middle taps within the window", () => {

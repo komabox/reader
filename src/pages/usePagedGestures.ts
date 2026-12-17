@@ -21,6 +21,7 @@ interface DragSession {
   width: number;
   dragging: boolean;
   preview: DragPreview | null;
+  captured: boolean;
 }
 
 /** Options for {@link usePagedGestures}. */
@@ -171,11 +172,8 @@ export function usePagedGestures({
       width: event.currentTarget.getBoundingClientRect().width,
       dragging: false,
       preview: null,
+      captured: false,
     };
-    const target = event.currentTarget;
-    if (typeof target.setPointerCapture === "function") {
-      target.setPointerCapture(event.pointerId);
-    }
   };
 
   const onPointerMove = (event: PointerEvent<Element>) => {
@@ -194,7 +192,14 @@ export function usePagedGestures({
       canNext: spreadIndex < spreads.length - 1,
     });
     if (!session.dragging && preview.offset === 0 && preview.target === null) return;
-    session.dragging = true;
+    if (!session.dragging) {
+      session.dragging = true;
+      const target = event.currentTarget;
+      if (typeof target.setPointerCapture === "function") {
+        target.setPointerCapture(event.pointerId);
+        session.captured = true;
+      }
+    }
     session.preview = preview;
     applyDragPreview(preview);
   };
@@ -203,12 +208,12 @@ export function usePagedGestures({
     const release = tap.endPointer(event);
     if (release === null) return;
     const target = event.currentTarget;
-    if (typeof target.releasePointerCapture === "function") {
-      target.releasePointerCapture(event.pointerId);
-    }
     const session = sessionRef.current;
     sessionRef.current = null;
     if (session === null) return;
+    if (session.captured && typeof target.releasePointerCapture === "function") {
+      target.releasePointerCapture(event.pointerId);
+    }
 
     const { dx, dy, durationMs } = release;
     const turnDir = animateTurns
@@ -232,10 +237,14 @@ export function usePagedGestures({
   const onPointerCancel = (event: PointerEvent<Element>) => {
     const pointer = tap.activePointer();
     const target = event.currentTarget;
-    if (pointer !== null && typeof target.releasePointerCapture === "function") {
+    const session = sessionRef.current;
+    if (
+      session?.captured &&
+      pointer !== null &&
+      typeof target.releasePointerCapture === "function"
+    ) {
       target.releasePointerCapture(pointer.pointerId);
     }
-    const session = sessionRef.current;
     if (session !== null && animateTurns) {
       finishDrag(session.preview ?? STILL_DRAG, null);
     }
