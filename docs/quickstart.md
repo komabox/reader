@@ -5,13 +5,13 @@ Get `komabox-reader` rendering a chapter in three steps.
 ## 1. Install
 
 ```bash
-pnpm add komabox-reader
+npm install komabox-reader
 ```
 
-Or with npm:
+Or with pnpm:
 
 ```bash
-npm install komabox-reader
+pnpm add komabox-reader
 ```
 
 React 19 and React DOM 19 are peer dependencies; there are no other runtime dependencies.

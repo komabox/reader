@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./InstallCommand.module.css";
 
-const MANAGERS = ["pnpm", "npm", "yarn"] as const;
+const MANAGERS = ["npm", "pnpm", "yarn"] as const;
 type ManagerId = (typeof MANAGERS)[number];
 
 const COMMANDS: Record<ManagerId, string> = {
-  pnpm: "pnpm add komabox-reader",
   npm: "npm install komabox-reader",
+  pnpm: "pnpm add komabox-reader",
   yarn: "yarn add komabox-reader",
 };
 
 export default function InstallCommand() {
-  const [manager, setManager] = useState<ManagerId>("pnpm");
+  const [manager, setManager] = useState<ManagerId>("npm");
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
