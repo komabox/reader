@@ -1,6 +1,7 @@
 # komabox-reader website
 
-Docusaurus 3.10 homepage and starter docs for `komabox-reader`.
+Docusaurus 3.10 homepage, live demo, and documentation site for `komabox-reader`.
+Documentation pages are sourced directly from `../docs/`.
 
 ```bash
 # Run from the repository root.

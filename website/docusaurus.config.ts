@@ -63,8 +63,9 @@ const config: Config = {
       "classic",
       {
         docs: {
+          path: "../docs",
           sidebarPath: "./sidebars.ts",
-          editUrl: "https://github.com/komabox/reader/tree/main/website/",
+          editUrl: ({ docPath }) => `https://github.com/komabox/reader/edit/main/docs/${docPath}`,
         },
         blog: false,
         theme: {
@@ -88,7 +89,8 @@ const config: Config = {
       },
       items: [
         { type: "docSidebar", sidebarId: "docs", position: "left", label: "Docs" },
-        { to: "/docs/demo", label: "Demo", position: "left" },
+        { to: "/docs/api", label: "API", position: "left" },
+        { to: "/demo", label: "Demo", position: "left" },
         {
           href: "https://github.com/komabox/reader",
           label: "GitHub",
@@ -108,6 +110,8 @@ const config: Config = {
           items: [
             { label: "Introduction", to: "/docs/intro" },
             { label: "Quickstart", to: "/docs/quickstart" },
+            { label: "API reference", to: "/docs/api" },
+            { label: "Recipes", to: "/docs/recipes" },
           ],
         },
         {
@@ -120,7 +124,8 @@ const config: Config = {
         {
           title: "More",
           items: [
-            { label: "Live demo", to: "/docs/demo" },
+            { label: "Live demo", to: "/demo" },
+            { label: "Troubleshooting", to: "/docs/troubleshooting" },
             {
               label: "MIT license",
               href: "https://github.com/komabox/reader/blob/main/LICENSE",

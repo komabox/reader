@@ -51,7 +51,7 @@ const source: ReaderSource = {
 };
 ```
 
-A complete generated-SVG version lives in [`examples/basic/src/fixtures.ts`](../examples/basic/src/fixtures.ts).
+A complete generated-SVG version lives in [`examples/basic/src/fixtures.ts`](https://github.com/komabox/reader/blob/main/examples/basic/src/fixtures.ts).
 
 ## Authenticated API
 

@@ -99,9 +99,9 @@ do not start dev servers without checking whether a port is already in use.
 | `src/komabox/`                          | Komabox streaming adapter exposed as `komabox-reader/komabox`.                                                   |
 | `src/styles/`                           | Scoped CSS, imported through `src/styles.css`.                                                                   |
 | `examples/basic/`                       | Runnable third-party consumer and its tests.                                                                     |
-| `website/`                              | Docusaurus 3.10 homepage and starter docs; consumes the built package.                                           |
+| `website/`                              | Docusaurus 3.10 homepage, live demo, and docs site; renders `docs/` directly and consumes the built package.     |
 | `vite.dev.config.ts`                    | Root `pnpm dev`: serves `examples/basic` against `src/` with aliases and the version define.                     |
-| `docs/`                                 | API, adapters, theming, keyboard, recipes.                                                                       |
+| `docs/`                                 | Single source of truth for documentation (intro, quickstart, guides, API, keyboard, troubleshooting).            |
 
 `docs/api.md` is the reference for the full prop/type/settings surface and the
 DOM contract. `README.md` covers install, quickstart, and the `ReaderSource`

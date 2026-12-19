@@ -141,10 +141,7 @@ export default function Home() {
               </span>
             </li>
           </ol>
-          <Link
-            className={styles.textLink}
-            href="https://github.com/komabox/reader/blob/main/docs/api.md"
-          >
+          <Link className={styles.textLink} to="/docs/api">
             Read the API reference
           </Link>
         </section>

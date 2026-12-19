@@ -18,5 +18,5 @@
       "@site/*": ["./*"]
     }
   },
-  "include": ["src", "docs", "docusaurus.config.ts", "sidebars.ts"]
+  "include": ["src", "docusaurus.config.ts", "sidebars.ts"]
 }

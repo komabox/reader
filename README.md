@@ -64,13 +64,21 @@ interface ReaderSource {
 
 ## Documentation
 
-| Document                     | Contents                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| [API reference](docs/api.md) | Every `<Reader>` prop, source method, data type, setting, and default           |
-| [Adapters](docs/adapters.md) | Static images, authenticated APIs, the Komabox streaming adapter, chapter lists |
-| [Theming](docs/theming.md)   | Public `--kx-*` token table, dark/light, `data-theme`, scoped CSS               |
-| [Keyboard](docs/keyboard.md) | Appendix A keymap and how to override the shortcut sheet copy                   |
-| [Recipes](docs/recipes.md)   | Routers, server-persisted settings, placeholders, Next.js `use client`          |
+Full docs are hosted at [komabox.github.io/reader](https://komabox.github.io/reader/) and built directly from `docs/`:
+
+| Document                                     | Contents                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Introduction](docs/intro.md)                | Architecture boundary, requirements, and browser support                        |
+| [Quickstart](docs/quickstart.md)             | Install, `ReaderSource` setup, and controlled vs uncontrolled basics            |
+| [Adapters](docs/adapters.md)                 | Static images, authenticated APIs, the Komabox streaming adapter, chapter lists |
+| [Settings & persistence](docs/settings.md)   | Reading modes, auto-scroll, precedence, custom storage, and device defaults     |
+| [Touch, gestures & mobile](docs/gestures.md) | Tap zones, drags/swipes, progress scrubbing, fullscreen fallback, rotation lock |
+| [Theming](docs/theming.md)                   | Public `--kx-*` token table, dark/light, `data-theme`, scoped CSS               |
+| [Localization & copy](docs/localization.md)  | Overriding `messages` and `labels` with a complete i18n example                 |
+| [Recipes](docs/recipes.md)                   | Routers, server-persisted settings, placeholders, slots, Next.js `use client`   |
+| [API reference](docs/api.md)                 | Every `<Reader>` prop, source method, data type, setting, and DOM hook          |
+| [Keyboard](docs/keyboard.md)                 | Complete keymap, resolution rules, and Help dialog copy overrides               |
+| [Troubleshooting](docs/troubleshooting.md)   | Container height, CORS, stalls/offline retries, SSR, and iOS Safari caveats     |
 
 A runnable third-party consumer lives in [`examples/basic`](examples/basic). Run `pnpm dev` from the repo root to view it with hot reload for both the example and the library source.
 
@@ -78,7 +86,7 @@ Copy that lives outside `ReaderMessages` is overridable through `labels`: the He
 
 ## Website
 
-The Docusaurus homepage and starter docs live in [`website`](website). Run `pnpm website:dev` from the repo root to build the library and start the site.
+The Docusaurus homepage, live demo, and docs site live in [`website`](website) and render `docs/` directly. Run `pnpm website:dev` from the repo root to build the library and start the site.
 
 ## License
 
