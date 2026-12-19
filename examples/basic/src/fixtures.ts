@@ -3,16 +3,6 @@ import type { ChapterRef, ReaderChapter, ReaderPage, ReaderSource } from "komabo
 const PAGE_WIDTH = 900;
 const PAGE_HEIGHT = 1300;
 
-export const CHAPTER_IDS: readonly string[] = [
-  "chapter-1",
-  "chapter-2",
-  "chapter-3",
-  "chapter-4",
-  "chapter-5",
-  "chapter-6",
-];
-export const FIRST_CHAPTER_ID = "chapter-1";
-
 interface ChapterSeed {
   readonly id: string;
   readonly number: string;
@@ -28,6 +18,9 @@ const CHAPTER_SEEDS: readonly ChapterSeed[] = [
   { id: "chapter-5", number: "5", name: "Falling Action", pageCount: 6 },
   { id: "chapter-6", number: "6", name: "Resolution", pageCount: 7 },
 ];
+
+export const CHAPTER_IDS: readonly string[] = CHAPTER_SEEDS.map((seed) => seed.id);
+export const FIRST_CHAPTER_ID = CHAPTER_IDS[0] ?? "chapter-1";
 
 function toRef(seed: ChapterSeed): ChapterRef {
   return { id: seed.id, number: seed.number, name: seed.name };
@@ -100,15 +93,6 @@ function dataUrlToBlob(dataUrl: string): Blob {
   const separator = metadata.indexOf(";");
   const mimeType = separator === -1 ? metadata : metadata.slice(0, separator);
 
-  if (metadata.includes(";base64")) {
-    const binary = atob(payload);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) {
-      bytes[index] = binary.charCodeAt(index);
-    }
-    return new Blob([bytes], { type: mimeType });
-  }
-
   return new Blob([decodeURIComponent(payload)], { type: mimeType });
 }
 
@@ -137,11 +121,11 @@ export function createFixtureSource(): ReaderSource {
 
     async fetchPage(url, { signal }) {
       if (signal.aborted) throw abortError();
-      return dataUrlToBlob(url);
+      return dataUrlToBlob(url.replace(/[?&]retry=\d+$/, ""));
     },
 
     async loadChapterList(signal) {
-      if (signal.aborted) return [];
+      if (signal.aborted) throw abortError();
       return CHAPTER_SEEDS.map(toRef);
     },
   };

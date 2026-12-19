@@ -12,7 +12,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["vitest/globals", "@testing-library/jest-dom"],
-    // Built types when available, else source (lint runs before build).
+    // Monorepo fallback before `dist/` is built; external apps don't need `paths`.
     "paths": {
       "komabox-reader": ["../../dist/index.d.ts", "../../src/index.ts"]
     }

@@ -3,32 +3,11 @@ import { Reader } from "komabox-reader";
 import { useState } from "react";
 import { CHAPTER_IDS, createFixtureSource, FIRST_CHAPTER_ID } from "./fixtures";
 
-// The package ships no "default settings" helper, so a controlled host declares
-// the full initial object itself. These are the documented desktop defaults.
-export const INITIAL_SETTINGS: ReaderSettings = {
-  version: 1,
+type HostSettings = Partial<ReaderSettings> & Pick<ReaderSettings, "mode" | "direction">;
+
+export const INITIAL_SETTINGS: HostSettings = {
   mode: "double",
   direction: "ltr",
-  gap: 0,
-  offsetDoublePage: false,
-  pageTurnAnimation: true,
-  pagedImageSize: "fit-screen",
-  stripImageSize: "fit-width",
-  stripWidth: 70,
-  stretchSmallImages: false,
-  autoScroll: {
-    style: "continuous",
-    speed: 120,
-    stepUnit: "scroll",
-    scrollStepPercent: 80,
-    interval: 4,
-    pageTurnInterval: 10,
-  },
-  lockRotation: false,
-  progressBar: "left",
-  scrollStep: { unit: "percent", percent: 80, pixels: 600 },
-  scrollStyle: "smooth",
-  zoom: 1,
 };
 
 const source = createFixtureSource();
@@ -49,7 +28,7 @@ const buttonStyle = {
 export function App() {
   const [chapterId, setChapterId] = useState(FIRST_CHAPTER_ID);
   const [page, setPage] = useState(0);
-  const [settings, setSettings] = useState<ReaderSettings>(INITIAL_SETTINGS);
+  const [settings, setSettings] = useState<HostSettings>(INITIAL_SETTINGS);
   const [lastEvent, setLastEvent] = useState("Ready");
 
   const switchChapter = () => {
@@ -123,6 +102,7 @@ export function App() {
           chapterId={chapterId}
           page={page}
           settings={settings}
+          storage={null}
           onSettingsChange={setSettings}
           onPageChange={(nextPage, changedChapter) => {
             setPage(nextPage);
@@ -138,7 +118,6 @@ export function App() {
       </main>
 
       <details
-        open
         style={{
           borderTop: "1px solid #333",
           padding: "0.5rem 1rem",
