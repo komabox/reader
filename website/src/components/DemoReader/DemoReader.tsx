@@ -9,11 +9,12 @@ export default function DemoReader() {
   const [chapterId, setChapterId] = useState("chapter-1");
 
   return (
-    <section className={styles.demo} id="live-demo" aria-labelledby="live-demo-heading">
+    <section className={styles.demo} id="live-demo" aria-label="Live reader demo">
       <div className={styles.frame}>
         <Reader
           source={source}
           chapterId={chapterId}
+          storage={null}
           onChapterRequest={(ref) => setChapterId(ref.id)}
           defaultSettings={{ mode: "single" }}
         />

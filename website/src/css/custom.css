@@ -70,6 +70,14 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+::selection {
+  background: rgba(25, 166, 111, 0.28);
+}
+
+a {
+  text-underline-offset: 0.18em;
+}
+
 .navbar {
   border-bottom: 1px solid var(--kb-line);
   box-shadow: none;
