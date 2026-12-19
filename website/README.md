@@ -13,6 +13,3 @@ pnpm website:serve
 
 The site consumes the built `dist/` output through `workspace:*`. Rebuild and
 restart after changing the library source.
-
-The homepage display face is Bricolage Grotesque, self-hosted from
-`src/fonts/`. Its SIL OFL 1.1 license ships at `static/fonts/OFL.txt`.
