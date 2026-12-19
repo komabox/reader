@@ -86,6 +86,9 @@ export default function Home() {
               The package handles the reading surface. Your app supplies a chapter and a way to
               fetch page bytes.
             </p>
+            <Link className={styles.textLink} to="/demo">
+              Open the live playground
+            </Link>
           </div>
           <HomepageFeatures />
         </section>
@@ -137,7 +140,7 @@ export default function Home() {
             <li>
               <strong>Theme it</strong>
               <span>
-                Override kx-* tokens or the whole scoped stylesheet after the package CSS.
+                Override --kx-* tokens or the whole scoped stylesheet after the package CSS.
               </span>
             </li>
           </ol>
