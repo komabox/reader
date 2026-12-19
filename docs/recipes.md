@@ -192,3 +192,134 @@ import "komabox-reader/styles.css";
 ```
 
 If a source needs `window` during construction, build it inside an effect or import the wrapper with `dynamic(() => import("./ReaderClient"), { ssr: false })`. The reader itself guards browser globals, so simple sources need no special handling.
+
+## Save and resume reading progress
+
+`onPageChange` receives the 0-based reading page index and the active `ReaderChapter`. It does not fire for the initial page, so you can debounce writes directly and pass the saved index back via `initialPage` when opening the chapter again.
+
+```tsx
+import { Reader } from "komabox-reader";
+import type { ReaderChapter, ReaderSource } from "komabox-reader";
+import { useEffect, useRef } from "react";
+
+export function ResumableReader({
+  source,
+  chapterId,
+  savedPage,
+}: {
+  source: ReaderSource;
+  chapterId: string;
+  savedPage: number;
+}) {
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const handlePageChange = (page: number, chapter: ReaderChapter) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      void fetch(`/api/progress/${encodeURIComponent(chapter.id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page, total: chapter.pages.length }),
+      });
+    }, 400);
+  };
+
+  return (
+    <div style={{ height: "100dvh" }}>
+      <Reader
+        source={source}
+        chapterId={chapterId}
+        initialPage={savedPage}
+        onPageChange={handlePageChange}
+      />
+    </div>
+  );
+}
+```
+
+In double-page mode, `page` is the reading-order first page of the spread; in long-strip mode, it is the topmost visible page. When `initialPage` exceeds the chapter's length, the reader clamps it safely.
+
+## Sync theme with the OS preference
+
+`Reader` accepts `"dark"` or `"light"` rather than `"system"`, so hydration stays predictable during SSR. Start with a stable default and subscribe to `prefers-color-scheme` after mount:
+
+```tsx
+import { Reader } from "komabox-reader";
+import type { ReaderSource } from "komabox-reader";
+import { useEffect, useState } from "react";
+
+export function SystemThemedReader({ source }: { source: ReaderSource }) {
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: light)");
+    const sync = () => setTheme(query.matches ? "light" : "dark");
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  return (
+    <div style={{ height: "100dvh" }}>
+      <Reader source={source} initialChapterId="1" theme={theme} />
+    </div>
+  );
+}
+```
+
+If your host app already manages a theme context (or persists theme in a cookie), pass that value directly into `theme`.
+
+## Host chrome, rail actions, and comments
+
+Add navigation links (`homeHref`/`bookHref`), router callbacks (`onHome`/`onBook`), a custom header, extra toolbar buttons, and a comments drawer without modifying the reader's internal chrome:
+
+```tsx
+import { Reader } from "komabox-reader";
+import type { ReaderSource } from "komabox-reader";
+import { useNavigate } from "react-router-dom";
+
+export function IntegratedReader({
+  source,
+  bookId,
+  chapterId,
+}: {
+  source: ReaderSource;
+  bookId: string;
+  chapterId: string;
+}) {
+  const navigate = useNavigate();
+
+  return (
+    <div style={{ height: "100dvh" }}>
+      <Reader
+        source={source}
+        chapterId={chapterId}
+        homeHref="/"
+        onHome={(event) => {
+          event.preventDefault();
+          navigate("/");
+        }}
+        bookHref={`/books/${bookId}`}
+        onBook={(event) => {
+          event.preventDefault();
+          navigate(`/books/${bookId}`);
+        }}
+        onChapterRequest={(ref) => navigate(`/books/${bookId}/chapters/${ref.id}`)}
+        slots={{
+          header: <div style={{ padding: "0 1rem", fontWeight: 600 }}>My Manga App</div>,
+          toolbarExtra: (
+            <button type="button" className="kx-icon-button" aria-label="Bookmark chapter">
+              ★
+            </button>
+          ),
+          comments: <ChapterComments chapterId={chapterId} />,
+        }}
+      />
+    </div>
+  );
+}
+```
+
+Supplying both `homeHref` and `onHome` renders a real `<a>` link (preserving middle-click and copy-link behaviour) while letting your SPA router intercept plain clicks with `event.preventDefault()`.

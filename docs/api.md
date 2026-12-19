@@ -27,35 +27,57 @@ import "komabox-reader/styles.css";
 
 ## `<Reader>` props
 
-| Prop               | Type                                                               | Default                        | Notes                                                                                                                                                                            |
-| ------------------ | ------------------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`           | `ReaderSource`                                                     | required                       | All chapter and page access.                                                                                                                                                     |
-| `chapterId`        | `string`                                                           | —                              | Controlled chapter. Takes precedence over `initialChapterId`.                                                                                                                    |
-| `initialChapterId` | `string`                                                           | —                              | Uncontrolled starting chapter.                                                                                                                                                   |
-| `page`             | `number`                                                           | —                              | Controlled page, 0-based.                                                                                                                                                        |
-| `initialPage`      | `number`                                                           | `0`                            | Uncontrolled starting page, clamped to the chapter.                                                                                                                              |
-| `settings`         | `Partial<ReaderSettings>`                                          | —                              | Controlled settings; the reader stops writing persisted settings.                                                                                                                |
-| `defaultSettings`  | `Partial<ReaderSettings>`                                          | —                              | Layered over device defaults before stored settings are applied.                                                                                                                 |
-| `onSettingsChange` | `(next: ReaderSettings) => void`                                   | —                              | Fires with the complete normalized object after any settings change. Echo it back into `settings` when controlled.                                                               |
-| `storage`          | `ReaderStorage \| null`                                            | `localStorage`                 | Synchronous storage. Pass `null` to disable persistence. Falls back safely when access throws.                                                                                   |
-| `storageKey`       | `string`                                                           | `"komabox.reader.settings.v1"` | Key used for persisted settings.                                                                                                                                                 |
-| `onPageChange`     | `(page: number, chapter: ReaderChapter) => void`                   | —                              | Fires when the reading page changes. Paged: the reading-order first page of the spread. Strip: the topmost visible page. Not called for the initial page.                        |
-| `onChapterRequest` | `(chapter: ChapterRef, direction: "prev" \| "next") => void`       | —                              | The reader asks the host to load another chapter; the host updates `chapterId`.                                                                                                  |
-| `onHome`           | `(event: MouseEvent) => void`                                      | —                              | Adds a home action at the top of the toolbar rail; omitted with `homeHref` hides it. Clicking a link calls this with the event so a router can call `preventDefault()`.          |
-| `homeHref`         | `string`                                                           | —                              | Renders the home action as a link to this URL; omitted with `onHome` hides it.                                                                                                   |
-| `onBook`           | `(event: MouseEvent) => void`                                      | —                              | Adds a book-details action to the toolbar rail; omitted with `bookHref` hides it. Clicking a link calls this with the event so a router can call `preventDefault()`.             |
-| `bookHref`         | `string`                                                           | —                              | Renders the book-details action as a link to this URL; omitted with `onBook` hides it.                                                                                           |
-| `onError`          | `(error: ReaderError) => void`                                     | —                              | Chapter load failures and page failures. Offline page failures are reported as stalled with the connection message and retried automatically when the browser comes back online. |
-| `onNotify`         | `(message: string, level: "info" \| "success" \| "error") => void` | —                              | Declared in the public type; the reader does not emit notifications yet.                                                                                                         |
-| `theme`            | `"dark" \| "light"`                                                | `"dark"`                       | Sets `data-theme` on the root.                                                                                                                                                   |
-| `messages`         | `Partial<ReaderMessages>`                                          | English defaults               | User-visible copy, merged over the defaults.                                                                                                                                     |
-| `labels`           | `ReaderLabels`                                                     | —                              | Overrides for copy outside `ReaderMessages`: the Help dialog and the settings panel schema labels.                                                                               |
-| `slots`            | `ReaderSlots`                                                      | —                              | Host-rendered extension points.                                                                                                                                                  |
-| `className`        | `string`                                                           | —                              | Appended to `kx-reader`.                                                                                                                                                         |
-| `style`            | `CSSProperties`                                                    | —                              | Merged last onto the root, so it wins over computed variables.                                                                                                                   |
-| `pollIntervalMs`   | `number`                                                           | `2500`                         | How often `refreshChapter` is polled while `ready === false`.                                                                                                                    |
-| `watchdogMs`       | `number`                                                           | `10000`                        | Page-load stall watchdog.                                                                                                                                                        |
-| `mountWindow`      | `number`                                                           | `2`                            | Spreads mounted on each side of the current one.                                                                                                                                 |
+### Core & reading location
+
+| Prop               | Type           | Default  | Notes                                                         |
+| ------------------ | -------------- | -------- | ------------------------------------------------------------- |
+| `source`           | `ReaderSource` | required | All chapter and page access.                                  |
+| `chapterId`        | `string`       | —        | Controlled chapter. Takes precedence over `initialChapterId`. |
+| `initialChapterId` | `string`       | —        | Uncontrolled starting chapter.                                |
+| `page`             | `number`       | —        | Controlled page, 0-based.                                     |
+| `initialPage`      | `number`       | `0`      | Uncontrolled starting page, clamped to the chapter.           |
+
+### Settings & persistence
+
+| Prop               | Type                             | Default                        | Notes                                                                                                              |
+| ------------------ | -------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `settings`         | `Partial<ReaderSettings>`        | —                              | Controlled settings; the reader stops writing persisted settings.                                                  |
+| `defaultSettings`  | `Partial<ReaderSettings>`        | —                              | Layered over device defaults before stored settings are applied.                                                   |
+| `onSettingsChange` | `(next: ReaderSettings) => void` | —                              | Fires with the complete normalized object after any settings change. Echo it back into `settings` when controlled. |
+| `storage`          | `ReaderStorage \| null`          | `localStorage`                 | Synchronous storage. Pass `null` to disable persistence. Falls back safely when access throws.                     |
+| `storageKey`       | `string`                         | `"komabox.reader.settings.v1"` | Key used for persisted settings.                                                                                   |
+
+### Navigation, rail actions & callbacks
+
+| Prop               | Type                                                               | Default | Notes                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onPageChange`     | `(page: number, chapter: ReaderChapter) => void`                   | —       | Fires when the reading page changes. Paged: the reading-order first page of the spread. Strip: the topmost visible page. Not called for the initial page.                        |
+| `onChapterRequest` | `(chapter: ChapterRef, direction: "prev" \| "next") => void`       | —       | The reader asks the host to load another chapter; the host updates `chapterId`.                                                                                                  |
+| `onHome`           | `(event: MouseEvent) => void`                                      | —       | Adds a home action at the top of the toolbar rail; omitted with `homeHref` hides it. Clicking a link calls this with the event so a router can call `preventDefault()`.          |
+| `homeHref`         | `string`                                                           | —       | Renders the home action as a link to this URL; omitted with `onHome` hides it.                                                                                                   |
+| `onBook`           | `(event: MouseEvent) => void`                                      | —       | Adds a book-details action to the toolbar rail; omitted with `bookHref` hides it. Clicking a link calls this with the event so a router can call `preventDefault()`.             |
+| `bookHref`         | `string`                                                           | —       | Renders the book-details action as a link to this URL; omitted with `onBook` hides it.                                                                                           |
+| `onError`          | `(error: ReaderError) => void`                                     | —       | Chapter load failures and page failures. Offline page failures are reported as stalled with the connection message and retried automatically when the browser comes back online. |
+| `onNotify`         | `(message: string, level: "info" \| "success" \| "error") => void` | —       | Declared in the public type; the reader does not emit notifications yet.                                                                                                         |
+
+### Appearance, copy & slots
+
+| Prop        | Type                      | Default          | Notes                                                                                              |
+| ----------- | ------------------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
+| `theme`     | `"dark" \| "light"`       | `"dark"`         | Sets `data-theme` on the root.                                                                     |
+| `messages`  | `Partial<ReaderMessages>` | English defaults | User-visible copy, merged over the defaults.                                                       |
+| `labels`    | `ReaderLabels`            | —                | Overrides for copy outside `ReaderMessages`: the Help dialog and the settings panel schema labels. |
+| `slots`     | `ReaderSlots`             | —                | Host-rendered extension points.                                                                    |
+| `className` | `string`                  | —                | Appended to `kx-reader`.                                                                           |
+| `style`     | `CSSProperties`           | —                | Merged last onto the root, so it wins over computed variables.                                     |
+
+### Timing & mounting
+
+| Prop             | Type     | Default | Notes                                                         |
+| ---------------- | -------- | ------- | ------------------------------------------------------------- |
+| `pollIntervalMs` | `number` | `2500`  | How often `refreshChapter` is polled while `ready === false`. |
+| `watchdogMs`     | `number` | `10000` | Page-load stall watchdog.                                     |
+| `mountWindow`    | `number` | `2`     | Spreads mounted on each side of the current one.              |
 
 ## Controlled vs uncontrolled
 

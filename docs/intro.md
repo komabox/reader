@@ -1,37 +1,78 @@
 # Introduction
 
-`komabox-reader` is a React 19 manga reader that stays out of your data layer. It renders the reading surface while your app supplies chapters and page bytes through a small `ReaderSource` interface.
+**`komabox-reader`** is a headless-friendly manga and comic reader for React 19. It owns the entire reading surface—layouts, gestures, keyboard navigation, settings, loading resilience, and accessibility—while leaving chapters, page bytes, authentication, and routing completely in your app's hands.
 
-## What the reader owns
+## Why komabox-reader?
 
-- Paged single, double, and landscape spreads (with automatic landscape detection and optional first-page offset)
-- Continuous long-strip reading with width, fit, and gap controls
-- RTL progression, tap zones, finger-following drags, swipes, and keyboard shortcuts
-- Auto-scroll and auto page-turn that pause when the tab is hidden
-- Settings persistence, progress scrubbing, chapter navigation, and end-of-chapter cards
-- Accessible load, error, stalled, offline, and empty states with focus trapping and live announcements
+Manga and comic readers share a set of tricky interaction details:
 
-## What your app owns
+- **Manga-aware layouts** — single page, double-page spreads with cover offset (`G`), automatic standalone spreads for landscape images, and continuous long strip with aspect-ratio reservation and windowed page mounting.
+- **Responsive input & auto-advance** — RTL/LTR progression, edge tap zones, finger-following drag previews with edge resistance, keyboard shortcuts, progress-bar scrubbing, and tab-aware auto-scroll / auto page-turn.
+- **Resilient loading** — abortable chapter switches, object-URL blob caching across layout changes, a stall watchdog, offline reconnect retries, cache-busted manual retries, and `ready: false` transfer polling.
+- **Accessibility & mobile polish** — focus-trapped dialogs, screen-reader live announcements, reduced-motion handling, and a fixed viewport-layer fullscreen fallback on iPhone Safari.
 
-- The chapter list, reading order, and chapter metadata
-- Page bytes, authentication, and caching or storage policy
-- Routing, library UI, and any host chrome around the reader
+`komabox-reader` packages these mechanics behind `<Reader>` and a small `ReaderSource` contract, with one scoped stylesheet and no runtime dependencies beyond React 19.
 
-The package is ESM-only, ships one scoped stylesheet (`.kx-reader` and `--kx-*` tokens), and has no runtime dependencies beyond React 19. Optional UI panels and the long-strip layout are code-split and lazy-loaded on first use.
+## At a glance
 
-## Requirements
+Implement `ReaderSource`, import the scoped stylesheet, and render `<Reader>` inside any sized container:
 
-- React 19 and React DOM 19
-- A container with an explicit height (the reader fills `height: 100%`)
-- A `ReaderSource` implementation
+```tsx
+import { Reader } from "komabox-reader";
+import type { ReaderSource } from "komabox-reader";
+import "komabox-reader/styles.css";
 
-## Browser support
+const source: ReaderSource = {
+  async loadChapter({ chapterId, signal }) {
+    const res = await fetch(`/api/chapters/${chapterId ?? "1"}`, { signal });
+    if (!res.ok) throw new Error(`Chapter failed (${res.status})`);
+    return res.json();
+  },
+  resolvePageUrl: (page) => `/api/pages/${page.name}`,
+};
 
-Targets evergreen Chrome, Edge, Firefox, and Safari, plus iOS Safari 16 and newer. Fullscreen and screen-orientation lock are feature-detected; on iPhone WebKit where `Element.requestFullscreen` is unavailable, the reader falls back to a viewport-filling fixed layer.
+export function MangaReader() {
+  return (
+    <div style={{ height: "100dvh" }}>
+      <Reader source={source} initialChapterId="1" defaultSettings={{ direction: "rtl" }} />
+    </div>
+  );
+}
+```
 
-## See it working
+## Separation of concerns
 
-- Try the [live demo](https://komabox.github.io/reader/demo) running the same published package with locally generated pages.
-- Explore the [basic example](https://github.com/komabox/reader/tree/main/examples/basic) for a controlled host with chapter and settings state.
+| `komabox-reader` owns                           | Your app owns                                 |
+| ----------------------------------------------- | --------------------------------------------- |
+| Spread & long-strip layout engine               | Chapter list, metadata, and reading order     |
+| Tap zones, drags, swipes, and keyboard bindings | Page storage, CDN URLs, or local/stream bytes |
+| Settings UI, normalization, and local storage   | Authentication, cookies, and API headers      |
+| Progress bar, chapter panel, Help, and end card | Routing, URLs, and library navigation         |
+| Page caching, stall watchdog, and retry UI      | Server-side progress sync or user accounts    |
 
-Next: [Quickstart](quickstart.md).
+## Core concepts
+
+1. **`ReaderSource`** — the sole data boundary. Implement `loadChapter` and `resolvePageUrl` to start; add `fetchPage` for auth or decoding, `loadChapterList` for the chapter panel, and `refreshChapter` for streaming transfers.
+2. **Progressive control** — chapter, page, and settings work uncontrolled out of the box and switch to controlled mode whenever you pass `chapterId`, `page`, or `settings`.
+3. **Scoped UI contract** — customize colours and metrics through `--kx-*` variables and `data-*` hooks on `.kx-reader`, override copy through `messages` and `labels`, and extend chrome through `slots` (`header`, `toolbarExtra`, `comments`, `empty`, `endCard`).
+
+## Requirements & browser support
+
+- **Runtime:** React 19 and React DOM 19 (ESM-only, code-split lazy panels and long-strip view, no extra runtime dependencies).
+- **Layout:** Wrap `<Reader>` in a container with an explicit height (the reader fills `height: 100%`).
+- **Browsers:** Evergreen Chrome, Edge, Firefox, and Safari, plus iOS Safari 16+. Fullscreen and screen-orientation lock are feature-detected, with a fixed viewport-layer fullscreen fallback on iPhone WebKit.
+
+## Where to go next
+
+| Goal                                        | Resource                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| Try the reader right now                    | [Live demo](https://komabox.github.io/reader/demo)                             |
+| Render your first chapter in 3 steps        | [Quickstart](quickstart.md)                                                    |
+| Connect static files, auth APIs, or Komabox | [Adapters](adapters.md)                                                        |
+| Configure modes, defaults, and storage      | [Settings & persistence](settings.md)                                          |
+| Understand touch, drags, and mobile quirks  | [Touch, gestures & mobile](gestures.md)                                        |
+| Match your app's design system              | [Theming](theming.md)                                                          |
+| Translate every label and message           | [Localization & copy](localization.md)                                         |
+| Wire up routers, slots, or Next.js          | [Recipes](recipes.md)                                                          |
+| Look up every prop, type, and DOM hook      | [API reference](api.md)                                                        |
+| Inspect a runnable third-party integration  | [`examples/basic`](https://github.com/komabox/reader/tree/main/examples/basic) |
