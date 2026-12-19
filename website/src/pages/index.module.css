@@ -190,6 +190,7 @@
 }
 
 .codeGrid :global(.theme-code-block) {
+  min-width: 0;
   margin-bottom: 0;
   border: 1px solid var(--kb-line);
   border-radius: 10px;
@@ -305,7 +306,7 @@
 
   .codeGrid,
   .docsGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
