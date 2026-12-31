@@ -1,7 +1,9 @@
 # komabox-reader website
 
 Docusaurus 3.10 homepage, live demo, and documentation site for `komabox-reader`.
-Documentation pages are sourced directly from `../docs/`.
+Documentation pages are sourced directly from `../docs/`. The `/read` page lets
+visitors drop a local CBZ archive or image folder into the browser and read it;
+nothing is uploaded.
 
 ```bash
 # Run from the repository root.

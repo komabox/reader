@@ -114,6 +114,10 @@ export default function Home() {
                 Get started
                 <ArrowIcon className={styles.icon} />
               </Link>
+              <Link className={styles.secondary} to="/read">
+                Read now
+                <ArrowIcon className={styles.icon} />
+              </Link>
               <Link className={styles.secondary} href="https://github.com/komabox/reader">
                 <svg
                   className={styles.icon}

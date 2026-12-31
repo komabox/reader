@@ -14,7 +14,11 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
-    coverage: { provider: "v8", include: ["src/**"], exclude: ["src/test/**"] },
+    include: ["src/**/*.test.{ts,tsx}", "website/src/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**"],
+      exclude: ["src/test/**", "website/**"],
+    },
   },
 });

@@ -88,6 +88,7 @@ const config: Config = {
         src: "img/logo.svg",
       },
       items: [
+        { to: "/read", label: "Read", position: "left" },
         { type: "docSidebar", sidebarId: "docs", position: "left", label: "Docs" },
         { to: "/docs/api", label: "API", position: "left" },
         { to: "/demo", label: "Demo", position: "left" },
@@ -125,6 +126,7 @@ const config: Config = {
           title: "More",
           items: [
             { label: "Live demo", to: "/demo" },
+            { label: "Read a comic", to: "/read" },
             { label: "Troubleshooting", to: "/docs/troubleshooting" },
             {
               label: "MIT license",
