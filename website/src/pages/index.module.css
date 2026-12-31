@@ -121,6 +121,26 @@
   min-width: 0;
 }
 
+.readCbz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--home-max);
+  padding: clamp(2rem, 4vw, 3rem) 1.5rem;
+  margin: 0 auto;
+  border-top: 1px solid var(--kb-line);
+}
+
+.readCbz > div {
+  max-width: 48ch;
+}
+
+.readCbz .sectionLede {
+  margin-top: 0.5rem;
+}
+
 .featureSection {
   display: grid;
   grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);

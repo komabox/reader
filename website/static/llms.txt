@@ -1,0 +1,27 @@
+# Komabox Reader
+
+> Free online CBZ reader that opens .cbz comic archives and image folders locally in the browser. Files are never uploaded. Also a headless-friendly React 19 manga reader library.
+
+## Read a CBZ online
+
+- [Read CBZ Online](https://komabox.github.io/reader/read): Open a .cbz archive or a folder of images in the browser and read it. Free, no account, no install, and nothing is uploaded; files stay on the device.
+- [Live demo](https://komabox.github.io/reader/demo): Interactive playground for the Reader component with generated pages and loading scenarios.
+
+## CBZ reader facts
+
+- Supported input: CBZ archives using stored or deflate ZIP compression, and folders of JPG, PNG, WebP, GIF, AVIF, or BMP images.
+- Not supported: encrypted, ZIP64, or multi-disk archives; CBR/RAR; CB7; EPUB.
+- Reading features: single-page, double-page spread, and long-strip layouts; right-to-left direction; keyboard shortcuts, tap zones, swipe gestures, auto-scroll, and reader settings.
+- Privacy: parsing and unpacking happen in the browser; comic files are not uploaded, cached on a server, or written to browser storage. Only reader settings are saved locally.
+- Requirements: a modern browser with JavaScript. Opening CBZ archives requires DecompressionStream support (Chrome 103+, Firefox 113+, Safari 16.4+).
+- CBZ format: a ZIP file of images, usually numbered JPG or PNG pages, renamed with a .cbz extension.
+
+## Developer library
+
+- [Introduction](https://komabox.github.io/reader/docs/intro): Architecture, ownership boundary, and browser support for the `komabox-reader` React package.
+- [Quickstart](https://komabox.github.io/reader/docs/quickstart): Render the first chapter in three steps.
+- [Adapters](https://komabox.github.io/reader/docs/adapters): Static files, authenticated APIs, and streaming sources.
+- [API reference](https://komabox.github.io/reader/docs/api): Props, source methods, types, settings, and DOM hooks.
+- [Recipes](https://komabox.github.io/reader/docs/recipes): Routers, progress sync, server-persisted settings, slots, and Next.js.
+- [GitHub repository](https://github.com/komabox/reader): MIT-licensed source code.
+- [npm package](https://www.npmjs.com/package/komabox-reader): Install `komabox-reader` with pnpm, npm, or yarn.

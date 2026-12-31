@@ -98,7 +98,7 @@ export default function Home() {
   return (
     <Layout
       title="React Manga Reader"
-      description="A headless-friendly React 19 manga reader with paged spreads, long strip, RTL gestures, keyboard navigation, settings, and resilient page loading."
+      description="A headless-friendly React 19 manga reader with paged spreads, long strip, RTL gestures, keyboard navigation, settings, and a free browser-based CBZ reader."
     >
       <main className={styles.page}>
         <section className={styles.hero}>
@@ -135,6 +135,22 @@ export default function Home() {
           <div className={styles.stage}>
             <DemoReader />
           </div>
+        </section>
+
+        <section className={styles.readCbz} aria-labelledby="read-cbz-home-heading">
+          <div>
+            <h2 className={styles.sectionTitle} id="read-cbz-home-heading">
+              Read a CBZ online
+            </h2>
+            <p className={styles.sectionLede}>
+              Drop a <code>.cbz</code> comic or a folder of images into your browser and read it on
+              this device. No upload, no install, no account.
+            </p>
+          </div>
+          <Link className={styles.primary} to="/read">
+            Read a CBZ now
+            <ArrowIcon className={styles.icon} />
+          </Link>
         </section>
 
         <section className={styles.featureSection} aria-labelledby="features-heading">

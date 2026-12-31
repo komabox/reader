@@ -66,6 +66,7 @@ export function MangaReader() {
 
 | Goal                                        | Resource                                                                       |
 | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| Read a CBZ online in your browser           | [Free online CBZ reader](https://komabox.github.io/reader/read)                |
 | Try the reader right now                    | [Live demo](https://komabox.github.io/reader/demo)                             |
 | Render your first chapter in 3 steps        | [Quickstart](quickstart.md)                                                    |
 | Connect static files, auth APIs, or Komabox | [Adapters](adapters.md)                                                        |

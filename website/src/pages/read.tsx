@@ -1,9 +1,9 @@
+import Head from "@docusaurus/Head";
 import Link from "@docusaurus/Link";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import Layout from "@theme/Layout";
-import "komabox-reader/styles.css";
-import { Reader } from "komabox-reader";
 import type { ReaderSource } from "komabox-reader";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent as ReactDragEvent } from "react";
 import type { ComicArchive } from "../components/CbzReader/archive";
 import { CbzError, openCbz } from "../components/CbzReader/cbz";
@@ -15,7 +15,17 @@ import {
   readDirectoryEntry,
 } from "../components/CbzReader/directory";
 import type { DirectorySelection } from "../components/CbzReader/directory";
+import {
+  READ_CBZ_DESCRIPTION,
+  READ_CBZ_FAQ,
+  READ_CBZ_TITLE,
+  buildReadCbzJsonLd,
+  serializeJsonLd,
+  siteRootUrl,
+} from "../components/CbzReader/seo";
 import styles from "./read.module.css";
+
+const ReaderView = lazy(() => import("../components/CbzReader/ReaderView"));
 
 type ReadState =
   | { kind: "idle" }
@@ -67,6 +77,7 @@ function hasDraggedFiles(event: ReactDragEvent<HTMLElement>): boolean {
 
 export default function ReadPage() {
   const [state, setState] = useState<ReadState>({ kind: "idle" });
+  const { siteConfig } = useDocusaurusContext();
   const [dragActive, setDragActive] = useState(false);
   const siteTheme = useSiteTheme();
   const requestIdRef = useRef(0);
@@ -230,6 +241,18 @@ export default function ReadPage() {
     setState({ kind: "idle" });
   };
 
+  const rootUrl = siteRootUrl(siteConfig.url, siteConfig.baseUrl);
+  const ogImage = new URL("img/og-read-cbz.webp", rootUrl).toString();
+  const pageTitle = `${READ_CBZ_TITLE} | ${siteConfig.title}`;
+  const jsonLd = serializeJsonLd(
+    buildReadCbzJsonLd({
+      siteUrl: siteConfig.url,
+      baseUrl: siteConfig.baseUrl,
+      siteName: siteConfig.title,
+      imageUrl: ogImage,
+    }),
+  );
+
   if (state.kind === "reading") {
     const pageCount = state.archive.pages.length;
     return (
@@ -251,13 +274,21 @@ export default function ReadPage() {
           </button>
         </header>
         <div className={styles.readerFrame}>
-          <Reader
-            source={state.source}
-            initialChapterId={CBZ_CHAPTER_ID}
-            theme={siteTheme}
-            storageKey="komabox-reader.read"
-            defaultSettings={{ mode: "single" }}
-          />
+          <Suspense
+            fallback={
+              <p className={styles.readerLoading} role="status">
+                Loading reader…
+              </p>
+            }
+          >
+            <ReaderView
+              source={state.source}
+              initialChapterId={CBZ_CHAPTER_ID}
+              theme={siteTheme}
+              storageKey="komabox-reader.read"
+              defaultSettings={{ mode: "single" }}
+            />
+          </Suspense>
         </div>
       </div>
     );
@@ -269,18 +300,29 @@ export default function ReadPage() {
     : styles.dropZone;
 
   return (
-    <Layout
-      title="Read a comic"
-      description="Open a local CBZ file or image folder in the browser. Nothing is uploaded."
-    >
+    <Layout title={READ_CBZ_TITLE} description={READ_CBZ_DESCRIPTION}>
+      <Head>
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+          property="og:image:alt"
+          content="Read CBZ Online — free and private in your browser"
+        />
+        <meta name="twitter:image" content={ogImage} />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={READ_CBZ_DESCRIPTION} />
+        <script type="application/ld+json">{jsonLd}</script>
+      </Head>
       <main className={styles.page}>
-        <section className={styles.card} aria-labelledby="read-comic-heading">
-          <h1 className={styles.title} id="read-comic-heading">
-            Read a comic
+        <section className={styles.card} aria-labelledby="read-cbz-heading">
+          <h1 className={styles.title} id="read-cbz-heading">
+            Read CBZ Online
           </h1>
           <p className={styles.lede}>
-            Drop a CBZ file or a folder of images to open it in the reader. Your files stay on this
-            device and are never uploaded.
+            Open a .cbz comic or a folder of images right in your browser. No upload, no install —
+            your files stay on this device.
           </p>
 
           <div
@@ -342,7 +384,83 @@ export default function ReadPage() {
               {state.message}
             </p>
           ) : null}
+          <noscript>
+            <p className={styles.noscript}>
+              JavaScript is required to open and read local files in your browser.
+            </p>
+          </noscript>
         </section>
+
+        <div className={styles.content}>
+          <section className={styles.section} aria-labelledby="how-to-read-cbz">
+            <h2 id="how-to-read-cbz">How to read a CBZ online</h2>
+            <ol className={styles.steps}>
+              <li>
+                <strong>Open this page in a modern browser.</strong> Reading compressed{" "}
+                <code>.cbz</code> archives requires Chrome 103+, Firefox 113+, or Safari 16.4+ for
+                native deflate support; folders of images work in most browsers.
+              </li>
+              <li>
+                <strong>Drop your comic or choose a file.</strong> Drag a <code>.cbz</code> archive
+                or an image folder onto the box above, or use “Choose a .cbz file” / “Choose
+                folder”. Nothing is uploaded.
+              </li>
+              <li>
+                <strong>Read it in the browser.</strong> Turn pages with keys, taps, or swipes, and
+                switch between single-page, double-page spreads, or long strip in Settings.
+              </li>
+            </ol>
+          </section>
+
+          <section className={styles.section} aria-labelledby="why-read-cbz-online">
+            <h2 id="why-read-cbz-online">Why read CBZ in your browser?</h2>
+            <ul className={styles.featureList}>
+              <li>
+                <strong>Private by design.</strong> Your file is parsed and unpacked on this device;
+                no comic bytes are sent to a server.
+              </li>
+              <li>
+                <strong>No install or account.</strong> Open the page, drop a file, and start
+                reading.
+              </li>
+              <li>
+                <strong>Natural page order.</strong> Numeric filenames sort naturally (2 before 10),
+                and hidden files or <code>__MACOSX</code> metadata are skipped.
+              </li>
+              <li>
+                <strong>CBZ and image folders.</strong> Read <code>.cbz</code> archives (stored or
+                deflate-compressed ZIP) or a plain folder of JPG, PNG, WebP, GIF, AVIF, or BMP
+                images.
+              </li>
+              <li>
+                <strong>A full reader.</strong> Single-page, double-page spreads, long strip, RTL
+                direction, auto-scroll, keyboard shortcuts, and touch gestures.
+              </li>
+            </ul>
+          </section>
+
+          <section className={styles.section} aria-labelledby="what-is-cbz">
+            <h2 id="what-is-cbz">What is a CBZ file?</h2>
+            <p>
+              CBZ is a comic archive format: a ZIP file of images (usually numbered JPG or PNG
+              pages) renamed with a <code>.cbz</code> extension. Because pages are stored as
+              separate images, a CBZ reader displays them in order without needing special
+              conversion.
+            </p>
+          </section>
+
+          <section className={styles.section} aria-labelledby="cbz-reader-faq">
+            <h2 id="cbz-reader-faq">Frequently asked questions</h2>
+            <div className={styles.faq}>
+              {READ_CBZ_FAQ.map((entry) => (
+                <div key={entry.question}>
+                  <h3>{entry.question}</h3>
+                  <p>{entry.answer}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
       </main>
     </Layout>
   );

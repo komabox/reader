@@ -11,6 +11,8 @@ A React manga reader library, utilized in [Komabox](https://github.com/Komabox/K
 
 It is built for hosts that already have a library, API, or torrent stream and just need a dependable reader surface.
 
+**Read a CBZ online:** Try the free browser-based CBZ reader at [komabox.github.io/reader/read](https://komabox.github.io/reader/read) — drop a `.cbz` archive or an image folder and read it locally, with nothing uploaded.
+
 ## Install
 
 ```bash

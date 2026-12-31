@@ -76,7 +76,7 @@ const config: Config = {
   ],
   plugins: [readerDistModules],
   themeConfig: {
-    image: "img/logo.svg",
+    image: "img/og-image.webp",
     colorMode: {
       defaultMode: "dark",
       respectPrefersColorScheme: true,
@@ -88,7 +88,7 @@ const config: Config = {
         src: "img/logo.svg",
       },
       items: [
-        { to: "/read", label: "Read", position: "left" },
+        { to: "/read", label: "CBZ Reader", position: "left" },
         { type: "docSidebar", sidebarId: "docs", position: "left", label: "Docs" },
         { to: "/docs/api", label: "API", position: "left" },
         { to: "/demo", label: "Demo", position: "left" },
@@ -126,7 +126,7 @@ const config: Config = {
           title: "More",
           items: [
             { label: "Live demo", to: "/demo" },
-            { label: "Read a comic", to: "/read" },
+            { label: "CBZ reader", to: "/read" },
             { label: "Troubleshooting", to: "/docs/troubleshooting" },
             {
               label: "MIT license",
